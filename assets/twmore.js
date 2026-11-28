@@ -607,6 +607,12 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
     if (en.isIntersecting) { const was = out.get(c); if (!seen.has(c) || (was && performance.now() - was > 1500)) { seen.add(c); setTimeout(() => grow(c), 30); } out.delete(c); }
     else out.set(c, performance.now());
   }), { threshold: 0.05 });
+  /* opening a tab: every bar in it grows again, however recently it was seen */
+  document.addEventListener("twdash:tab", e => setTimeout(() => {
+    const pane = document.getElementById(e.detail); if (!pane) return;
+    const cards = new Set(); pane.querySelectorAll(SEL).forEach(el => { const c = el.closest(".dcard, .mcard, .card") || (el.parentElement && el.parentElement.parentElement); if (c) cards.add(c); });
+    cards.forEach(c => { last.delete(c); grow(c); });
+  }, 140));
   const watched = new WeakSet();
   const scan = () => { busy = false; document.querySelectorAll(SEL).forEach(el => { const c = el.closest(".dcard, .mcard, .card") || el.parentElement.parentElement; if (c && !watched.has(c)) { watched.add(c); io.observe(c); } else if (c && seen.has(c) && !last.get(c) && !c.dataset.bg) { /* bars added after the card was first seen (late data) */ c.dataset.bg = "1"; setTimeout(() => { c.dataset.bg = ""; grow(c); }, 60); } }); };
   /* a bar that is redrawn with a new value (live quotes, a new day) stretches or shrinks from its old width to the new one, instead of growing in again */

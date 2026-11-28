@@ -2535,7 +2535,7 @@
       if (cur === "dpOverview") { rise($$(".ixcard", panel), 70); drawSpark(); const bx = $(".board", panel); if (bx) boardIn(bx, true); HEAT.sig = ""; paintHeat(true); paintStreak(true); paintFlagCard(true); }
       if (cur === "dpList") rise($$(".mtbl tbody tr", panel).slice(0, 24), 18, 200);
       if (cur === "dpWatch") { paintWatch(false); rise($$(".wcard", panel), 60, 80); }
-      if (cur === "dpStock" && !same) { if (HIST.get(CODE)) drawChart(true); else setStock(CODE, true); }
+      if (cur === "dpStock" && !same) { if (HIST.get(CODE)) { KV.animAt = 0; drawChart(true); } else setStock(CODE, true); }
     }
     rtPoll();
   }

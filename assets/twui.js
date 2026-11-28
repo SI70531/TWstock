@@ -179,12 +179,12 @@
     if (svg.__sa) try { svg.__sa.cancel(); } catch (e) {}
     svg.__sa = svg.animate([{ clipPath: "inset(-4px 100% -4px 0)" }, { clipPath: "inset(-4px -4px -4px 0)" }], { duration: 700, easing: "cubic-bezier(.215,.61,.355,1)" });
   };
-  function countTo(el, from, to, text) {
+  function countTo(el, from, to, text, force) {
     if (window.TWSet && window.TWSet.calm()) { el.textContent = text; return; }
     const d = decs(text), t0 = performance.now(), dur = 750 * ((window.TWSet && window.TWSet.k()) || 1), prefix = text.match(/^[^\d-]*/)[0], suffix = text.match(/[^\d.,]*$/)[0];
     /* a count-up from 0 plays once per thing shown: the same number counted from 0 again within 8 s (a second paint of the same page) just stands */
     const who0 = el.closest("#dpStock") && A && A.code ? A.code() : "", now0 = performance.now();
-    if (from === 0) { if (el.__c0 && el.__c0.who === who0 && now0 - el.__c0.t < 8000) { el.textContent = text; return; } el.__c0 = { who: who0, t: now0 }; }
+    if (from === 0) { if (!force && el.__c0 && el.__c0.who === who0 && now0 - el.__c0.t < 8000) { el.textContent = text; return; } el.__c0 = { who: who0, t: now0 }; }
     RUN.add(el); if (el.closest(".ixcard") && from === 0) window.twSparkIn(el.closest(".ixcard"));
     const nf = new Intl.NumberFormat("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }); el.style.willChange = "contents";
     const step = now => {
@@ -204,17 +204,34 @@
     setTimeout(() => { el.textContent = text; RUN.delete(el); }, 750 * ((window.TWSet && window.TWSet.k()) || 1));
   }
   /* switching to a tab: its big numbers count up again from 0, and an index card's line draws along with its number */
-  document.addEventListener("twdash:tab", e => {
-    setTimeout(() => {
-      const pane = document.getElementById(e.detail); if (!pane) return;
-      $$(".big", pane).forEach(el => {
-        if (RUN.has(el) || el.closest("[hidden]")) return;
-        const text = el.textContent, v = num(text); if (!Number.isFinite(v) || !/\d/.test(text)) return;
-        const lead = el.getBoundingClientRect(); if (!lead.width) return;
-        countTo(el, 0, v, text);
-      });
-    }, 60);
-  });
+  const NUMSEL = ".big, .mcell b:not(.brd)";
+  window.twNumIn = function (root) {
+    $$(NUMSEL, root).forEach(el => {
+      if (RUN.has(el) || el.closest("[hidden]")) return;
+      const text = el.textContent, v = num(text); if (!Number.isFinite(v) || !/\d/.test(text)) return;
+      if (!el.getBoundingClientRect().width) return;
+      countTo(el, 0, v, text, true);
+    });
+  };
+  document.addEventListener("twdash:tab", e => { setTimeout(() => { const pane = document.getElementById(e.detail); if (pane) window.twNumIn(pane); }, 60); });
+  /* a card that scrolls out of view and comes back (after more than 1.5 s away) draws itself again: its numbers count up, an index line draws, the price chart reveals */
+  if (window.IntersectionObserver) {
+    const out = new WeakMap(), seen = new WeakSet(), watched = new WeakSet();
+    const io = new IntersectionObserver(es => es.forEach(en => {
+      const c = en.target;
+      if (en.isIntersecting) {
+        const was = out.get(c); out.delete(c);
+        if (!seen.has(c)) { seen.add(c); return; }
+        if (was && performance.now() - was > 1500) {
+          window.twNumIn(c);
+          const svg = c.querySelector(".cbox svg.kchart");
+          if (svg && svg.animate) svg.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 750, easing: "cubic-bezier(.3,.7,.3,1)" });
+        }
+      } else out.set(c, performance.now());
+    }), { threshold: 0.05 });
+    const scan = () => document.querySelectorAll(".ixcard, .dcard, .mstrip").forEach(c => { if (!watched.has(c)) { watched.add(c); io.observe(c); } });
+    setInterval(scan, 1500); setTimeout(scan, 600);
+  }
   function scanNumbers() {
     $$(".dash .big, .side .sb-ix b").forEach((el, i) => {
       if (RUN.has(el)) return;

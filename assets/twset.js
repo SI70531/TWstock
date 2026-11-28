@@ -19,10 +19,11 @@
   /* a repaint with exactly the same markup (a live tick that changed nothing, a second load of the same data) leaves the existing nodes alone, so nothing grows, draws or counts a second time */
   (function () {
     const d = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML"); if (!d || !d.set) return;
+    let tabAt = -1e9; document.addEventListener("twdash:tab", () => { tabAt = performance.now(); }, true);   /* opening a tab repaints for real, so its figures play again */
     Object.defineProperty(Element.prototype, "innerHTML", {
       configurable: true, enumerable: d.enumerable, get: d.get,
       set(v) {
-        if (typeof v === "string" && v.length > 60 && this.__ih === v && this.isConnected && this.firstChild === this.__if && this.lastChild === this.__il && this.childNodes.length === this.__in && !/^(SCRIPT|STYLE|TEXTAREA|SELECT)$/.test(this.tagName) && d.get.call(this).length === this.__il2) return;
+        if (typeof v === "string" && v.length > 60 && performance.now() - tabAt > 900 && this.__ih === v && this.isConnected && this.firstChild === this.__if && this.lastChild === this.__il && this.childNodes.length === this.__in && !/^(SCRIPT|STYLE|TEXTAREA|SELECT)$/.test(this.tagName) && d.get.call(this).length === this.__il2) return;
         d.set.call(this, v);
         if (typeof v === "string" && v.length > 60) { this.__ih = v; this.__if = this.firstChild; this.__il = this.lastChild; this.__in = this.childNodes.length; this.__il2 = d.get.call(this).length; } else this.__ih = null;
       }
