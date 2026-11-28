@@ -209,3 +209,6 @@
 .bskv b { font-variant-numeric: tabular-nums; }
 .bsnote { margin: 0; }
 .bstr svg { height: 96px; width: 100%; display: block; }
+.bstr { flex: none; min-height: 0; }
+.bstr svg { flex: none; height: 110px; min-height: 0; max-height: 110px; }
+.bs .bsout { flex: none; }
