@@ -202,3 +202,10 @@
 .alrow { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
 .alrow i { width: 12px; height: 12px; border-radius: var(--r-mark); } .alrow b { font-variant-numeric: tabular-nums; }
 .allist { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+
+.bskv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.bskv > div { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: var(--r-sm); background: color-mix(in oklch, var(--color-ink) 5%, transparent); }
+.bskv span, .bskv i { font-style: normal; font-size: var(--text-xs); color: var(--color-muted); }
+.bskv b { font-variant-numeric: tabular-nums; }
+.bsnote { margin: 0; }
+.bstr svg { height: 96px; width: 100%; display: block; }
