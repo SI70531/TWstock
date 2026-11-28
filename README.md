@@ -36,10 +36,10 @@ help.html                  Help page
 manifest.webmanifest, sw.js  Install as an app; the page's own files are kept for opening without a network
 assets/tokens.css          Every design token: sizes, type, spacing, motion, and the dark, light and market-colour themes, action and chart colours. Other style sheets only read them (the smoke test fails on an undefined one)
 assets/base.css            Element defaults
-assets/twds.css / twds.js  Shared layer, loaded last: figures and units, chart styling, data states, contrast, touch sizes, the skip link; the system's reduce-motion setting stops the ticker and the backdrop only; also the shared dialog focus handling, the undo notice and the reorder menu
+assets/twds.css / twds.js  Shared layer, loaded last: figures and units, chart styling, data states, contrast, touch sizes, the skip link; the Reduce motion setting (off by default; the system's setting is not followed) stops the ticker and the backdrop only; also the shared dialog focus handling, the undo notice and the reorder menu
 assets/twmotion.js         Motion layer: popup entrances, press feedback, no animation for keyboard actions, off-screen loops paused
 assets/twconsole.css       Layout and controls
-assets/twset.js            Settings store, animation speed and the system's reduced-motion setting
+assets/twset.js            Settings store, animation speed and the Reduce motion setting
 assets/twintro.js          Opening animation, once per tab
 assets/twmain.js           The app: data loading, Overview, Analysis, Stocks, Stock Analysis, charts, AI analysis
 assets/twlab.js            Research tools and the research numbers sent to the AI (uses helpers exposed by twmain.js as window.TWDash.api)

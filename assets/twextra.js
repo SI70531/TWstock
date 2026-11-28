@@ -448,6 +448,7 @@
     ["日曆預設檢視", "cmode", [["list", "列表"], ["grid", "月曆"]]],
     ["行情更新頻率", "poll", [["auto", "自動"], ["5", "5 秒"], ["10", "10 秒"], ["manual", "手動"]]],
     ["動畫速度", "speed", [["1.5", "慢"], ["1", "標準"], ["0.6", "快"]]],
+    ["減少動態效果", "motion", [["0", "關"], ["1", "開"]]],
   ];
   const setVal = k => k === "theme" ? (window.__twTheme ? window.__twTheme.mode : "system") : window.TWSet.get(k);
   function openSettings() {
@@ -455,7 +456,7 @@
     const opt = A.store.get("twalert-opt", {}) || {};
     el = document.createElement("div"); el.className = "kbhelp setdlg"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "設定");
     const grp = ks => SETS.filter(x => ks.includes(x[1])).map(([t, k, o]) => `<div class="setsec"><b>${t}</b><div class="setrow" data-set="${k}">${o.map(([v, l]) => `<button type="button" class="chip" data-v="${v}" aria-pressed="${String(setVal(k)) === v}">${l}</button>`).join("")}</div></div>`).join("");
-    const TABS = [["look", "顯示", grp(["theme", "ud", "speed"])], ["def", "預設", grp(["home", "lst", "cmine", "cmode"])],
+    const TABS = [["look", "顯示", grp(["theme", "ud", "speed", "motion"])], ["def", "預設", grp(["home", "lst", "cmine", "cmode"])],
       ["feed", "行情與通知", grp(["poll"]) + `<div class="setsec"><b>Telegram 通知</b>${TG.map(([k, t]) => `<label class="lcheck"><input type="checkbox" data-tg="${k}" ${opt[k] === false ? "" : "checked"}><span>${t}</span></label>`).join("")}<p class="sub settg" role="status"></p></div>`],
       ["help", "說明", `<div class="setsec"><a class="btn thhelp" href="help.html">開啟說明頁</a></div>`],
       ["data", "資料", `<div class="setsec"><b>備份與清除</b><div class="xrow"><button type="button" class="aigo" data-backup>下載備份</button><label class="btn xfile">選擇備份檔還原<input type="file" accept=".json,application/json" hidden></label><button type="button" class="btn" data-restore hidden>確認還原</button><button type="button" class="btn" data-syncundo>還原同步前的資料</button><button type="button" class="btn" data-wipe>清除本機資料</button></div><p class="sub setlast"></p><p class="sub setmsg" role="status"></p></div>`]];

@@ -100,13 +100,11 @@
 /* while a ticker item has the keyboard, the ticker holds still and scrolls to it */
 .tape:has(.tp:focus-visible) .tape-track { animation: none; }
 .tape .tp:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -3px; }
-/* reduce motion: the ticker stands still and is scrolled by hand, and the backdrop does not drift. (Other motion is unchanged.) */
-@media (prefers-reduced-motion: reduce) {
-  .tape { overflow-x: auto; scrollbar-width: none; }
-  .tape .tape-track { animation: none; }
-  .tape .tape-set[aria-hidden="true"] { display: none; }
-  .aurora, .aurora i { animation: none !important; }
-}
+/* 減少動態效果 (a setting, off by default): the ticker stands still and is scrolled by hand, and the backdrop does not drift */
+:root[data-calm="1"] .tape { overflow-x: auto; scrollbar-width: none; }
+:root[data-calm="1"] .tape .tape-track { animation: none; }
+:root[data-calm="1"] .tape .tape-set[aria-hidden="true"] { display: none; }
+:root[data-calm="1"] .aurora, :root[data-calm="1"] .aurora i { animation: none !important; }
 /* fingers: the small controls reach 44px */
 @media (pointer: coarse) {
   :root .topbar .tbsearch, :root .topbar .tbset { min-width: 44px; min-height: 44px; }
@@ -134,7 +132,7 @@
 .tape-pause:hover { color: var(--color-ink); }
 .tape-pause:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -3px; }
 :root[data-motion="off"] .tape-track, :root[data-motion="off"] .aurora, :root[data-motion="off"] .aurora i { animation-play-state: paused !important; }
-@media (prefers-reduced-motion: reduce) { .tape { -webkit-mask: none; mask: none; } .tape-pause { display: none; } }
+:root[data-calm="1"] .tape { -webkit-mask: none; mask: none; } :root[data-calm="1"] .tape-pause { display: none; }
 
 .undos { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); z-index: 9600; display: grid; gap: 8px; width: max-content; max-width: calc(100vw - 24px); transform: translateX(-50%); }
 .undo { display: flex; align-items: center; gap: var(--space-md); padding: 8px 8px 8px 16px; border: 1px solid var(--color-rule-2); border-radius: var(--r-md); background: var(--color-paper-2); color: var(--color-ink); box-shadow: var(--sh-2); font-size: var(--text-sm); }

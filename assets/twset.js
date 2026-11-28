@@ -2,13 +2,15 @@
    ud    "tw" 紅漲綠跌 (default) | "intl" 綠漲紅跌
    home  tab opened on a fresh visit ("" = 總覽)
    lst   默認 sub-tab of 股票      cmode / cmine  日曆 default view and scope
-   poll  "auto" | "5" | "10" | "manual"       speed  animation time scale */
+   poll  "auto" | "5" | "10" | "manual"       speed  animation time scale
+   motion "0" full motion (default) | "1" reduce motion: the ticker and backdrop stand still, no count-up or tilt. Only this setting decides it; the system setting is not followed */
 (function () {
-  const K = "twmain-set", DEF = { ud: "tw", home: "", lst: "ls", cmode: "list", cmine: "0", poll: "auto", speed: "1" };
+  const K = "twmain-set", DEF = { ud: "tw", home: "", lst: "ls", cmode: "list", cmine: "0", poll: "auto", speed: "1", motion: "0" };
   let S = {}; try { S = JSON.parse(localStorage.getItem(K) || "{}") || {}; } catch (e) {}
   const get = k => (S[k] == null ? DEF[k] : S[k]);
   function apply() {
     document.documentElement.dataset.ud = get("ud");
+    if (get("motion") === "1") document.documentElement.dataset.calm = "1"; else delete document.documentElement.dataset.calm;
   }
   function set(k, v) {
     S[k] = v; try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {}
@@ -47,5 +49,5 @@
     return t >= 570 && t < (early ? 780 : 960);
   }
   apply();
-  window.TWSet = { get, set, DEF, usOpen, calm: () => false };
+  window.TWSet = { get, set, DEF, usOpen, calm: () => get("motion") === "1" };
 })();

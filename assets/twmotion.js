@@ -19,7 +19,7 @@
     shortcut: (e, typing) => ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") || e.key === "Escape" ||
       (!typing && (/^[1-9/?]$/.test(e.key) || (/^Arrow/.test(e.key) && !!(e.target.closest && e.target.closest(".dtabs, [role=tablist]"))))),
   };
-  const calm = { matches: false };
+  const calm = { get matches() { return !!(window.TWSet && window.TWSet.calm()); } };
   const root = document.documentElement;
 
   const css = document.createElement("style");
