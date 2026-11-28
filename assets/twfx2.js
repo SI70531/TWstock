@@ -12,11 +12,12 @@
     const items = getItems(), from = items.indexOf(item); if (from < 0) return;
     const rects = items.map(el => el.getBoundingClientRect()), me = rects[from], startY = down.clientY, h = me.height;
     const gap = rects[from + 1] ? rects[from + 1].top - me.bottom : rects[from - 1] ? me.top - rects[from - 1].bottom : 0;
-    const handle = down.currentTarget || down.target; let to = from, dead = false;
+    const handle = down.currentTarget || down.target; let to = from, dead = false, moved = false;
     try { handle.setPointerCapture(down.pointerId); } catch (e) {}
     item.classList.add("fxdrag"); items.forEach(el => { if (el !== item) el.style.transition = "transform .28s cubic-bezier(.16,1,.3,1)"; });
     buzz(8);
     const move = e => {
+      if (Math.abs(e.clientY - startY) > 4) moved = true;
       const dy = Math.max(rects[0].top - me.top, Math.min(rects[rects.length - 1].bottom - me.bottom, e.clientY - startY));
       item.style.transform = `translateY(${dy}px) scale(1.02)`;
       const mid = me.top + dy + h / 2;
@@ -25,8 +26,9 @@
     };
     const up = () => {
       if (dead) return; dead = true;
-      const noClick = ev => { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener("click", noClick, true); setTimeout(() => document.removeEventListener("click", noClick, true), 450);   /* letting go is not a tap on the row */
       handle.removeEventListener("pointermove", move); handle.removeEventListener("pointerup", up); handle.removeEventListener("pointercancel", up);
+      if (!moved) { items.forEach(el => { el.style.transition = ""; el.style.transform = ""; el.classList.remove("fxdrag"); }); return; }   /* a tap: let the click open the menu */
+      const noClick = ev => { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener("click", noClick, true); setTimeout(() => document.removeEventListener("click", noClick, true), 450);   /* letting go is not a tap on the row */
       const slot = (to > from ? rects[to].bottom - me.bottom : to < from ? rects[to].top - me.top : 0);
       item.style.transition = "transform .3s cubic-bezier(.34,1.4,.5,1)"; item.style.transform = `translateY(${slot}px)`; buzz(6);
       setTimeout(() => {
@@ -48,6 +50,28 @@
       const seen = order.map(r => r.dataset.code), rest = A.listCodes().filter(c => !seen.includes(c));
       A.setOrder(seen.concat(rest));
     });
+  }, true);
+
+  /* the same reorder by keys (↑ ↓ on the grip) or by a tap on it */
+  function moveRow(code, step) {
+    const tr = $(`#dpList tr[data-code="${code}"]`), tb = tr && tr.closest("tbody"); if (!tb || !A.canSort()) return;
+    const seen = $$("tr[data-code]", tb).map(r => r.dataset.code), from = seen.indexOf(code), to = Math.max(0, Math.min(seen.length - 1, step === "top" ? 0 : from + step));
+    if (from < 0 || to === from) return;
+    seen.splice(from, 1); seen.splice(to, 0, code);
+    A.setOrder(seen.concat(A.listCodes().filter(c => !seen.includes(c))));
+    const g = $(`#dpList tr[data-code="${code}"] .dgrip`); if (g) g.focus();
+    window.twSay(`已移到第 ${to + 1} 個`);
+  }
+  document.addEventListener("click", e => {
+    const grip = e.target.closest && e.target.closest(".dgrip"); if (!grip || !A) return;
+    e.preventDefault(); e.stopPropagation();   /* not a tap on the row: the stock does not open */
+    const code = grip.closest("tr[data-code]").dataset.code;
+    window.twMoveMenu(grip, "調整順序", [["上移", () => moveRow(code, -1)], ["下移", () => moveRow(code, 1)], ["移到最上面", () => moveRow(code, "top")]]);
+  }, true);
+  document.addEventListener("keydown", e => {
+    const grip = e.target.closest && e.target.closest(".dgrip"); if (!grip || !A || !/^(ArrowUp|ArrowDown)$/.test(e.key)) return;
+    e.preventDefault(); e.stopPropagation();
+    moveRow(grip.closest("tr[data-code]").dataset.code, e.key === "ArrowUp" ? -1 : 1);
   }, true);
 
   /* ---------- a small chart of the last ~40 trading days ---------- */
@@ -127,17 +151,18 @@
   /* dragging a block in a grid (two across): it follows the finger, the block under it lights up, and on release they trade places with a smooth slide */
   function dragGrid(down, handle, item, getItems, commit) {
     const items = getItems(), from = items.indexOf(item); if (from < 0) return;
-    const rects = items.map(el => el.getBoundingClientRect()), sx = down.clientX, sy = down.clientY; let tgt = null, dead = false;
+    const rects = items.map(el => el.getBoundingClientRect()), sx = down.clientX, sy = down.clientY; let tgt = null, dead = false, moved = false;
     try { handle.setPointerCapture(down.pointerId); } catch (e) {}
     item.classList.add("fxdrag"); buzz(8);
     const at = (x, y) => items.find((el, i) => i !== from && x >= rects[i].left && x <= rects[i].right && y >= rects[i].top && y <= rects[i].bottom) || null;
     const move = e => {
+      if (Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 4) moved = true;
       item.style.transform = `translate(${e.clientX - sx}px, ${e.clientY - sy}px) scale(1.03)`;
       const t = at(e.clientX, e.clientY); if (t !== tgt) { if (tgt) tgt.classList.remove("fxtarget"); tgt = t; if (t) { t.classList.add("fxtarget"); buzz(4); } }
     };
     const up = () => {
       if (dead) return; dead = true;
-      const noClick = ev => { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener("click", noClick, true); setTimeout(() => document.removeEventListener("click", noClick, true), 450);
+      if (moved) { const noClick = ev => { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener("click", noClick, true); setTimeout(() => document.removeEventListener("click", noClick, true), 450); }
       handle.removeEventListener("pointermove", move); handle.removeEventListener("pointerup", up); handle.removeEventListener("pointercancel", up);
       if (tgt) tgt.classList.remove("fxtarget");
       item.style.transform = ""; item.classList.remove("fxdrag");
@@ -161,12 +186,23 @@
     OV.forEach(([k, name], n) => {
       const el = blk(k, panel); if (!el) return;
       el.classList.add("fxjig"); el.style.setProperty("--jd", (-n * 0.11).toFixed(2) + "s");
-      el.insertAdjacentHTML("afterbegin", `<button type="button" class="fxbadge" aria-label="隱藏或顯示：${name}">−</button><i class="fxgrip" aria-label="拖曳排序：${name}">⠿</i>`);
+      el.insertAdjacentHTML("afterbegin", `<button type="button" class="fxbadge" aria-label="隱藏或顯示：${name}">−</button><button type="button" class="fxgrip" aria-label="排序 ${name}：按方向鍵移動，或按下開選單">⠿</button>`);
       const bd = $(".fxbadge", el); bd.animate([{ transform: "scale(0)" }, { transform: "scale(1.15)" }, { transform: "scale(1)" }], { duration: 380, delay: 80 + n * 60, fill: "backwards", easing: "cubic-bezier(.34,1.56,.64,1)" });
       if (S.hide.includes(k)) { el.classList.add("fxdim"); bd.textContent = "＋"; bd.classList.add("add"); }
     });
     ovApply();
+    const shift = (el, step) => {
+      const bs = blocks(), i = bs.indexOf(el), j = Math.max(0, Math.min(bs.length - 1, i + step)); if (j === i) return;
+      bs.splice(i, 1); bs.splice(j, 0, el); bs.forEach((b, n) => { b.style.order = (n + 1) * 10; }); save();
+      const g = $(":scope > .fxgrip", el); if (g) { g.focus({ preventScroll: true }); el.scrollIntoView({ block: "nearest" }); }
+      window.twSay(`已移到第 ${j + 1} 個`);
+    };
+    panel.addEventListener("keydown", panel._fxk = e => {
+      const g = e.target.closest(".fxgrip"); if (!g || !/^Arrow/.test(e.key)) return;
+      e.preventDefault(); e.stopPropagation(); shift(g.parentElement, /Up|Left/.test(e.key) ? -1 : 1);
+    });
     panel.addEventListener("click", panel._fxc = e => {
+      const grip = e.target.closest(".fxgrip"); if (grip) { e.preventDefault(); e.stopPropagation(); const el = grip.parentElement; window.twMoveMenu(grip, "調整順序", [["往前移", () => shift(el, -1)], ["往後移", () => shift(el, 1)]]); return; }
       const bd = e.target.closest(".fxbadge"); if (!bd) return; e.preventDefault(); e.stopPropagation();
       const el = bd.parentElement, off = !el.classList.contains("fxdim");
       el.classList.toggle("fxdim", off); bd.textContent = off ? "＋" : "−"; bd.classList.toggle("add", off);
@@ -184,7 +220,7 @@
   }
   function closeEditor() {
     const panel = $("#dpOverview"); if (!panel) return;
-    panel.removeEventListener("click", panel._fxc, true); panel.removeEventListener("pointerdown", panel._fxp);
+    panel.removeEventListener("click", panel._fxc, true); panel.removeEventListener("pointerdown", panel._fxp); panel.removeEventListener("keydown", panel._fxk);
     panel.classList.remove("fxedit"); ovApply();
     $$(".fxjig", panel).forEach(el => { el.classList.remove("fxjig"); $$(":scope > .fxbadge, :scope > .fxgrip", el).forEach(x => x.remove()); });
     const bar = $(".fxdonebar"); if (bar) bar.animate([{ opacity: 1, transform: "translate(-50%, 0)" }, { opacity: 0, transform: "translate(-50%, 24px)" }], { duration: 240, fill: "forwards", easing: "cubic-bezier(.23,1,.32,1)" }).onfinish = () => bar.remove();

@@ -23,7 +23,7 @@
 .mtbl tbody tr:hover { box-shadow: inset 3px 0 0 var(--color-accent); }
 .mtbl tbody tr:hover .nm b { color: var(--color-accent); }
 .mtbl .nm b { transition: color .2s var(--ease-out); }
-.msearch:focus, .ssearch:focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in oklch, var(--color-accent) 24%, transparent); }
+.msearch:focus-visible, .ssearch:focus-visible { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in oklch, var(--color-accent) 24%, transparent); }
 
 /* ---------- watchlist summary ---------- */
 .wsum { display: grid; grid-template-columns: auto minmax(160px, 1fr) auto; align-items: center; gap: var(--space-sm) clamp(16px, 3vw, 40px); margin-bottom: var(--space-sm); padding: 16px 20px; isolation: isolate; }

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark light">
-  <meta name="theme-color" content="#0b0f1a">
+  <meta name="theme-color" content="#05070c">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="TWstock">
@@ -22,7 +22,7 @@
       function eff() { return m || (q.matches ? "light" : "dark"); }
       r.dataset.theme = eff(); r.classList.add("js");
       /* the browser chrome (iPad / iPhone status bar text, address bar) follows this colour: dark text on the light theme, white on the dark one */
-      function bar() { var t = document.querySelector('meta[name="theme-color"]'); if (t) t.setAttribute("content", r.dataset.theme === "light" ? "#f1f4fa" : "#0b0f1a"); }
+      function bar() { var t = document.querySelector('meta[name="theme-color"]'); if (t) t.setAttribute("content", r.dataset.theme === "light" ? "#e9eff6" : "#05070c"); }
       bar(); new MutationObserver(bar).observe(r, { attributes: true, attributeFilter: ["data-theme"] });
       window.__twTheme = {
         get mode() { return m || "system"; },
@@ -42,18 +42,18 @@
   <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;500&display=swap" rel="stylesheet">
   <!-- the same fonts as EZexams (self-hosted there, same site): Source Serif 4 for English, LXGW WenKai TC (霞鶩文楷) for Chinese -->
   <link rel="stylesheet" href="https://si70531.github.io/EZexams/assets/fonts/fonts.css">
-  <link rel="stylesheet" href="./assets/app.css?v=c5913deebe">
+  <link rel="stylesheet" href="./assets/app.css?v=d822143c6b">
 </head>
 <body>
 <a class="skiplink" href="#dash">跳到主要內容</a>
-<script src="./assets/twset.js?v=c5913deebe"></script>
-<script src="./assets/twintro.js?v=c5913deebe"></script>
+<script src="./assets/twset.js?v=d822143c6b"></script>
+<script src="./assets/twintro.js?v=d822143c6b"></script>
 <div class="aurora" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i><i class="a4"></i></div>
 
 <!-- the page -->
 <div class="app" id="app">
   <header>
-    <h1>TWstock 台股研究</h1>
+    <h1><span translate="no">TWstock</span> 台股研究</h1>
   </header>
   <main class="dashmain">
     <section class="dash" id="dash" aria-label="大盤儀表板">
@@ -87,6 +87,6 @@
   </main>
 </div>
 
-<script src="./assets/app.js?v=c5913deebe"></script>
+<script src="./assets/app.js?v=d822143c6b"></script>
 </body>
 </html>

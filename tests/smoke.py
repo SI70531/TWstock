@@ -201,6 +201,88 @@ async def main():
         check(same is True, f"remove-from-watchlist dialog uses the theme ({same})")
         await pg.wait_for_timeout(500)
 
+        # dialogs: the keyboard goes in, stays in, Esc closes and it goes back
+        await pg.evaluate('window.TWDash.api.openTab("dpList")')
+        await pg.wait_for_timeout(700)
+
+        async def dialog(name, sel, open_it):
+            await open_it()
+            await pg.wait_for_timeout(700)
+            got = [await pg.evaluate(f'!!document.querySelector("{sel}") && document.querySelector("{sel}").contains(document.activeElement)')]
+            for _ in range(14):
+                await pg.keyboard.press("Tab")
+            got.append(await pg.evaluate(f'!!document.querySelector("{sel}") && document.querySelector("{sel}").contains(document.activeElement)'))
+            await pg.keyboard.press("Escape")
+            await pg.wait_for_timeout(600)
+            got.append(await pg.evaluate(f'!document.querySelector("{sel}")'))
+            check(got == [True, True, True], f"{name}: focus in, stays, Esc closes ({got})")
+
+        async def by_key(sel):
+            await pg.focus(sel)
+            await pg.keyboard.press("Enter")
+
+        await dialog("remove-from-watchlist dialog", ".wlcf-ov", lambda: by_key("#dpList .mktab .wlbtn"))
+        await dialog("settings", ".setdlg", lambda: by_key(".tbset"))
+        await dialog("search palette", ".pal", lambda: pg.keyboard.press("Control+k"))
+        await pg.evaluate("document.activeElement.blur()")
+        await pg.keyboard.press("Shift+?")
+        await pg.wait_for_timeout(600)
+        n = await pg.evaluate('document.querySelectorAll("[role=dialog]").length')
+        check(n == 1, f"? opens one shortcut window ({n})")
+        await pg.keyboard.press("Escape")
+        await pg.wait_for_timeout(500)
+
+        # reorder the watchlist without dragging: arrow keys on the grip, or the menu from a tap
+        codes = 'window.TWDash.api.listCodes().join()'
+        before = await pg.evaluate(codes)
+        await pg.focus("#dpList .mktab tbody tr:first-child .dgrip")
+        await pg.keyboard.press("ArrowDown")
+        await pg.wait_for_timeout(500)
+        after = await pg.evaluate(codes)
+        check(after.split(",")[:2] == before.split(",")[:2][::-1], f"arrow keys move a stock ({before} -> {after})")
+        await pg.click("#dpList .mktab tbody tr:nth-child(2) .dgrip")
+        await pg.wait_for_timeout(500)
+        await pg.click('.mvmenu button:has-text("上移")')
+        await pg.wait_for_timeout(500)
+        got = [await pg.evaluate(codes), await pg.evaluate('window.TWDash.api.tabNow()')]
+        check(got == [before, "dpList"], f"the grip menu moves it back and does not open the stock ({got})")
+
+        # a deleted holding can be taken back
+        await pg.evaluate('window.TWDash.api.store.set("twlab-hold",[{code:"2330",shares:1000,cost:900000}]);document.dispatchEvent(new Event("twlab:hold"));window.TWDash.api.openTab("dpHold")')
+        await pg.wait_for_timeout(1200)
+        await pg.click('[data-xview="hold"]')
+        await pg.wait_for_timeout(500)
+        await pg.click('[data-hdel="2330"]')
+        await pg.wait_for_timeout(600)
+        held = 'JSON.parse(localStorage.getItem("twlab-hold")||"[]").map(h=>h.code).join()'
+        gone = await pg.evaluate(held)
+        await pg.click(".undo-go")
+        await pg.wait_for_timeout(600)
+        back = await pg.evaluate(held)
+        check([gone, back] == ["", "2330"], f"delete then undo a holding ([{gone}] -> [{back}])")
+
+        # the address keeps the sub-tab, and a reload opens it again
+        await pg.evaluate('window.TWDash.api.openTab("dpList")')
+        await pg.wait_for_timeout(600)
+        await pg.click(".lsub [data-sub=rk]")
+        await pg.wait_for_timeout(500)
+        h = await pg.evaluate("location.hash")
+        await pg.goto(url + "#/dpHold/sim")
+        await pg.reload()
+        await pg.wait_for_timeout(3500)
+        sim = await pg.evaluate('[location.hash, (document.querySelector(\'[data-xview="sim"]\')||{getAttribute:()=>null}).getAttribute("aria-pressed")]')
+        check(h == "#/dpList/rk" and sim == ["#/dpHold/sim", "true"], f"sub-tabs in the address ({h}, {sim})")
+
+        # the pause button holds the ticker and the backdrop
+        await pg.click(".tape-pause")
+        got = await pg.evaluate('[getComputedStyle(document.querySelector(".tape-track")).animationPlayState, getComputedStyle(document.querySelector(".aurora .a1")).animationPlayState]')
+        await pg.click(".tape-pause")
+        check(got == ["paused", "paused"], f"pause button stops the motion ({got})")
+        await pg.evaluate('window.TWDash.api.openTab("dpList")')
+        await pg.wait_for_timeout(600)
+        await pg.click(".lsub [data-sub=ls]")
+        await pg.wait_for_timeout(500)
+
         # one press = one click on the list sub-tabs
         await pg.evaluate('window.TWDash.api.openTab("dpList")')
         await pg.wait_for_timeout(600)

@@ -127,3 +127,30 @@
 :root .sbf[data-f="hold"] .flab input { width: 100%; min-width: 0; height: 44px; box-sizing: border-box; font-size: 16px; }
 :root .sbf[data-f="hold"] > button { height: 44px; }
 @media (max-width: 720px) { :root .sbf[data-f="hold"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ================= pause, undo, reorder menu, dialogs ================= */
+.tape { -webkit-mask: linear-gradient(90deg, transparent, #000 4%, #000 calc(100% - 76px), transparent calc(100% - 52px), #000 calc(100% - 52px)); mask: linear-gradient(90deg, transparent, #000 4%, #000 calc(100% - 76px), transparent calc(100% - 52px), #000 calc(100% - 52px)); }
+.tape-pause { position: absolute; top: 0; bottom: 0; right: 0; width: 52px; padding: 0; border: 0; border-left: 1px solid var(--glass-line); background: var(--color-paper-2); color: var(--color-muted); font: inherit; font-size: var(--text-xs); cursor: pointer; }
+.tape-pause:hover { color: var(--color-ink); }
+.tape-pause:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -3px; }
+:root[data-motion="off"] .tape-track, :root[data-motion="off"] .aurora, :root[data-motion="off"] .aurora i { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) { .tape { -webkit-mask: none; mask: none; } .tape-pause { display: none; } }
+
+.undos { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); z-index: 9600; display: grid; gap: 8px; width: max-content; max-width: calc(100vw - 24px); transform: translateX(-50%); }
+.undo { display: flex; align-items: center; gap: var(--space-md); padding: 8px 8px 8px 16px; border: 1px solid var(--color-rule-2); border-radius: var(--r-md); background: var(--color-paper-2); color: var(--color-ink); box-shadow: var(--sh-2); font-size: var(--text-sm); }
+.undo-go { min-height: 40px; padding: 0 16px; border: 0; border-radius: var(--r-sm); background: var(--color-accent); color: var(--color-accent-ink); font: inherit; font-weight: 600; cursor: pointer; }
+@media (max-width: 1099px) { .undos { bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); } }
+
+.mvmenu { position: fixed; z-index: 9700; display: grid; min-width: 140px; padding: 4px; border: 1px solid var(--color-rule-2); border-radius: var(--r-md); background: var(--color-paper-2); box-shadow: var(--sh-2); }
+.mvmenu button { min-height: 44px; padding: 0 14px; border: 0; border-radius: var(--r-sm); background: none; color: var(--color-ink); font: inherit; font-size: var(--text-sm); text-align: left; cursor: pointer; }
+.mvmenu button:hover { background: var(--color-accent-soft); }
+:root .dgrip { border: 0; background-color: transparent; min-height: 0; }
+:root .fxgrip { border: 0; padding: 0; font-family: inherit; }
+.dgrip:focus-visible { opacity: 1; color: var(--color-accent); outline: 2px solid var(--color-focus); outline-offset: -2px; }
+.kbclose { margin-top: 12px; }
+
+/* scrolling inside a window stops at its edge instead of moving the page */
+.wlcf-ov, .fxshare-ov, .setdlg, .kbhelp, .pal { overflow: auto; overscroll-behavior: contain; }
+.setdlg .kbcard, .kbhelp .kbcard, .apmore, .fxsug { overscroll-behavior: contain; }
+.fxshare-box img { height: auto; }
+.pal-in:focus-within { box-shadow: inset 0 0 0 2px var(--color-focus); }

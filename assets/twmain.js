@@ -523,7 +523,7 @@
   }
   const rowHTML = s => {
     const d = dig(s.price), t = tone(s.chg);
-    return `<tr data-code="${esc(s.code)}" tabindex="0"><td class="l nm">${/^w[1-5]$/.test(VIEW.preset) && VIEW.key === "ord" && !VIEW.q ? '<i class="dgrip" aria-label="拖曳排序" title="拖曳排序">⋮⋮</i>' : ""}<b>${esc(s.name)}${flagTag(s.code)}</b><span>${esc(s.code)}${s.mkt === "otc" ? " 櫃" : s.mkt === "esb" ? " 興櫃" : ""}<i class="msubv">・${fmt(s.vol)} 張</i></span></td>
+    return `<tr data-code="${esc(s.code)}" tabindex="0"><td class="l nm">${/^w[1-5]$/.test(VIEW.preset) && VIEW.key === "ord" && !VIEW.q ? `<button type="button" class="dgrip" aria-label="排序 ${esc(s.name)}：按上下鍵移動，或按下開選單" title="拖曳或按上下鍵排序">⋮⋮</button>` : ""}<b>${esc(s.name)}${flagTag(s.code)}</b><span>${esc(s.code)}${s.mkt === "otc" ? " 櫃" : s.mkt === "esb" ? " 興櫃" : ""}<i class="msubv">・${fmt(s.vol)} 張</i></span></td>
       <td><span class="pxpill ${t}${s.pct >= 9.4 || s.pct <= -9.4 ? " lim" : ""}"${s.pct >= 9.4 ? ' title="漲停"' : s.pct <= -9.4 ? ' title="跌停"' : ""}>${fmt(s.price, d)}</span></td><td class="${t}">${arrow(s.chg)}${fmt(Math.abs(s.chg), d)}</td><td class="${t} pctc" style="--w:${ok(s.pct) ? Math.min(Math.abs(s.pct) / 10, 1).toFixed(3) : 0}">${pct(s.pct)}<i class="msubc">${arrow(s.chg)}${fmt(Math.abs(s.chg), d)}</i></td>
       <td class="vol">${fmt(s.vol)}</td><td>${wlBtn(s)}</td></tr>`;
   };
@@ -567,8 +567,10 @@
     ov.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
     const box = ov.firstElementChild;
     box.animate([{ opacity: 0, transform: "translateY(18px) scale(.94)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "cubic-bezier(.16,1,.3,1)" });
-    const close = () => { box.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(10px) scale(.96)" }], { duration: 150, fill: "forwards" }); ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }).onfinish = () => ov.remove(); };
+    let done = null, closing = false;
+    const close = () => { if (closing) return; closing = true; done(); box.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(10px) scale(.96)" }], { duration: 150, fill: "forwards" }); ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }).onfinish = () => ov.remove(); };
     ov.addEventListener("click", e => { if (e.target === ov) { close(); return; } const b = e.target.closest("[data-a]"); if (!b) return; if (b.dataset.a === "ok") toggleWatch(code, li); close(); });
+    done = window.twDialog(ov, close, ov.querySelector('[data-a="no"]'));
   }
   function paintTable(animate) {
     const box = $("#dpList"); if (!$(".mtbl", box)) return;
@@ -692,6 +694,7 @@
     const level = g ? "s" : "g";
     if (!animate && old.size && hm.dataset.level === level) {
       const keep = new Set();
+      const from = new Map([...old].map(([key, el]) => [key, [el.offsetLeft, el.offsetTop]]));
       tiles.forEach(({ it, cls, st }, i) => {
         let t = old.get(it.key);
         if (!t) {
@@ -706,6 +709,7 @@
         }
         t.title = it.name + " " + pct(it.pct); t.setAttribute("aria-label", t.title + " " + it.sub); keep.add(it.key);
       });
+      from.forEach(([x, y], key) => { const el = old.get(key); if (!el || !keep.has(key)) return; const dx = x - el.offsetLeft, dy = y - el.offsetTop; if (dx || dy) el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration: 600, easing: "cubic-bezier(.16,1,.3,1)" }); });
       old.forEach((t, k) => { if (keep.has(k)) return; t.style.pointerEvents = "none"; t.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.4)" }], { duration: 300, easing: "cubic-bezier(.23,1,.32,1)", fill: "forwards" }).onfinish = () => t.remove(); });
       return;
     }
@@ -937,6 +941,7 @@
     if (!["cl", "pm", "md", "wk", "ar"].includes(k)) k = "pm";
     const prev = ANA; ANA = k;
     try { if (animate) sessionStorage.setItem("twana", k); } catch (e) {}
+    if (animate) navSync();
     const bs = $$("[data-sub]", bar), b = bs.find(x => x.dataset.sub === k) || bs[0];
     bs.forEach(x => x.setAttribute("aria-selected", String(x === b)));
     anaMark(bar);
@@ -1039,6 +1044,7 @@
     if (!order.includes(k)) k = "ls";
     const prev = LST; LST = k;
     try { if (animate) sessionStorage.setItem("twlst", k); } catch (e) {}
+    if (animate) navSync();
     const bs = $$("[data-sub]", bar), b = bs.find(x => x.dataset.sub === k) || bs[0];
     bs.forEach(x => x.setAttribute("aria-selected", String(x === b)));
     anaMark(bar);
@@ -1087,7 +1093,7 @@
     sc.addEventListener("click", e => {
       const sv = e.target.closest(".scclr");
       if (sv) { $$("select", sc).forEach(x => { x.value = x.options[0].value; }); $$("[data-bi]", sc).forEach(x => x.setAttribute("aria-pressed", "false")); sc.dispatchEvent(new Event("change")); sv.animate([{ transform: "scale(1)" }, { transform: "scale(.94)" }, { transform: "none" }], { duration: 260, easing: "cubic-bezier(.34,1.4,.5,1)" }); return; }
-      const x = e.target.closest("[data-px]"); if (x) { const L = presets(); L.splice(+x.dataset.px, 1); store.set(PK, L); prePaint(); return; }
+      const x = e.target.closest("[data-px]"); if (x) { const L = presets(), at = +x.dataset.px, [gone] = L.splice(at, 1); store.set(PK, L); prePaint(); if (gone) window.twUndo(`已刪除選股條件「${gone.n}」`, () => { const now = presets(); now.splice(Math.min(at, now.length), 0, gone); store.set(PK, now); prePaint(); }); return; }
       const pb = e.target.closest("[data-pi]"); if (pb) { const p = presets()[+pb.dataset.pi]; if (!p) return; $$("select", sc).forEach(sel => { if (p.v[sel.dataset.f] != null && [...sel.options].some(o => o.value === p.v[sel.dataset.f])) sel.value = p.v[sel.dataset.f]; }); sc.dispatchEvent(new Event("change")); }
     });
     sc.addEventListener("click", e => { const r = e.target.closest(".instrow"); if (r) openStock(r.dataset.code, r); });
@@ -1937,7 +1943,25 @@
   /* browser back / forward: every tab and every stock opened is a history entry (#/dpList, #stock/2454).
      The slash matters: "#dpList" is also a panel id, so the browser would scroll the page to it after loading */
   let navLock = false;
-  const navHash = () => (cur === "dpStock" ? "#stock/" + CODE : "#/" + (cur || "dpOverview"));
+  /* pages with sub-tabs: the address says which one is open ("#/dpList/rk"); the ordinary one is left out */
+  const SUBS = {
+    dpList: { def: "ls", get: () => LST, set: k => lstSub(k, false) },
+    dpPre: { def: "", get: () => ANA, set: k => anaSub(k, false) },
+  };
+  const PENDING = {};   /* a page whose switch is not built yet takes its sub-tab when it is */
+  const navHash = () => {
+    if (cur === "dpStock") return "#stock/" + CODE;
+    const s = SUBS[cur], k = s && s.get();
+    return "#/" + (cur || "dpOverview") + (k && k !== s.def ? "/" + k : "");
+  };
+  function navSync() {
+    if (navLock || !cur || !history.state || !history.state.tw) return;
+    const h = navHash(); if (location.hash !== h) try { history.replaceState({ tw: 1, p: cur, code: CODE }, "", h); } catch (e) {}
+  }
+  function subRoute(tab, def, get, set) {
+    SUBS[tab] = { def, get, set };
+    if (PENDING[tab]) { const k = PENDING[tab]; delete PENDING[tab]; set(k); navSync(); }
+  }
   function navPush() {
     if (navLock || !cur) return;
     const h = navHash(); if (location.hash === h) return;
@@ -1945,12 +1969,13 @@
   }
   function navGo(h) {
     h = String(h || "").replace(/^#\/dp/, "#dp");   /* older bookmarks have no slash */
-    const m = /^#stock\/([0-9A-Z]{4,6})$/.exec(h || ""), p = m ? "dpStock" : (h || "").slice(1).replace(/^dpWatch$/, "dpList").replace(/^dpMid$/, "dpPre");
+    const part = /^#(dp\w+)(?:\/([a-z]+))?$/.exec(h);
+    const m = /^#stock\/([0-9A-Z]{4,6})$/.exec(h || ""), p = m ? "dpStock" : (part ? "#" + part[1] : h || "").slice(1).replace(/^dpWatch$/, "dpList").replace(/^dpMid$/, "dpPre"), k = part && part[2];
     if (h === "#dpMid") anaSub("md", false);
     navLock = true;
     try {
       if (m) { if (CODE !== m[1] || !HIST.get(m[1])) setStock(m[1], true); open("dpStock", true); }
-      else if (tabs.some(t => t.dataset.p === p)) open(p, true);
+      else if (tabs.some(t => t.dataset.p === p)) { open(p, true); if (SUBS[p]) { if (k || SUBS[p].def) SUBS[p].set(k || SUBS[p].def); } else if (k) PENDING[p] = k; }
       else open("dpOverview", true);
     } finally { navLock = false; }
   }
@@ -2328,7 +2353,17 @@
   /* ---------------- the tape: the indices and 自選1, scrolling across the top of every tab ---------------- */
   const tape = document.createElement("div");
   tape.className = "tape"; tape.setAttribute("aria-label", "自選1 行情"); tape.hidden = true;
-  tape.innerHTML = `<div class="tape-track"></div>`;
+  tape.innerHTML = `<div class="tape-track"></div><button type="button" class="tape-pause"></button>`;
+  const STILL = "twmain-still";
+  const stillPaint = on => {
+    if (on) document.documentElement.dataset.motion = "off"; else delete document.documentElement.dataset.motion;
+    const b = $(".tape-pause", tape); b.textContent = on ? "播放" : "暫停"; b.setAttribute("aria-label", (on ? "播放" : "暫停") + "跑馬燈與背景動畫");
+  };
+  stillPaint((() => { try { return localStorage.getItem(STILL) === "1"; } catch (e) { return false; } })());
+  $(".tape-pause", tape).addEventListener("click", () => {
+    const on = document.documentElement.dataset.motion !== "off";
+    stillPaint(on); try { localStorage.setItem(STILL, on ? "1" : "0"); } catch (e) {}
+  });
   let tapeSig = "";
   { const note = $(".dash-note"); if (note) { note.after(tape); tape.hidden = false; tape.classList.add("wait"); } }   /* holds its height from the start, so the page below does not jump when the quotes arrive */
   function paintTape() {
@@ -2379,7 +2414,7 @@
         const s = DB.by.get(tr.dataset.code); if (!s || !s.rt) return;
         const tmp = document.createElement("tbody"); tmp.innerHTML = rowHTML(s);
         const fresh = tmp.firstElementChild;
-        if (fresh.innerHTML !== tr.innerHTML) { tr.innerHTML = fresh.innerHTML; if (s.flash) tickFlash(tr, s.flash); }
+        if (fresh.innerHTML !== tr.innerHTML) { const held = document.activeElement && tr.contains(document.activeElement) && document.activeElement.classList.contains("dgrip"); tr.innerHTML = fresh.innerHTML; if (held) { const g = $(".dgrip", tr); if (g) g.focus({ preventScroll: true }); } if (s.flash) tickFlash(tr, s.flash); }
         const lim = s.pct >= 9.4 ? "up" : s.pct <= -9.4 ? "down" : "";
         if (lim && s.lim !== lim && s.lim !== undefined) { tr.classList.remove("lim-up", "lim-down"); void tr.offsetWidth; tr.classList.add("lim-" + lim); }
         s.lim = lim; s.flash = "";
@@ -2543,35 +2578,17 @@
     list.addEventListener("click", e => { const b = e.target.closest(".pal-it"); if (b) run(b.dataset.k); });
     pal.addEventListener("pointerdown", e => { if (e.target === pal) palClose(); });
     paint();
+    pal._done = window.twDialog(pal, palClose, inp);
     pal.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
     $(".pal-box", pal).animate([{ opacity: 0, transform: "translateY(-10px) scale(.97)", filter: "blur(6px)" }, { opacity: 1, transform: "none", filter: "none" }], { duration: 260, easing: "cubic-bezier(.16,1,.3,1)" });
     inp.focus();
   }
   function palClose() {
-    if (!pal) return; const el = pal; pal = null;
+    if (!pal) return; const el = pal; pal = null; if (el._done) el._done();
     el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 }).onfinish = () => el.remove();
   }
   document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") { e.preventDefault(); pal ? palClose() : palOpen(); } });
   document.addEventListener("twdash:palette", palOpen);
-  let help = null;
-  function helpToggle() {
-    if (help) { const el = help; help = null; el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 }).onfinish = () => el.remove(); return; }
-    help = document.createElement("div"); help.className = "pal"; help.setAttribute("role", "dialog"); help.setAttribute("aria-label", "快捷鍵");
-    const K = [["Ctrl", "K"], ["/"], ["1"], ["2"], ["3"], ["↑", "↓"], ["Enter"], ["右鍵"], ["拖曳"], ["滾輪"], ["雙擊"], ["Esc"], ["?"]];
-    const T = ["搜尋股票、切換頁面或外觀", "跳到搜尋框", "總覽", "分析", "股票", "在股票清單上下移動", "打開選到的股票", "任何股票：開啟、加自選、複製代號（手機長按）", "K 線：平移（開啟「趨勢線」時改成畫線）", "K 線：縮放", "K 線：還原", "關閉面板或選單", "顯示這張表"];
-    help.innerHTML = `<div class="pal-box keys"><div class="pal-in"><b>快捷鍵</b><button type="button" class="key-x" aria-label="關閉"><kbd>Esc</kbd></button></div><div class="pal-list">${K.map((k, i) => `<div class="key-row"><span>${k.map(x => `<kbd>${x}</kbd>`).join(" ")}</span><span>${T[i]}</span></div>`).join("")}</div></div>`;
-    document.body.appendChild(help);
-    help.addEventListener("pointerdown", e => { if (e.target === help) helpToggle(); });
-    $(".key-x", help).addEventListener("click", helpToggle);
-    $(".pal-box", help).animate([{ opacity: 0, transform: "translateY(-10px) scale(.97)", filter: "blur(6px)" }, { opacity: 1, transform: "none", filter: "none" }], { duration: 260, easing: "cubic-bezier(.16,1,.3,1)" });
-  }
-  document.addEventListener("keydown", e => {
-    if (help && (e.key === "Escape" || e.key === "Esc")) { e.preventDefault(); helpToggle(); return; }
-    if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || pal) return;
-    const t = e.target; if (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || "")) return;
-    if (e.key === "?") { e.preventDefault(); helpToggle(); return; }
-    if (/^[1-3]$/.test(e.key) && !help) { e.preventDefault(); open(PAGES[+e.key - 1][0], true); }
-  });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { rtPoll(); pmLoad(); pmLoad(true); clLoad(); } });
   /* "/" jumps to the search box from anywhere: the stock page's own box there, the list's everywhere else */
   document.addEventListener("keydown", e => {
@@ -2587,7 +2604,7 @@
   note(); paintIdx(); paintStrip(); paintTable(false); paintWatch(false); paintHead();
   let saved = null; try { saved = sessionStorage.getItem("twdash-tab"); } catch (e) {}
   requestAnimationFrame(() => {
-    if (/^#(stock\/[0-9A-Z]{4,6}|\/?dp\w+)$/.test(location.hash)) { navGo(location.hash); try { history.replaceState({ tw: 1, p: cur, code: CODE }, "", navHash()); } catch (e) {} }
+    if (/^#(stock\/[0-9A-Z]{4,6}|\/?dp\w+(\/[a-z]+)?)$/.test(location.hash)) { navGo(location.hash); try { history.replaceState({ tw: 1, p: cur, code: CODE }, "", navHash()); } catch (e) {} }
     else { navLock = true; open(saved || ((window.TWSet && window.TWSet.get("home")) || "dpOverview"), false); navLock = false; try { history.replaceState({ tw: 1, p: cur, code: CODE }, "", navHash()); } catch (e) {} }
   });
   window.TWDash = { replay: () => open(cur, false),
@@ -2597,7 +2614,7 @@
       groupMovers: () => { const seen = new Map(); GROUPS.forEach(([n, cs]) => cs.forEach(c => { const x = DB.by.get(c); if (x && x.price > 0 && ok(x.pct) && !seen.has(c)) seen.set(c, { s: x, g: n }); })); const a = [...seen.values()].sort((p, q) => q.s.pct - p.s.pct); return { up: a.slice(0, 8), down: a.slice(-8).reverse() }; },
       rowStar: code => { const i = listIdx(), had = LISTS[i].includes(code); toggleWatch(code, i); return !had; }, goBackNow: () => { const b = $("#dpStock .sback"); if (b && !b.hidden) b.click(); return !!(b && !b.hidden); }, whyOf, paintHeat, gpPaint, instLoad, ftLoad, paintStreak, heatGroups, heatTip, heatFocus, segMark, DB, FUND, CHIP, IDX, HIST, calc, sma, histMonth, loadHist, loadFund, loadChip, monthsBack, facts: code => { const h = HIST.get(code); if (!h) return null; const k = CODE; CODE = code; try { return facts(h.cs); } finally { CODE = k; } },
       refresh: () => Promise.all([rtPoll(), pmLoad(), pmLoad(true), clLoad()]).then(() => open(cur, true)),
-      rtPoll, quoteNow, quoteNote, rtDay: () => DB.rtDay || "",
+      subRoute, navSync, rtPoll, quoteNow, quoteNote, rtDay: () => DB.rtDay || "",
       store, worker: WORKER, openTab: p => open(p, true), lstSub: k => lstSub(k, true), tabNow: () => cur, ixk: () => IXV.k, openStock: code => openStock(code), toast: (code, lv) => { const x = DB.by.get(code); if (x) toast(x, lv); }, code: () => CODE, watch: () => WATCH.slice(), J, num, esc, fmt, signed, pct, tone, dig, wait, rise } };
   document.dispatchEvent(new Event("twdash:ready"));
 

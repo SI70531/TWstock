@@ -147,19 +147,21 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
 
   /* ================= pull down to refresh (touch, at the top of the page) ================= */
   /* ================= keyboard ================= */
-  const KEYS = [["/", "搜尋股票與功能"], ["1 至 8", "切換 總覽／籌碼／產業／股票／持股與損益／分析／復盤／市場日曆"], ["J　K", "個股頁：下一檔／上一檔自選股"], ["R", "立即更新行情"], ["?", "顯示這份說明"], ["Esc", "關閉視窗"]];
+  const KEYS = [["/", "跳到搜尋框"], ["Ctrl K", "搜尋股票、切換頁面或外觀"], ["1 至 8", "切換 總覽／籌碼／產業／股票／持股與損益／分析／復盤／市場日曆"], ["↑ ↓", "在股票清單上下移動；在排序把手上移動順序"], ["Enter", "打開選到的股票"], ["J　K", "個股頁：下一檔／上一檔自選股"], ["R", "立即更新行情"], ["?", "顯示這份說明"], ["Esc", "關閉視窗"]];
   function keyHelp() {
-    let el = $(".kbhelp"); if (el) { el.remove(); return; }
+    let el = $(".kbhelp:not(.setdlg)"); if (el) { el._close(); return; }
     el = document.createElement("div"); el.className = "kbhelp"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "鍵盤快捷鍵");
-    el.innerHTML = `<div class="kbcard"><h3>鍵盤快捷鍵</h3>${KEYS.map(([k, t]) => `<div><kbd>${k}</kbd><span>${t}</span></div>`).join("")}</div>`;
-    el.addEventListener("click", () => el.remove()); document.body.appendChild(el);
+    el.innerHTML = `<div class="kbcard"><h3>鍵盤快捷鍵</h3>${KEYS.map(([k, t]) => `<div><kbd>${k}</kbd><span>${t}</span></div>`).join("")}<button type="button" class="btn kbclose">關閉</button></div>`;
+    let done = null;
+    el._close = () => { if (!el.isConnected) return; done(); el.remove(); };
+    el.addEventListener("click", () => el._close()); document.body.appendChild(el);
+    done = window.twDialog(el, el._close);
     if (!RM) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 }); $(".kbcard", el).animate([{ transform: "scale(.94) translateY(8px)" }, { transform: "none" }], { duration: 260, easing: "cubic-bezier(.2,.9,.3,1.2)" }); }
   }
   function keys() {
     document.addEventListener("keydown", e => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-      if (e.key === "Escape") { const h = $(".kbhelp"); if (h) h.remove(); return; }
       if (e.key === "?") { e.preventDefault(); keyHelp(); return; }
       if (e.key === "/") { e.preventDefault(); document.dispatchEvent(new Event("twdash:palette")); return; }
       if (/^[1-8]$/.test(e.key)) { const p = ["dpOverview", "dpChip", "dpInd", "dpList", "dpHold", "dpPre", "dpRev", "dpCal"][+e.key - 1], b = $(`.dtabs button[data-p="${p}"]`); if (b && !b.hidden) b.click(); return; }
@@ -332,7 +334,7 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
       const net = tot.mv - tot.fees - tot.cost;
       return `<h3 class="sbtitle">持股與損益</h3>${rows.length ? `<div class="sbsum"><div><span>總市值</span><b data-s="mv">${Number.isFinite(tot.mv) && tot.mv ? Math.round(tot.mv).toLocaleString("en-US") : "—"}</b></div><div><span>預估損益</span><b data-s="pl" class="${tone(net)}">${rows.length ? sgn(net) : "—"}</b></div><div><span>報酬率</span><b data-s="rt" class="${tone(net)}">${tot.cost ? sgn(net / tot.cost * 100, 2) + "%" : "—"}</b></div><div><span>今日損益</span><b data-s="day" class="${tone(tot.day)}">${rows.length ? sgn(tot.day) : "—"}</b></div></div>` : ""}
         ${rows.length ? `<div class="sbtw"><table class="sbt"><thead><tr><th>股票</th><th>股數</th><th>均價</th><th>現價</th><th>市值</th><th>損益</th><th>報酬</th><th></th></tr></thead><tbody>${rows.map(r => `<tr data-c="${esc(r.h.code)}"><td><button type="button" class="sbl-go" data-go="${esc(r.h.code)}"><b>${esc(nm(r.h.code))}</b><span>${esc(r.h.code)}</span></button></td><td>${r.h.shares.toLocaleString("en-US")}</td><td>${(r.h.cost / r.h.shares).toFixed(2)}</td><td data-k="p" class="${tone((DB.by.get(r.h.code) || {}).chg)}">${Number.isFinite(r.p) ? fmt(r.p, r.p < 50 ? 2 : 1) : "—"}</td><td data-k="mv">${Number.isFinite(r.mv) ? Math.round(r.mv).toLocaleString("en-US") : "—"}</td><td data-k="pl" class="${tone(r.pl)}">${Number.isFinite(r.pl) ? sgn(Math.round(r.pl)) : "—"}</td><td data-k="rt" class="${tone(r.pl)}">${Number.isFinite(r.rt) ? sgn(r.rt, 2) + "%" : "—"}</td><td><button type="button" class="sbdel" data-hdel="${esc(r.h.code)}" aria-label="刪除">×</button></td></tr>`).join("")}</tbody></table></div>` : '<p class="sub">還沒有持股。在下面輸入代號、股數和總成本。</p>'}
-        <form class="sbf" data-f="hold"><label class="flab"><span>代號</span><input name="code" placeholder="例如 2330" autocomplete="off"></label><label class="flab"><span>股數</span><input name="shares" type="number" min="1" step="1" placeholder="例如 1000"></label><label class="flab"><span>總成本（元）</span><input name="cost" type="number" min="1" step="any" placeholder="含買進手續費"></label><button type="submit" class="btn">新增／更新</button></form><p class="sub sbhint">損益是「現在全部賣出」的估算，已扣賣出手續費和證交稅。總成本請填含買進手續費的實際金額。股數以「股」計（1 張 = 1,000 股）。同一代號再輸入會覆蓋。</p>`;
+        <form class="sbf" data-f="hold"><label class="flab"><span>代號</span><input name="code" placeholder="例如 2330" autocomplete="off"></label><label class="flab"><span>股數</span><input name="shares" type="number" inputmode="numeric" min="1" step="1" placeholder="例如 1000" autocomplete="off"></label><label class="flab"><span>總成本（元）</span><input name="cost" type="number" inputmode="decimal" min="1" step="any" placeholder="含買進手續費" autocomplete="off"></label><button type="submit" class="btn">新增／更新</button></form><p class="sub sbhint">損益是「現在全部賣出」的估算，已扣賣出手續費和證交稅。總成本請填含買進手續費的實際金額。股數以「股」計（1 張 = 1,000 股）。同一代號再輸入會覆蓋。</p>`;
     }
     function holdView() { return page("hold", "持股與損益", holdBody()); }
     function holdLive() {
@@ -433,8 +435,20 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
     document.addEventListener("click", e => {
       if (!e.target.closest || !e.target.closest(".sbpage")) return;
       const go = e.target.closest("[data-go]"); if (go) { A.openStock(go.dataset.go); return; }
-      const del = e.target.closest("[data-del]"); if (del) { const L = alerts(); L.splice(+del.dataset.del, 1); store.set(AK, L); alertView(); badge(); return; }
-      const hd = e.target.closest("[data-hdel]"); if (hd) { store.set(HK, (store.get(HK, []) || []).filter(h => h.code !== hd.dataset.hdel)); document.dispatchEvent(new Event("twlab:hold")); holdView(); badge(); return; }
+      const del = e.target.closest("[data-del]"); if (del) {
+        const L = alerts(), at = +del.dataset.del, [gone] = L.splice(at, 1); store.set(AK, L); alertView(); badge();
+        if (gone) window.twUndo(`已刪除 ${nm(gone.code)} 的價格提醒`, () => { const now = alerts(); now.splice(Math.min(at, now.length), 0, gone); store.set(AK, now); show(); badge(); });
+        return;
+      }
+      const hd = e.target.closest("[data-hdel]"); if (hd) {
+        const code = hd.dataset.hdel, H = store.get(HK, []) || [], at = H.findIndex(h => h.code === code), gone = H[at];
+        store.set(HK, H.filter(h => h.code !== code)); document.dispatchEvent(new Event("twlab:hold")); holdView(); badge();
+        if (gone) window.twUndo(`已刪除持股 ${nm(code)} ${code}`, () => {
+          const now = store.get(HK, []) || []; if (now.some(h => h.code === code)) return;   /* added again in the meantime: keep the newer one */
+          now.splice(Math.min(at, now.length), 0, gone); store.set(HK, now); document.dispatchEvent(new Event("twlab:hold")); show(); badge();
+        });
+        return;
+      }
       const cm = e.target.closest("[data-cm]"); if (cm) { const v = +cm.dataset.cm; if (!v) { CY = new Date().getFullYear(); CM = new Date().getMonth(); CSEL = taipei().iso; } else { CM += v; if (CM < 0) { CM = 11; CY--; } if (CM > 11) { CM = 0; CY++; } } calPaint(); return; }
       const dd = e.target.closest("[data-d]"); if (dd) { CSEL = dd.dataset.d; calPaint(); }
       const cmn = e.target.closest("[data-cmine]"); if (cmn) { CMINE = cmn.dataset.cmine === "1"; calPaint(); return; }
@@ -535,7 +549,7 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
   /* everything that pops open animates: detail panels, menus, tips and dialogs; chart lines inside the index panel draw in */
   /* mouse: act on press instead of release, so the animation starts ~80 ms sooner (touch and keyboard unchanged) */
   function instant() {
-    const SEL = ".dtabs [data-p], .side nav [data-p], .ixcard, .chip, .sbc, [data-cmode], [data-cmine], [data-sub]";
+    const SEL = ".dtabs [data-p], .side nav [data-p], .ixcard, .chip, .sbc, [data-cmode], [data-cmine], button[data-sub]";
     let swallow = null;
     document.addEventListener("pointerdown", e => {
       if (e.pointerType !== "mouse" || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;

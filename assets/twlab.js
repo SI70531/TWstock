@@ -722,6 +722,12 @@
   function readCSV(input, done) { const f = input.files && input.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => done(parseCSV(String(r.result).replace(/^﻿/, ""))); r.readAsText(f); }
   function bind() {
     const B = box();
+    /* delete now, with a few seconds to take it back */
+    const dropRow = (key, field, value, repaint, label) => {
+      const list = get(key, []), at = list.findIndex(x => String(x[field]) === String(value)), gone = list[at]; if (!gone) return;
+      set(key, list.filter((x, i) => i !== at)); repaint();
+      window.twUndo(`已刪除${label}`, () => { const now = get(key, []); if (now.some(x => String(x[field]) === String(value))) return; now.splice(Math.min(at, now.length), 0, gone); set(key, now); repaint(); });
+    };
     B.addEventListener("click", e => {
       const card = e.target.closest("[data-tool]"); if (card) return openTool(card.dataset.tool);
       const a = e.target.closest("[data-act]"); if (!a || a.tagName === "INPUT") return;
@@ -732,7 +738,7 @@
         if (!code || !(shares > 0) || !(cost > 0)) { alertMsg("代號、股數、總成本都要填（股數與成本要大於 0）。"); return; }
         const H = get(K.hold, []).filter(h => h.code !== code); H.push({ code, shares, cost, px: ok(px) ? px : null, ind: val("ind") || "" }); set(K.hold, H); openTool("hold"); return;
       }
-      if (act === "hdel") { set(K.hold, get(K.hold, []).filter(h => h.code !== a.dataset.code)); openTool("hold"); return; }
+      if (act === "hdel") { dropRow(K.hold, "code", a.dataset.code, () => openTool("hold"), "持股"); return; }
       if (act === "hrisk") { saveHoldPrefs(); a.disabled = true; holdRisk().finally(() => { a.disabled = false; }); return; }
       if (act === "hcsv") return download("twstock-holdings.csv", "代號,股數,總成本,手動現價,產業\n" + get(K.hold, []).map(h => [h.code, h.shares, h.cost, h.px == null ? "" : h.px, h.ind].map(csvCell).join(",")).join("\n"));
       if (act === "jadd") {
@@ -741,7 +747,7 @@
         if (ok(t.pout) && !t.dout) { alertMsg("有出場價就要填出場日。"); return; }
         set(K.trades, get(K.trades, []).concat([t])); openTool("journal"); return;
       }
-      if (act === "jdel") { set(K.trades, get(K.trades, []).filter(t => t.id !== a.dataset.id)); paintJournal(); return; }
+      if (act === "jdel") { dropRow(K.trades, "id", a.dataset.id, () => paintJournal(), "交易紀錄"); return; }
       if (act === "jcsv") return download("twstock-journal.csv", TCOLS.map(c => c[1]).join(",") + "\n" + get(K.trades, []).map(t => TCOLS.map(([k]) => csvCell(ok(t[k]) || typeof t[k] === "string" ? t[k] : "")).join(",")).join("\n"));
       if (act === "bpick") { const b = get(K.bt, {}); b.strat = a.dataset.s; b.prm = {}; set(K.bt, b); openTool("bt"); return; }
       if (act === "tgo") { a.disabled = true; techRun().finally(() => { a.disabled = false; }); return; }
@@ -756,7 +762,7 @@
         if (!e2.title) { alertMsg("請填事件名稱。"); return; }
         set(K.events, get(K.events, []).concat([e2])); openTool("cal"); return;
       }
-      if (act === "cdel") { set(K.events, get(K.events, []).filter(x => x.id !== a.dataset.id)); paintCal(); return; }
+      if (act === "cdel") { dropRow(K.events, "id", a.dataset.id, () => paintCal(), "事件"); return; }
       if (act === "ppick") { set("twlab-pi", +a.dataset.i); $$(".lpchips .chip").forEach(c => c.setAttribute("aria-pressed", String(c === a))); paintPrompt(); return; }
       if (act === "pcopy") { const ta = $(".lptext"); (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.reject()).then(() => { $(".lmsg").textContent = "已複製。"; }, () => { ta.select(); document.execCommand && document.execCommand("copy"); $(".lmsg").textContent = "已選取，請手動複製。"; }); return; }
     });

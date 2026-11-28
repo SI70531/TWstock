@@ -43,7 +43,7 @@ body { background: radial-gradient(120% 80% at 10% -10%, var(--bg-1), var(--bg-0
   background: var(--glass-2) !important; border: 1px solid var(--glass-line-2) !important; border-radius: var(--radius-pill) !important;
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: border-color .2s, box-shadow .2s;
 }
-.in:focus, .msearch:focus, .ssearch:focus { outline: none; border-color: var(--color-accent) !important; box-shadow: 0 0 0 4px color-mix(in oklch, var(--color-accent) 22%, transparent); }
+.in:focus-visible, .msearch:focus-visible, .ssearch:focus-visible { outline: none; border-color: var(--color-accent) !important; box-shadow: 0 0 0 4px color-mix(in oklch, var(--color-accent) 22%, transparent); }
 .btn, .chip {
   background: var(--glass-2); border: 1px solid var(--glass-line-2); border-radius: var(--radius-pill); color: var(--color-ink);
   transition: transform .18s var(--ease-out), background .2s, border-color .2s;
@@ -292,7 +292,7 @@ p.skel, div.skel.block { min-height: 64px; }
   position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px;
   border: 1px solid color-mix(in oklch, var(--bg-0, #000) 55%, transparent); border-radius: var(--r-sm); background: var(--hm-0); color: var(--color-ink);
   text-align: center; overflow: hidden; cursor: pointer;
-  transition: left .6s var(--ease-out), top .6s var(--ease-out), width .6s var(--ease-out), height .6s var(--ease-out), background-color .6s, filter .2s;
+  transition: background-color .6s, filter .2s;
 }
 .hmt.up { background: color-mix(in oklab, var(--color-up) calc(var(--a) * 100%), var(--hm-0)); }
 .hmt.down { background: color-mix(in oklab, var(--color-down) calc(var(--a) * 100%), var(--hm-0)); }
@@ -398,7 +398,7 @@ p.skel, div.skel.block { min-height: 64px; }
 .czoom { margin-right: 10px; color: var(--color-ink); font-family: var(--font-outlier); }
 @media (pointer: coarse) { .chint { display: none; } }
 
-.hmt { transition: left .6s var(--ease-out), top .6s var(--ease-out), width .6s var(--ease-out), height .6s var(--ease-out), background-color .6s, filter .2s, transform .2s var(--ease-out); }
+.hmt { transition: background-color .6s, filter .2s, transform .2s var(--ease-out); }
 @media (hover: hover) { .hmt:hover { transform: scale(1.035); } }
 .hmtip { position: absolute; left: 0; top: 0; z-index: 6; min-width: 180px; max-width: 240px; padding: 10px 12px; border-radius: var(--r-md); pointer-events: none;
   background: color-mix(in oklch, var(--bg-0) 88%, transparent); border: 1px solid var(--glass-line); box-shadow: var(--sh-1);
@@ -548,7 +548,7 @@ kbd { padding: 1px 6px; border-radius: var(--r-sm); border: 1px solid var(--glas
 @keyframes glowhit { 0% { opacity: 1; filter: brightness(1.9) saturate(1.3); transform: scale(1.08); } 100% { opacity: .9; filter: none; transform: none; } }
 
 /* ---------- the top bar once the page scrolls ---------- */
-.topbar { transition: padding .3s var(--ease-out), box-shadow .3s, background-color .3s, -webkit-backdrop-filter .3s, backdrop-filter .3s; }
+.topbar { transition: box-shadow .3s, background-color .3s, -webkit-backdrop-filter .3s, backdrop-filter .3s; }
 .topbar.scrolled { padding-top: 6px; padding-bottom: 6px; box-shadow: var(--sh-2); -webkit-backdrop-filter: blur(26px) saturate(150%); backdrop-filter: blur(26px) saturate(150%); }
 .topbar .tb-prog { position: absolute; left: 14px; right: 14px; bottom: 0; height: 2px; border-radius: var(--r-mark); transform: scaleX(0); transform-origin: left; pointer-events: none;
   background: var(--color-accent); opacity: 0; transition: opacity .3s; }
@@ -594,8 +594,8 @@ kbd { padding: 1px 6px; border-radius: var(--r-sm); border: 1px solid var(--glas
 .hmseg { position: relative; display: inline-flex; padding: 4px; border-radius: var(--r-pill); background: var(--glass-2); border: 1px solid var(--glass-line); }
 .hmseg button { position: relative; z-index: 1; height: 28px; padding: 0 12px; border: 0; border-radius: var(--r-pill); background: none; color: var(--color-muted); font-size: var(--text-xs); font-weight: 600; cursor: pointer; transition: color .25s; }
 .hmseg button[aria-pressed="true"] { color: var(--color-ink); }
-.hmseg > i { position: absolute; left: 0; top: 3px; bottom: 3px; border-radius: var(--r-pill); background: color-mix(in oklch, var(--color-accent) 26%, transparent); border: 1px solid color-mix(in oklch, var(--color-accent) 50%, transparent); transition: transform .28s cubic-bezier(.2,.9,.3,1.2), width .28s cubic-bezier(.2,.9,.3,1.2); }
-.hmt { transition: left .6s var(--ease-out), top .6s var(--ease-out), width .6s var(--ease-out), height .6s var(--ease-out), background-color .6s, filter .3s, opacity .3s, transform .3s cubic-bezier(.2,.9,.3,1.3), box-shadow .3s; }
+.hmseg > i { position: absolute; left: 0; top: 3px; bottom: 3px; border-radius: var(--r-pill); background: color-mix(in oklch, var(--color-accent) 26%, transparent); border: 1px solid color-mix(in oklch, var(--color-accent) 50%, transparent); transition: transform .28s cubic-bezier(.2,.9,.3,1.2); }
+.hmt { transition: background-color .6s, filter .3s, opacity .3s, transform .3s cubic-bezier(.2,.9,.3,1.3), box-shadow .3s; }
 .hm.focus .hmt:not(.on):not(.picked) { opacity: .42; filter: saturate(.55); }
 .hmt.on, .hmt.picked { z-index: 3; transform: scale(1.07); filter: brightness(1.22) saturate(1.2); box-shadow: 0 0 0 2px var(--color-ink), var(--sh-1); }
 .hmt.up.on, .hmt.up.picked { color: var(--color-ink); box-shadow: 0 0 0 2px var(--color-ink), var(--sh-1); }

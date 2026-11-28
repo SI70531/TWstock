@@ -119,7 +119,7 @@
 .bsrng { display: flex; justify-content: space-between; font-size: var(--text-xs); opacity: .75; }
 
 .xprog { height: 6px; border-radius: var(--r-mark); background: color-mix(in oklch, var(--color-ink) 12%, transparent); overflow: hidden; margin: 4px 0; }
-.xprog > i { display: block; height: 100%; border-radius: var(--r-mark); background: var(--color-cool); transition: width .5s cubic-bezier(.16,1,.3,1); }
+.xprog > i { display: block; height: 100%; border-radius: var(--r-mark); background: var(--color-cool); transition: none; }
 
 /* 漲跌顏色: 綠漲紅跌 swaps the two (and the tinted pills that use the error / ok pair) */
 :root[data-ud="intl"] .pxpill.up, :root[data-ud="intl"] .aitag.up { background: color-mix(in oklch, var(--color-up) 14%, transparent); }

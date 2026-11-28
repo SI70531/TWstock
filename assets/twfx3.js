@@ -159,11 +159,13 @@
   function shareDialog(cv, name) {
     const ov = document.createElement("div"); ov.className = "fxshare-ov";
     const url = cv.toDataURL("image/png");
-    ov.innerHTML = `<div class="fxshare-box" role="dialog" aria-label="分享圖片"><img alt="分享圖片預覽" src="${url}"><div class="fxshare-act"><button type="button" class="btn" data-a="share">分享</button><button type="button" class="btn" data-a="save">下載</button><button type="button" class="btn" data-a="x">關閉</button></div></div>`;
+    ov.innerHTML = `<div class="fxshare-box" role="dialog" aria-label="分享圖片"><img alt="分享圖片預覽" width="${cv.width}" height="${cv.height}" src="${url}"><div class="fxshare-act"><button type="button" class="btn" data-a="share">分享</button><button type="button" class="btn" data-a="save">下載</button><button type="button" class="btn" data-a="x">關閉</button></div></div>`;
     document.body.appendChild(ov);
     ov.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
     $(".fxshare-box", ov).animate([{ opacity: 0, transform: "translateY(24px) scale(.94)", filter: "blur(6px)" }, { opacity: 1, transform: "none", filter: "none" }], { duration: 420, easing: "cubic-bezier(.16,1,.3,1)" });
-    const close = () => ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }).onfinish = () => ov.remove();
+    let closing = false;
+    const close = () => { if (closing) return; closing = true; done(); ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }).onfinish = () => ov.remove(); };
+    const done = window.twDialog(ov, close);
     const blob = () => new Promise(r => cv.toBlob(r, "image/png"));
     ov.addEventListener("click", async e => {
       if (e.target === ov) { close(); return; }
@@ -200,7 +202,7 @@
   document.addEventListener("twdash:install", install);
   function splash() {
     if (!(matchMedia("(display-mode: standalone)").matches || navigator.standalone)) return;
-    const s = document.createElement("div"); s.className = "fxsplash"; s.innerHTML = `<img src="./assets/icon-192.png" alt=""><b>TWstock</b>`; document.body.appendChild(s);
+    const s = document.createElement("div"); s.className = "fxsplash"; s.innerHTML = `<img src="./assets/icon-192.png" width="96" height="96" alt=""><b>TWstock</b>`; document.body.appendChild(s);
     const done = () => s.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" }).onfinish = () => s.remove();
     document.addEventListener("twdash:list", () => setTimeout(done, 350), { once: true }); setTimeout(done, 4000);
   }

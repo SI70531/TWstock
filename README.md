@@ -24,6 +24,8 @@ The interface is in Traditional Chinese; this README uses English names. The men
   - **Paper trading**: practice orders with NT$1,000,000 of virtual money, filled in full at the latest quote (the last close outside trading hours), with fees and tax. No order queue, price limits, slippage or dividends, and nothing is sent to any broker.
   - **Backup and restore** of what this browser keeps, and switches for each kind of Telegram message.
 
+Deleting a holding, price alert, trade, event or saved screen can be undone for a few seconds. The watchlist and the overview cards can be reordered by dragging, with the arrow keys on a grip, or from the menu a tap on the grip opens. The ticker has a button that pauses it and the backdrop. The address keeps the open sub-tab (for example `#/dpList/rk`).
+
 These tools help with research, risk and discipline; none of them can promise a profit.
 
 ## Files
@@ -34,7 +36,7 @@ help.html                  Help page
 manifest.webmanifest, sw.js  Install as an app; the page's own files are kept for opening without a network
 assets/tokens.css          Every design token: sizes, type, spacing, motion, and the dark, light and market-colour themes, action and chart colours. Other style sheets only read them (the smoke test fails on an undefined one)
 assets/base.css            Element defaults
-assets/twds.css / twds.js  Shared layer, loaded last: figures and units, chart styling, data states, contrast, touch sizes, the skip link; the system's reduce-motion setting stops the ticker and the backdrop only
+assets/twds.css / twds.js  Shared layer, loaded last: figures and units, chart styling, data states, contrast, touch sizes, the skip link; the system's reduce-motion setting stops the ticker and the backdrop only; also the shared dialog focus handling, the undo notice and the reorder menu
 assets/twmotion.js         Motion layer: popup entrances, press feedback, no animation for keyboard actions, off-screen loops paused
 assets/twconsole.css       Layout and controls
 assets/twset.js            Settings store, animation speed and the system's reduced-motion setting

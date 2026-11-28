@@ -98,9 +98,10 @@
       $$(".indpane", panes).forEach(c => { const on = c.dataset.iv === k; c.hidden = !on; if (on && anim) c.animate([{ opacity: 0, transform: `translateX(${dir * 40}px)` }, { opacity: 1, transform: "none" }], { duration: 360, easing: "cubic-bezier(.16,1,.3,1)" }); });
       requestAnimationFrame(() => { A.segMark(iseg); if (k === "heat") { A.paintHeat(anim); } else if (k === "rot") rotPaint(anim); else irPaint(anim); });
     };
-    iseg.addEventListener("click", e => { const b = e.target.closest("[data-iv]"); if (b) ivShow(b.dataset.iv, true); });
+    iseg.addEventListener("click", e => { const b = e.target.closest("[data-iv]"); if (b) { ivShow(b.dataset.iv, true); A.navSync(); } });
     if (window.ResizeObserver) new ResizeObserver(() => A.segMark(iseg)).observe(iseg);
     ivShow(VIEWS.some(v => v[0] === A.store.get("twnew-indv", "heat")) ? A.store.get("twnew-indv", "heat") : "heat", false);
+    A.subRoute("dpInd", "heat", () => box.dataset.v, k => { if (VIEWS.some(v => v[0] === k)) ivShow(k, false); });
     const gp = $(".gp"); if (gp) { gp.removeAttribute("data-sub"); gp.hidden = false; grid.appendChild(gp); }
     grid.insertAdjacentHTML("beforeend", `<div class="dcard gpm"><div class="aihead"><div><h3>族群內領漲／領跌</h3></div><span class="sub">上方族群成員的個股前後 8 名</span></div><div class="gpmout"></div></div>`);
     $(".gpm", grid).addEventListener("click", e => { const m = e.target.closest("[data-code]"); if (m) A.openStock(m.dataset.code); });
