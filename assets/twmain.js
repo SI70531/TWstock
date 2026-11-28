@@ -1845,6 +1845,10 @@
     const oldC = KV.c, oldSvg = KV.morph && oldC && $("svg.kchart", host) || (KV.morph && oldC && oldC.svg) || null;
     const oldBox = oldSvg && oldSvg.getBoundingClientRect(), hostBox = host.getBoundingClientRect();
     KV.w = chartW(host);
+    /* a redraw with nothing new (the same bars, range, width and settings, e.g. a live tick that changed no price) leaves the drawing alone */
+    const last0 = cs[cs.length - 1], sig = [CODE, cs.length, last0 && last0.join(","), KV.span, KV.end, KV.w, JSON.stringify(IND), KV.draw ? 1 : 0, (store.get(linesKey(), []) || []).length].join("|");
+    if (!animate && !KV.morph && !quick && oldC && KV.sig === sig && oldC.svg && oldC.svg.isConnected) return;
+    KV.sig = sig;
     const c = chartSVG(cs, KV.span, KV.end, KV.w); KV.c = c;
     if (!host.dataset.ro && window.ResizeObserver) {
       /* turning the phone or resizing the window (or showing a page drawn while hidden): draw again at the new width */
@@ -1872,7 +1876,7 @@
     /* the drawing is revealed from the left as one layer (cheap on a tablet), oldest day first */
     /* one reveal per opening: a second drawing right after the first (cached bars, then the fresh ones) carries on from where the reveal is instead of starting it over */
     if (box.classList.contains("on")) {
-      const nowT = performance.now(), D = 750 * ((window.TWSet && window.TWSet.k()) || 1), el = nowT - (KV.animAt || 0), run = KV.animCode === CODE && el < D, fresh = KV.animCode === CODE && el < 1500;
+      const nowT = performance.now(), D = 750 * ((window.TWSet && window.TWSet.k()) || 1), el = nowT - (KV.animAt || 0), run = KV.animCode === CODE && el < D, fresh = KV.animCode === CODE && el < 8000;
       const reveal = () => c.svg.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 700, easing: "cubic-bezier(.3,.7,.3,1)" });
       if (run) { const an = reveal(); try { an.currentTime = el; } catch (e) {} }
       else if ((animate || !oldC) && !fresh) { KV.animCode = CODE; KV.animAt = nowT; reveal(); }

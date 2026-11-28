@@ -182,6 +182,9 @@
   function countTo(el, from, to, text) {
     if (window.TWSet && window.TWSet.calm()) { el.textContent = text; return; }
     const d = decs(text), t0 = performance.now(), dur = 750 * ((window.TWSet && window.TWSet.k()) || 1), prefix = text.match(/^[^\d-]*/)[0], suffix = text.match(/[^\d.,]*$/)[0];
+    /* a count-up from 0 plays once per thing shown: the same number counted from 0 again within 8 s (a second paint of the same page) just stands */
+    const who0 = el.closest("#dpStock") && A && A.code ? A.code() : "", now0 = performance.now();
+    if (from === 0) { if (el.__c0 && el.__c0.who === who0 && now0 - el.__c0.t < 8000) { el.textContent = text; return; } el.__c0 = { who: who0, t: now0 }; }
     RUN.add(el); if (el.closest(".ixcard") && from === 0) window.twSparkIn(el.closest(".ixcard"));
     const nf = new Intl.NumberFormat("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }); el.style.willChange = "contents";
     const step = now => {
