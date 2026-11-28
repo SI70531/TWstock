@@ -1846,7 +1846,13 @@
     if (quick) return;
     read.textContent = c.read(c.N - 1); c.unmark(); ktip.hidden = true;
     /* the drawing is revealed from the left as one layer (cheap on a tablet), oldest day first */
-    if (animate && box.classList.contains("on")) c.svg.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 700, easing: "cubic-bezier(.3,.7,.3,1)" });
+    /* one reveal per opening: a second drawing right after the first (cached bars, then the fresh ones) carries on from where the reveal is instead of starting it over */
+    if (box.classList.contains("on")) {
+      const nowT = performance.now(), D = 700 * ((window.TWSet && window.TWSet.k()) || 1), el = nowT - (KV.animAt || 0), run = KV.animCode === CODE && el < D, fresh = KV.animCode === CODE && el < 1500;
+      const reveal = () => c.svg.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 700, easing: "cubic-bezier(.3,.7,.3,1)" });
+      if (run) { const an = reveal(); try { an.currentTime = el; } catch (e) {} }
+      else if ((animate || !oldC) && !fresh) { KV.animCode = CODE; KV.animAt = nowT; reveal(); }
+    }
     paintSnap(cs);
   }
   /* what the numbers say, in plain rules; the same figures are handed to the AI team */
