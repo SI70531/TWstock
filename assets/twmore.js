@@ -631,3 +631,38 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
   }).observe(document.body, { subtree: true, childList: true });
   setTimeout(() => { scan(); document.querySelectorAll(SEL).forEach(el => { const c = cardOf(el); if (c) { c.__bw = c.__bw || []; } }); }, 600);
 })();
+
+/* cards that fill up after a run (分析團隊, 提問, 股利與填息, 盤前／盤中分析, 週回顧, …): a 收合／展開 button in the head; running something opens the card first */
+(function () {
+  const NAMES = new Set(["分析團隊", "提問", "股利與填息", "盤前分析", "盤中分析", "週回顧", "持股走勢與 0050 比較"]);
+  const E = "cubic-bezier(.16,1,.3,1)";
+  function setFold(card, fold, animate) {
+    if (card.classList.contains("cfold") === fold) return;
+    const h0 = card.offsetHeight;
+    card.classList.toggle("cfold", fold);
+    const b = card.querySelector(":scope > .aihead .foldbtn"); if (b) { b.textContent = fold ? "展開" : "收合"; b.setAttribute("aria-expanded", String(!fold)); }
+    if (!animate || !card.animate) return;
+    const h1 = card.offsetHeight, ov = card.style.overflow; card.style.overflow = "hidden";
+    const a = card.animate([{ height: h0 + "px" }, { height: h1 + "px" }], { duration: 400, easing: E });
+    a.onfinish = a.oncancel = () => { card.style.overflow = ov; };
+  }
+  function scan() {
+    document.querySelectorAll(".dcard").forEach(card => {
+      if (card.dataset.fold) return;
+      const head = card.querySelector(":scope > .aihead, :scope > * > .aihead"), h3 = head && head.querySelector("h3");
+      if (!head || !h3 || !NAMES.has(h3.textContent.trim()) || head.parentElement !== card) return;
+      card.dataset.fold = "1";
+      const b = document.createElement("button"); b.type = "button"; b.className = "chip foldbtn"; b.textContent = "收合"; b.setAttribute("aria-expanded", "true");
+      head.appendChild(b);
+    });
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest(".foldbtn");
+    if (b) { const card = b.closest(".dcard"); setFold(card, !card.classList.contains("cfold"), true); return; }
+    const card = e.target.closest(".dcard.cfold, .dcard[data-fold].cfold"); if (!card) return;
+    if (e.target.closest("button, [data-xdivload], [data-xfill]")) setFold(card, false, true);   /* pressing 分析 / 問 / 產生 opens the card before the result lands */
+  }, true);
+  document.addEventListener("submit", e => { const card = e.target.closest && e.target.closest(".dcard.cfold"); if (card) setFold(card, false, true); }, true);
+  let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(scan, 150); }).observe(document.body, { subtree: true, childList: true });
+  setTimeout(scan, 800);
+})();

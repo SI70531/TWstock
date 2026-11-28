@@ -460,3 +460,7 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
 .shead .srange { grid-column: 1; grid-row: 2; align-self: start; padding-bottom: 0; }
 .shead .sflagline { grid-row: 3; }
 @media (max-width: 860px) { .shead .stitle, .shead .spx, .shead .sohlc, .shead .srange { grid-column: 1; grid-row: auto; } }
+/* collapsible result cards */
+.dcard.cfold > :not(.aihead) { display: none !important; }
+.foldbtn { min-height: 30px; padding: 0 12px; font-size: var(--text-sm); margin-left: auto; }
+.aihead .foldbtn + .foldbtn { display: none; }
