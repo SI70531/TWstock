@@ -3,8 +3,8 @@
 
 /* ---------- 1. tokens: dark (default) and light ---------- */
 :root {
-  /* the same type as EZexams: Source Serif 4 for Latin, LXGW WenKai TC for Chinese; figures stay in the monospaced face */
-  --font-display: "EZapos", "Source Serif 4", "LXGW WenKai TC", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", serif;
+  /* text uses the device's own faces, so nothing large is downloaded; figures stay in the monospaced face */
+  --font-display: system-ui, -apple-system, "Segoe UI", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
   --font-body: var(--font-display);
   --glass: color-mix(in oklch, oklch(22% 0.012 255) 52%, transparent);
   --glass-2: color-mix(in oklch, oklch(26% 0.014 255) 46%, transparent);
@@ -46,7 +46,6 @@
   --aur-o: .38;
 }
 
-@font-face { font-family: "EZapos"; src: local("Arial"), local("Helvetica Neue"), local("Helvetica"), local("Segoe UI"); unicode-range: U+2018-2019; }
 body, button, input, select, textarea { font-family: var(--font-body); }
 
 /* ---------- 2. backdrop: gradient + drifting aurora that leans red or green with the market ---------- */
@@ -99,7 +98,7 @@ body { background: radial-gradient(120% 80% at 10% -10%, var(--bg-1), var(--bg-0
 .aigo:hover { box-shadow: var(--sh-1); } @media (hover: hover) { .aigo:hover { transform: translateY(-1px); } }
 
 /* ---------- 4. shell: sidebar (wide), top bar, tabs (tablet), bottom pill (phone) ---------- */
-.app header { display: none; }                       /* replaced by .topbar (built by twui.js) */
+.app header { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }   /* replaced on screen by .topbar (built by twui.js); the h1 stays for screen readers */
 .topbar { position: sticky; top: 10px; z-index: var(--z-sticky); display: flex; align-items: center; gap: var(--space-sm); margin: 10px 0 var(--space-sm); padding: 10px 14px; }
 .topbar .tb-title { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 .topbar .tb-title h2 { margin: 0; font-size: var(--text-lg); font-weight: 600; letter-spacing: -.01em; white-space: nowrap; }

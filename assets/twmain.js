@@ -440,7 +440,7 @@
         <div class="mbar"><input class="msearch msfull" type="search" placeholder="搜尋代號或名稱" aria-label="搜尋股票" autocomplete="off">
           <div class="chips">${PRESETS.map(([k, t]) => `<button type="button" class="chip" data-preset="${k}" aria-pressed="${k === VIEW.preset}">${t}</button>`).join("")}</div>
           <span class="sub mcount"></span></div>
-        <div class="mwrap"><table class="mtbl ttbl mktab"><thead><tr><th class="l">股票</th>${COLS.map(([k, t]) => `<th class="sort" data-key="${k}">${t}<i></i></th>`).join("")}<th aria-label="自選"></th></tr></thead><tbody></tbody></table></div>
+        <div class="mwrap"><table class="mtbl ttbl mktab"><thead><tr><th class="l">股票</th>${COLS.map(([k, t]) => `<th class="sort" data-key="${k}">${t}<i></i></th>`).join("")}<th><span class="sr-only">自選</span></th></tr></thead><tbody></tbody></table></div>
         <button type="button" class="mmore" hidden>顯示更多</button>
       </div>`;
     const box = $("#dpOverview");
@@ -523,8 +523,8 @@
   }
   const rowHTML = s => {
     const d = dig(s.price), t = tone(s.chg);
-    return `<tr data-code="${esc(s.code)}" tabindex="0"><td class="l nm">${/^w[1-5]$/.test(VIEW.preset) && VIEW.key === "ord" && !VIEW.q ? '<i class="dgrip" aria-label="拖曳排序" title="拖曳排序">⋮⋮</i>' : ""}<b>${esc(s.name)}${flagTag(s.code)}</b><span>${esc(s.code)}${s.mkt === "otc" ? " 櫃" : s.mkt === "esb" ? " 興櫃" : ""}</span></td>
-      <td><span class="pxpill ${t}${s.pct >= 9.4 || s.pct <= -9.4 ? " lim" : ""}"${s.pct >= 9.4 ? ' title="漲停"' : s.pct <= -9.4 ? ' title="跌停"' : ""}>${fmt(s.price, d)}</span></td><td class="${t}">${arrow(s.chg)}${fmt(Math.abs(s.chg), d)}</td><td class="${t} pctc" style="--w:${ok(s.pct) ? Math.min(Math.abs(s.pct) / 10, 1).toFixed(3) : 0}">${pct(s.pct)}</td>
+    return `<tr data-code="${esc(s.code)}" tabindex="0"><td class="l nm">${/^w[1-5]$/.test(VIEW.preset) && VIEW.key === "ord" && !VIEW.q ? '<i class="dgrip" aria-label="拖曳排序" title="拖曳排序">⋮⋮</i>' : ""}<b>${esc(s.name)}${flagTag(s.code)}</b><span>${esc(s.code)}${s.mkt === "otc" ? " 櫃" : s.mkt === "esb" ? " 興櫃" : ""}<i class="msubv">・${fmt(s.vol)} 張</i></span></td>
+      <td><span class="pxpill ${t}${s.pct >= 9.4 || s.pct <= -9.4 ? " lim" : ""}"${s.pct >= 9.4 ? ' title="漲停"' : s.pct <= -9.4 ? ' title="跌停"' : ""}>${fmt(s.price, d)}</span></td><td class="${t}">${arrow(s.chg)}${fmt(Math.abs(s.chg), d)}</td><td class="${t} pctc" style="--w:${ok(s.pct) ? Math.min(Math.abs(s.pct) / 10, 1).toFixed(3) : 0}">${pct(s.pct)}<i class="msubc">${arrow(s.chg)}${fmt(Math.abs(s.chg), d)}</i></td>
       <td class="vol">${fmt(s.vol)}</td><td>${wlBtn(s)}</td></tr>`;
   };
   /* inside 自選1–5: ＋ adds a searched stock to that list, − takes one out */
@@ -704,14 +704,14 @@
           if (Number.isFinite(was) && Math.abs(now - was) >= 0.1) heatFlash(t, now > was);
           t.dataset.p = now;
         }
-        t.title = it.name + " " + pct(it.pct); keep.add(it.key);
+        t.title = it.name + " " + pct(it.pct); t.setAttribute("aria-label", t.title + " " + it.sub); keep.add(it.key);
       });
       old.forEach((t, k) => { if (keep.has(k)) return; t.style.pointerEvents = "none"; t.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.4)" }], { duration: 300, easing: "cubic-bezier(.23,1,.32,1)", fill: "forwards" }).onfinish = () => t.remove(); });
       return;
     }
     hm.dataset.level = level;
     const keepTip = $(".hmtip", hm);
-    hm.innerHTML = tiles.map(({ it, cls, st }) => `<button type="button" class="${cls}" data-k="${esc(it.key)}" data-p="${(it.pct || 0).toFixed(2)}"${g ? ` data-code="${esc(it.key)}"` : ""} style="${st}"><b>${esc(it.name)}</b><span>${pct(it.pct)}</span><i>${esc(it.sub)}</i></button>`).join("");
+    hm.innerHTML = tiles.map(({ it, cls, st }) => `<button type="button" class="${cls}" data-k="${esc(it.key)}" data-p="${(it.pct || 0).toFixed(2)}" aria-label="${esc(it.name)} ${pct(it.pct)} ${esc(it.sub)}"${g ? ` data-code="${esc(it.key)}"` : ""} style="${st}"><b>${esc(it.name)}</b><span>${pct(it.pct)}</span><i>${esc(it.sub)}</i></button>`).join("");
     if (keepTip) { keepTip.hidden = true; hm.appendChild(keepTip); }
     if (animate) $$(".hmt", hm).forEach((t, i) => t.animate([{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "none" }], { duration: 480, delay: Math.min(i, 30) * 22, easing: "cubic-bezier(.2,.9,.3,1.2)", fill: "backwards" }));
   }
@@ -2330,11 +2330,12 @@
   tape.className = "tape"; tape.setAttribute("aria-label", "自選1 行情"); tape.hidden = true;
   tape.innerHTML = `<div class="tape-track"></div>`;
   let tapeSig = "";
+  { const note = $(".dash-note"); if (note) { note.after(tape); tape.hidden = false; tape.classList.add("wait"); } }   /* holds its height from the start, so the page below does not jump when the quotes arrive */
   function paintTape() {
     const note = $(".dash-note"); if (note && !tape.isConnected) note.after(tape);
     const codes = (LISTS[0] || []).filter(c => DB.by.has(c)).slice(0, 40);
     if (!DB.list.length || (!codes.length && !IDX.some(i => ok(i.z)))) { tape.hidden = true; return; }
-    tape.hidden = false;
+    tape.hidden = false; tape.classList.remove("wait");
     const item = (key, name, v, p, d, isIx) => `<button type="button" class="tp" ${isIx ? `data-ix="${key}"` : `data-code="${esc(key)}"`}><b>${esc(name)}</b><span>${fmt(v, d)}</span><em class="${tone(p)}">${arrow(p)}${pct(p)}</em></button>`;
     const items = IDX.slice(0, 2).filter(i => ok(i.z) && ok(i.y)).map(i => ({ k: "ix" + i.k, h: item(i.k, i.name + " " + i.en, i.z, (i.z / i.y - 1) * 100, i.k === "fut" ? 0 : 2, true), v: i.z, p: (i.z / i.y - 1) * 100 }))
       .concat(codes.map(c => { const s = DB.by.get(c); return { k: c, h: item(c, s.name, s.price, s.pct, dig(s.price)), v: s.price, p: s.pct, s }; }));
@@ -2344,6 +2345,7 @@
       tapeSig = sig;
       const one = items.map(x => x.h).join("");
       track.innerHTML = `<div class="tape-set">${one}</div><div class="tape-set" aria-hidden="true">${one}</div>`;
+      $$(".tp", track).forEach((b, i) => { b.tabIndex = i ? -1 : 0; });   /* the whole ticker is one stop for Tab; the copy that makes the loop is never one */
       track.style.setProperty("--dur", Math.max(24, items.length * 4.5) + "s");
       return;
     }
@@ -2355,6 +2357,15 @@
       });
     });
   }
+  tape.addEventListener("keydown", e => {
+    const list = $$(".tape-set:not([aria-hidden]) .tp", tape), i = list.indexOf(e.target);
+    if (i < 0 || !/^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) return;
+    e.preventDefault(); e.stopPropagation();
+    const j = e.key === "Home" ? 0 : e.key === "End" ? list.length - 1 : (i + (e.key === "ArrowRight" ? 1 : -1) + list.length) % list.length;
+    list.forEach((b, k) => { b.tabIndex = k === j ? 0 : -1; });
+    list[j].focus();
+  });
+  tape.addEventListener("focusout", e => { if (!tape.contains(e.relatedTarget)) tape.scrollLeft = 0; });
   tape.addEventListener("click", e => {
     const b = e.target.closest(".tp"); if (!b) return;
     if (b.dataset.code) openStock(b.dataset.code, b); else { open("dpOverview", true); setTimeout(() => ixOpen(b.dataset.ix), 60); }

@@ -38,6 +38,13 @@
     });
   }
 
+  /* the skip link moves the keyboard to the page that is open, without changing the address */
+  const skip = document.querySelector(".skiplink");
+  if (skip) skip.addEventListener("click", e => {
+    const page = document.querySelector(".dpanel.on") || document.getElementById("dash"); if (!page) return;
+    e.preventDefault(); page.tabIndex = -1; page.focus({ preventScroll: true }); page.scrollIntoView({ block: "start" });
+  });
+
   /* ---------- chart text: drawn in viewBox units, so each chart is told what 11 (K-line: 12) screen pixels is in its own units ---------- */
   const CHARTS = "svg.kchart, svg.ixfig, svg.mc, svg.lfig, svg.cmsvg, svg.river, .finp svg, svg.cpsvg";
   function axes() {

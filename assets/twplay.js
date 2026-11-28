@@ -61,7 +61,7 @@
   function pullRefresh() {
     let sy = 0, on = false, d = 0, busy = false;
     const ring = document.createElement("div");
-    ring.className = "ptr"; ring.innerHTML = '<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14"/><path d="M18 4a14 14 0 0 1 14 14"/></svg><span>放開更新</span>';
+    ring.className = "ptr"; ring.setAttribute("aria-hidden", "true");   /* a gesture cue, only seen while pulling */ ring.innerHTML = '<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14"/><path d="M18 4a14 14 0 0 1 14 14"/></svg><span>放開更新</span>';
     document.body.appendChild(ring);
     const set = v => { ring.style.transform = `translate(-50%, ${Math.min(v, 90) - 60}px) rotate(${v * 3}deg)`; ring.style.opacity = String(Math.min(v / 70, 1)); ring.classList.toggle("ready", v > 75); };
     document.addEventListener("touchstart", e => { if (busy || scrollY > 2 || e.touches.length !== 1 || e.target.closest("input, textarea, .hm, .kchart, .ixfig, .hmcard, .pal")) { on = false; return; } sy = e.touches[0].clientY; d = 0; on = true; }, { passive: true });

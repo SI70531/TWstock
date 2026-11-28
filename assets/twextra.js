@@ -26,7 +26,7 @@
   const nameOf = c => { const s = A.DB.by.get(c); return s ? s.name : c; };
   const money = v => (ok(v) ? A.fmt(Math.round(v)) : "—");
   const twTime = at => new Date(at + 8 * 3600e3).toISOString().slice(0, 16).replace("T", " ");
-  const table = (head, rows) => `<div class="xtw"><table class="mtbl xtbl"><thead><tr>${head.map((h, i) => `<th${i ? "" : ' class="l"'}>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+  const table = (head, rows) => `<div class="xtw" tabindex="0" role="group" aria-label="${head[0]}表格，可左右捲動"><table class="mtbl xtbl"><thead><tr>${head.map((h, i) => `<th${i ? "" : ' class="l"'}>${h || '<span class="sr-only">操作</span>'}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
   /* the same selling costs the 持股與損益 page uses: 0.1425% (at least NT$20, NT$1 for odd lots) and 0.3% tax, 0.1% for ETFs */
   const FEE = 0.001425, taxRate = code => (/^00/.test(code) ? 0.001 : 0.003);
   /* a typed code or a name → a code we know */

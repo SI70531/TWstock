@@ -34,7 +34,7 @@ help.html                  Help page
 manifest.webmanifest, sw.js  Install as an app; the page's own files are kept for opening without a network
 assets/tokens.css          Design spec: corner sizes, heights, type scale, spacing, colours
 assets/base.css            Element defaults
-assets/twds.css / twds.js  Shared layer, loaded last: figures and units, chart styling, data states, contrast, touch sizes, reduced motion
+assets/twds.css / twds.js  Shared layer, loaded last: figures and units, chart styling, data states, contrast, touch sizes, the skip link; the system's reduce-motion setting stops the ticker and the backdrop only
 assets/twmotion.js         Motion layer: popup entrances, press feedback, no animation for keyboard actions, off-screen loops paused
 assets/twconsole.css       Layout and controls
 assets/twset.js            Settings store, animation speed and the system's reduced-motion setting
@@ -52,6 +52,8 @@ assets/twfx.js, twfx2.js, twfx3.js (+ .css)  Page transitions, preview cards, wa
 tools/twstock-worker.js, wrangler.toml  The Cloudflare Worker
 tools/otc_list.py          Writes otc.json (TPEx and Emerging Stock Board stocks, plus every company's industry code); the "OTC list" workflow publishes it on the `data` branch every 10 minutes in trading hours, because TPEx open data cannot be read by the page and refuses the Worker
 ```
+
+Text uses the device's own fonts. The only web font is Atkinson Hyperlegible Mono (figures), from Google Fonts.
 
 ## Data sources
 

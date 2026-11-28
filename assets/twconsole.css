@@ -355,7 +355,11 @@ a.nrow:hover .ntext { text-decoration: underline; text-decoration-color: var(--c
 @media (max-width: 760px) { .aicols, .aiscen, .aikv { grid-template-columns: 1fr; } }
 @media (max-width: 700px) { .mstrip { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .sgrid { grid-template-columns: 1fr; } }
-@media (max-width: 560px) { .mtbl { font-size: var(--text-sm); } .mtbl th, .mtbl td { padding: var(--space-xs) var(--space-2xs); } .pxpill { min-width: 76px; } .mtbl td:nth-child(4), .mtbl th:nth-child(4) { display: none; } }
+@media (max-width: 560px) { .mtbl { font-size: var(--text-sm); } .mtbl th, .mtbl td { padding: var(--space-xs) var(--space-2xs); } .pxpill { min-width: 76px; } .mtbl:not(.mktab) td:nth-child(4), .mtbl:not(.mktab) th:nth-child(4), .mktab.wtbl td:nth-child(4), .mktab.wtbl th:nth-child(4) { display: none; }
+  .mktab:not(.wtbl) :is(th, td):is(:nth-child(3), :nth-child(5)) { display: none; }
+  .mktab:not(.wtbl) .msubv, .mktab:not(.wtbl) .msubc { display: inline; }
+  .mktab:not(.wtbl) .msubc { display: block; font-size: var(--text-xs); opacity: .85; } }
+.msubv, .msubc { display: none; font-style: normal; }
 @media (max-width: 520px) { .mstrip { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sohlc { grid-template-columns: repeat(3, minmax(0, 1fr)); } .spx .big { font-size: var(--text-2xl); } }
 
 /* ---------- 9. motion ---------- */

@@ -95,7 +95,7 @@
     /* search and 設定 (light / dark is inside 設定) */
     /* the command palette (twmain.js) also opens with Ctrl+K */
     const sb = document.createElement("button");
-    sb.type = "button"; sb.className = "tbsearch"; sb.setAttribute("aria-label", "搜尋股票或頁面（Ctrl+K）");
+    sb.type = "button"; sb.className = "tbsearch"; sb.setAttribute("aria-label", "搜尋 Ctrl K：股票或頁面");
     sb.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>搜尋</span><kbd>Ctrl K</kbd>`;
     sb.addEventListener("click", () => document.dispatchEvent(new Event("twdash:palette")));
     right.appendChild(sb);

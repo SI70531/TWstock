@@ -92,3 +92,40 @@
 /* the two drawing tools sit level with the chips beside them */
 :root #dpStock [data-draw] { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; white-space: nowrap; }
 :root #dpStock [data-draw] svg { margin: 0; flex: none; }
+
+/* ================= accessibility ================= */
+.sr-only { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.skiplink { position: fixed; left: 8px; top: 8px; z-index: 10000; padding: 10px 16px; border-radius: var(--r-sm); background: var(--color-ink); color: var(--color-paper); font-weight: 600; transform: translateY(-200%); }
+.skiplink:focus { transform: none; }
+.dpanel:focus { outline: none; }
+.dpanel:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; }
+/* while a ticker item has the keyboard, the ticker holds still and scrolls to it */
+.tape:has(.tp:focus-visible) .tape-track { animation: none; }
+.tape .tp:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -3px; }
+/* reduce motion: the ticker stands still and is scrolled by hand, and the backdrop does not drift. (Other motion is unchanged.) */
+@media (prefers-reduced-motion: reduce) {
+  .tape { overflow-x: auto; scrollbar-width: none; }
+  .tape .tape-track { animation: none; }
+  .tape .tape-set[aria-hidden="true"] { display: none; }
+  .aurora, .aurora i { animation: none !important; }
+}
+/* fingers: the small controls reach 44px */
+@media (pointer: coarse) {
+  :root .topbar .tbsearch, :root .topbar .tbset { min-width: 44px; min-height: 44px; }
+  :root .tape .tp { min-height: 44px; }
+  :root .hmseg button { min-height: 40px; }
+}
+:root[data-theme="light"] .dash-note b { color: oklch(43% 0.1 65); }
+:root[data-theme="light"] .dash-note b.live { color: oklch(40% 0.11 150); }
+.tape { min-height: 40px; }
+.tape.wait { visibility: hidden; }
+@media (pointer: coarse) { :root .tape { min-height: 46px; } }
+.app main { display: flow-root; }
+@media (min-width: 701px) { :root .dash .mstrip { min-height: 122px; } }
+.flab { display: grid; gap: 4px; min-width: 0; }
+.flab > span { font-size: var(--text-xs); color: var(--color-muted); }
+:root .sbf[data-f="hold"] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; align-items: end; }
+:root .sbf[data-f="hold"] .flab .fxclr { display: block; width: 100%; }
+:root .sbf[data-f="hold"] .flab input { width: 100%; min-width: 0; height: 44px; box-sizing: border-box; font-size: 16px; }
+:root .sbf[data-f="hold"] > button { height: 44px; }
+@media (max-width: 720px) { :root .sbf[data-f="hold"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

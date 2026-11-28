@@ -167,6 +167,24 @@ async def main():
         await pg.set_viewport_size({"width": 1280, "height": 900})
         await pg.wait_for_timeout(500)
 
+        # a phone shows each stock's change in percent, and the list fits without sideways scrolling
+        await pg.set_viewport_size({"width": 390, "height": 844})
+        await pg.evaluate('window.TWDash.api.openTab("dpList")')
+        await pg.wait_for_timeout(900)
+        got = await pg.evaluate('(()=>{const t=document.querySelector("#dpList table.mktab"),w=t.closest(".mwrap"),c=t.querySelector("tbody td.pctc");return [!!c&&c.getBoundingClientRect().width>0,w.scrollWidth-w.clientWidth]})()')
+        check(got[0] and got[1] <= 1, f"phone list shows the percent change and fits ({got})")
+        await pg.set_viewport_size({"width": 1280, "height": 900})
+        await pg.wait_for_timeout(500)
+
+        # the ticker is a single tab stop; arrows move along it; reduce motion holds it still
+        n = await pg.evaluate('document.querySelectorAll(".tape .tp[tabindex=\\"0\\"]").length')
+        check(n == 1, f"ticker has one tab stop ({n})")
+        await pg.emulate_media(reduced_motion="reduce")
+        await pg.wait_for_timeout(300)
+        got = await pg.evaluate('[getComputedStyle(document.querySelector(".tape-track")).animationName, getComputedStyle(document.querySelector(".aurora .a1")).animationName]')
+        check(got == ["none", "none"], f"reduce motion stops the ticker and backdrop ({got})")
+        await pg.emulate_media(reduced_motion="no-preference")
+
         # one press = one click on the list sub-tabs
         await pg.evaluate('window.TWDash.api.openTab("dpList")')
         await pg.wait_for_timeout(600)
