@@ -152,11 +152,11 @@ body { background: radial-gradient(120% 80% at 10% -10%, var(--bg-1), var(--bg-0
 .pxpill.lim.pxflash-down { box-shadow: 0 0 0 3px color-mix(in oklch, var(--color-down) 45%, transparent); }
 
 /* skeletons: whatever still says 載入中 becomes shimmering bars */
-.skel { position: relative; color: transparent !important; min-height: 1.2em; border-radius: var(--r-sm); overflow: hidden; background: color-mix(in oklch, var(--color-ink) 7%, transparent); user-select: none; }
-.skel * { visibility: hidden; }
-.skel::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, color-mix(in oklch, var(--color-ink) 12%, transparent), transparent); animation: shim 1.3s infinite; }
-p.skel, div.skel.block { min-height: 64px; }
-.big.skel { display: inline-block; min-width: 8ch; }
+/* still reading: plain 讀取中… text, gently breathing (no grey block) */
+.skel { color: var(--color-muted) !important; background: none; animation: skelbreath 1.6s ease-in-out infinite; user-select: none; }
+.skel::after { content: none; }
+@keyframes skelbreath { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+.big.skel { display: inline-block; font-size: var(--text-lg, 1.1rem); font-family: inherit; }
 @keyframes shim { to { transform: translateX(100%); } }
 
 /* panels arrive softly when a tab opens */

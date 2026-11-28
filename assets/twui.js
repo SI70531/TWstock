@@ -244,6 +244,7 @@
       if (el.children.length > 1) return;
       const t = el.textContent.trim(), loading = LOADING.test(t) || (el.classList.contains("big") && t === "—" && A && !A.DB.list.length);
       const was = el.classList.contains("skel");
+      if (loading && t !== "讀取中…" && !el.children.length) el.textContent = "讀取中…";
       el.classList.toggle("skel", loading);
       /* data arrived: the real content melts in where the bars were */
       if (was && !loading && el.isConnected) el.animate([{ opacity: 0, filter: "blur(6px)", transform: "translateY(6px)" }, { opacity: 1, filter: "none", transform: "none" }], { duration: 520, easing: "cubic-bezier(.16,1,.3,1)" });
