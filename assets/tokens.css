@@ -30,7 +30,7 @@
 
 /* ---------- type, glass and backdrop (dark) ---------- */
 :root {
-  --font-outlier: "TWunit", "Atkinson Hyperlegible Mono", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", ui-monospace, monospace;
+  --font-outlier: "TWunit", "Atkinson Hyperlegible Mono", "LXGW WenKai TC", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", ui-monospace, monospace;
   /* the same type as EZexams: Source Serif 4 for Latin, LXGW WenKai TC for Chinese; figures stay in the monospaced face */
   --font-display: "EZapos", "Source Serif 4", "LXGW WenKai TC", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", serif;
   --font-body: var(--font-display);
