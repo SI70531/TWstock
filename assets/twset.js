@@ -7,6 +7,7 @@
 (function () {
   const K = "twmain-set", DEF = { ud: "tw", home: "", lst: "ls", cmode: "list", cmine: "0", poll: "auto", speed: "1", motion: "0" };
   let S = {}; try { S = JSON.parse(localStorage.getItem(K) || "{}") || {}; } catch (e) {}
+  if (S.speed === "1.5") S.speed = "2"; else if (S.speed === "0.6") S.speed = "0.4";   /* the old slow / fast values */
   const get = k => (S[k] == null ? DEF[k] : S[k]);
   function apply() {
     document.documentElement.dataset.ud = get("ud");
@@ -32,6 +33,13 @@
     }
     return orig.call(this, kf, o);
   };
+  /* the CSS animations and transitions (hover, tabs, sheets…) run on the same scale: each one is slowed or sped up the moment it starts */
+  function scaleCss(e) {
+    const f = +get("speed") || 1; if (f === 1) return;
+    const t = e.target; if (!t || !t.getAnimations) return;
+    t.getAnimations().forEach(a => { const n = a.constructor && a.constructor.name; if ((n === "CSSAnimation" || n === "CSSTransition") && !a.__sc && !(a.effect && a.effect.getTiming().iterations === Infinity)) { a.__sc = 1; a.playbackRate = 1 / f; } });
+  }
+  document.addEventListener("animationstart", scaleCss, true); document.addEventListener("transitionrun", scaleCss, true);
   /* NYSE regular session 09:30-16:00 New York (13:00 close on the day after Thanksgiving and on Christmas Eve), Mon-Fri, minus market holidays */
   const nth = (y, m, wd, n) => { let d = new Date(Date.UTC(y, m, 1)), c = 0; while (true) { if (d.getUTCDay() === wd && ++c === n) return d.getUTCDate(); d = new Date(d.getTime() + 864e5); } };
   const lastMon = (y, m) => { let d = new Date(Date.UTC(y, m + 1, 0)); while (d.getUTCDay() !== 1) d = new Date(d.getTime() - 864e5); return d.getUTCDate(); };
