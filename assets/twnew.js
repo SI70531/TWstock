@@ -222,7 +222,7 @@
     /* the future only trades live when the cash market is closed too: say which two numbers are compared */
     const when = fut.src ? String(fut.src) : "";
     $(".bsn").textContent = when;
-    const mx = Math.max(60, Math.abs(d)), w = Math.min(50, Math.abs(d) / mx * 50);
+    const mx = Math.max(1, spot.z * 0.01), w = Math.min(50, Math.abs(d) / mx * 50); /* full half-bar = 1% of the cash index */
     const html = `<div class="bsrow"><span>台指期</span><b>${A.fmt(fut.z, 2)}</b></div><div class="bsrow"><span>加權指數</span><b>${A.fmt(spot.z, 2)}</b></div>
       <div class="bsdiff"><span class="aitag ${cls}">${d > 0 ? "正價差" : d < 0 ? "逆價差" : "無價差"}</span><b class="${cls}">${d > 0 ? "+" : ""}${A.fmt(d, 2)} 點</b><em class="${cls}">${p > 0 ? "+" : ""}${p.toFixed(2)}%</em></div>
       <div class="bsbar"><i class="${cls}" style="${d >= 0 ? "left:50%" : "right:50%"};width:${w.toFixed(1)}%"></i></div>
