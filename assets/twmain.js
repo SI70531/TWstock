@@ -1713,8 +1713,8 @@
   function buildStock() {
     $("#dpStock").innerHTML = `
       <div class="dcard shead"><i class="sglow" aria-hidden="true"></i>
-        <div class="sfind"><button type="button" class="sback" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span></span></button><input class="ssearch" type="search" placeholder="搜尋代號或名稱" aria-label="搜尋股票" autocomplete="off"><div class="ssug" hidden></div><button type="button" class="chip swl" data-swl>加入自選股</button></div>
-        <div class="stitle"><h2></h2></div>
+
+        <div class="stitle"><button type="button" class="sback" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span></span></button><h2></h2><button type="button" class="chip swl" data-swl>加入自選股</button></div>
         <p class="sflagline" hidden></p>
         <div class="spx"><span class="big">—</span><span class="schg"></span><span class="sub stime"></span></div>
         <div class="sohlc"></div>
@@ -1753,20 +1753,12 @@
         <div class="dcard sfund"><h3>基本面與籌碼</h3><div class="fundlist"><p class="sub">載入中…</p></div></div>
         <div class="dcard snews"><h3>新聞與公告</h3><div class="newslist"><p class="sub">載入中…</p></div></div>
       </div>`;
-    const box = $("#dpStock"), inp = $(".ssearch", box), sug = $(".ssug", box);
+    const box = $("#dpStock");
     chartInput($(".cbox", box), box);
-    inp.addEventListener("input", () => {
-      const q = inp.value.trim().toLowerCase();
-      const hits = q ? DB.list.filter(s => s.code.toLowerCase().startsWith(q) || s.name.toLowerCase().includes(q)).slice(0, 8) : [];
-      sug.hidden = !hits.length;
-      sug.innerHTML = hits.map(s => `<button type="button" data-code="${esc(s.code)}"><b>${esc(s.name)}</b><span>${esc(s.code)}</span><em class="${tone(s.chg)}">${fmt(s.price, dig(s.price))}</em></button>`).join("");
-    });
-    inp.addEventListener("keydown", e => { if (e.key === "Enter") { const b = $("button", sug); if (b) b.click(); } });
     $(".askform", box).addEventListener("submit", e => { e.preventDefault(); askRun($(".askin", box).value); });
     $(".askchips", box).addEventListener("click", e => { const c = e.target.closest("[data-q]"); if (c) askRun(c.dataset.q); });
     box.addEventListener("click", e => {
       if (e.target.closest("#dpLab")) return;                 /* the research tools handle their own clicks */
-      const s = e.target.closest(".ssug button"); if (s) { inp.value = ""; sug.hidden = true; setStock(s.dataset.code, true); navPush(); return; }
       if (e.target.closest(".sback")) { goBack(); return; }
       if (e.target.closest("[data-swl]")) { swlClick(); return; }
       const sp = e.target.closest("[data-span]"); if (sp) { SPAN = +sp.dataset.span; KV.span = SPAN; KV.end = 0; store.set("twmain-span", SPAN); KV.morph = true; drawChart(false); return; }
@@ -1963,7 +1955,7 @@
     $(".snaplist", box).innerHTML = `<p class="sub">載入中…</p>`;
     paintAI();
     if (!DB.list.length) return;
-    if (!DB.by.get(code)) { $(".cbox", box).innerHTML = `<p class="mempty">找不到這檔上市股票，請用上面的搜尋換一檔。</p>`; $(".snaplist", box).innerHTML = ""; return; }
+    if (!DB.by.get(code)) { $(".cbox", box).innerHTML = `<p class="mempty">找不到這檔上市股票，請按右上角的搜尋（Ctrl K）換一檔。</p>`; $(".snaplist", box).innerHTML = ""; return; }
     rtPoll();
     paintFund(); loadFund().then(() => { if (tok === chartTok) { paintFund(); } });
     loadChip().then(() => { if (tok === chartTok) paintFund(); });
@@ -2629,7 +2621,8 @@
     if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || "")) return;
     e.preventDefault();
     if (cur !== "dpStock" && cur !== "dpList") open("dpList", true);
-    const inp = cur === "dpStock" ? $("#dpStock .ssearch") : $("#dpList .msearch");
+    if (cur === "dpStock") { palOpen(); return; }
+    const inp = $("#dpList .msearch");
     if (inp) { inp.focus(); inp.select(); }
   });
 

@@ -449,3 +449,14 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
 .wlcf-lists .btn { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .wlcf-lists .btn i { font-style: normal; opacity: .65; font-size: .8em; }
 @media (max-width: 520px) { .shead .sback span { display: none; } .shead .sback { padding: 0 10px; } .shead .swl { padding: 0 12px; } }
+
+/* stock page head: title row carries back + name + watchlist button; no search box, so the card is shorter */
+.shead { grid-template-rows: auto auto; row-gap: 6px; }
+.shead .stitle { grid-column: 1; grid-row: 1; flex-wrap: wrap; gap: 10px; align-items: center; }
+.shead .stitle .swl { margin-left: 4px; min-height: 34px; padding: 0 14px; font-size: var(--text-sm); }
+.shead .stitle .sback { min-height: 34px; }
+.shead .spx { grid-column: 2; grid-row: 1; }
+.shead .sohlc { grid-column: 2; grid-row: 2; }
+.shead .srange { grid-column: 1; grid-row: 2; align-self: start; padding-bottom: 0; }
+.shead .sflagline { grid-row: 3; }
+@media (max-width: 860px) { .shead .stitle, .shead .spx, .shead .sohlc, .shead .srange { grid-column: 1; grid-row: auto; } }
