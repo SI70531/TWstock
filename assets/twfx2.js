@@ -113,7 +113,7 @@
   }))).observe(document.body, { childList: true });
 
   /* ---------- 總覽 layout: reorder and hide whole blocks ---------- */
-  const OV = [["ixgrid", "四大指數與國際指數"], ["mstrip", "市場概況"], ["board3", "國際行情・期貨籌碼"]];
+  const OV = [["ixgrid", "四大指數與國際指數"], ["mstrip", "市場概況"], ["board2", "成交量・漲跌停"], ["board3", "國際行情・期貨籌碼"]];
   const OK = "twmain-ovl";
   const ovSet = () => { const o = A.store.get(OK, null) || {}; return { order: Array.isArray(o.order) ? o.order : [], hide: Array.isArray(o.hide) ? o.hide : [] }; };
   function ovApply() {
@@ -121,35 +121,46 @@
     const S = ovSet(), order = [...S.order.filter(k => OV.some(x => x[0] === k)), ...OV.map(x => x[0]).filter(k => !S.order.includes(k))];
     const editing = panel.classList.contains("fxedit");
     order.forEach((k, i) => { const el = $(":scope > ." + k, panel); if (!el) return; el.style.order = (i + 1) * 10; el.classList.toggle("fxhid", S.hide.includes(k)); el.classList.toggle("fxdim", editing && S.hide.includes(k)); });
-    const b4 = $(":scope > .board2", panel); if (b4) b4.style.order = (order.indexOf("mstrip") + 1) * 10 + 5;   /* CSS order takes whole numbers only */   /* volume and limit cards sit right under the 成交金額 strip */
     const ix = $(":scope > .ixdetail", panel); if (ix) ix.style.order = (order.indexOf("ixgrid") + 1) * 10 + 5;
   }
+  /* iOS-style edit mode: the real blocks jiggle, each gets a − / ＋ badge to hide or show it and a grip to drag it to a new place; 完成 sits at the bottom */
   function ovEditor() {
     const panel = $("#dpOverview"); if (!panel) return;
-    let ed = $(":scope > .fxeditor", panel);
-    if (ed) { closeEditor(ed); return; }
+    if (panel.classList.contains("fxedit")) { closeEditor(); return; }
     panel.classList.add("fxedit");
-    ed = document.createElement("div"); ed.className = "dcard fxeditor"; ed.style.order = 0; panel.prepend(ed);
-    const S = ovSet(), order = [...S.order.filter(k => OV.some(x => x[0] === k)), ...OV.map(x => x[0]).filter(k => !S.order.includes(k))];
-    ed.innerHTML = `<div class="bd-h"><h3>自訂總覽</h3><button type="button" class="btn fxdone">完成</button></div><div class="fxlist">${order.map(k => { const n = OV.find(x => x[0] === k)[1]; return `<div class="fxrow" data-k="${k}"><i class="dgrip fxg" aria-label="拖曳排序">⋮⋮</i><span>${n}</span><button type="button" class="fxeye" aria-pressed="${!S.hide.includes(k)}" aria-label="顯示或隱藏">${S.hide.includes(k) ? "已隱藏" : "顯示中"}</button></div>`; }).join("")}</div>`;
-    { const tb = $(".topbar"), h = tb ? tb.getBoundingClientRect().bottom : 0; ed.style.scrollMarginTop = Math.max(0, h + 12) + "px"; ed.scrollIntoView({ behavior: "smooth", block: "start" }); }
-    ed.animate([{ opacity: 0, transform: "translateY(-12px)" }, { opacity: 1, transform: "none" }], { duration: 380, easing: "cubic-bezier(.16,1,.3,1)" });
-    $$(".fxrow", ed).forEach((r, i) => r.animate([{ opacity: 0, transform: "translateX(-14px)" }, { opacity: 1, transform: "none" }], { duration: 360, delay: 120 + i * 60, fill: "backwards", easing: "cubic-bezier(.16,1,.3,1)" }));
-    const save = () => { const rows = $$(".fxrow", ed), o = { order: rows.map(r => r.dataset.k), hide: rows.filter(r => $(".fxeye", r).getAttribute("aria-pressed") === "false").map(r => r.dataset.k) }; A.store.set(OK, o); ovApply(); };
-    ed.addEventListener("click", e => {
-      if (e.target.closest(".fxdone")) { closeEditor(ed); return; }
-      const eye = e.target.closest(".fxeye"); if (eye) { const on = eye.getAttribute("aria-pressed") !== "true"; eye.setAttribute("aria-pressed", String(on)); eye.textContent = on ? "顯示中" : "已隱藏"; save(); }
-    });
-    ed.addEventListener("pointerdown", e => {
-      const g = e.target.closest(".fxg"); if (!g || e.button > 0) return; e.preventDefault();
-      const row = g.closest(".fxrow"), list = row.parentElement;
-      dragSort({ clientY: e.clientY, pointerId: e.pointerId, currentTarget: g }, row, () => $$(".fxrow", list), order => { order.forEach(r => list.appendChild(r)); save(); });
+    const blocks = () => OV.map(([k]) => $(":scope > ." + k, panel)).filter(Boolean).sort((a, b) => (+a.style.order || 0) - (+b.style.order || 0));
+    const save = () => { const bs = blocks(), o = { order: bs.map(b => OV.find(([k]) => b.classList.contains(k))[0]), hide: bs.filter(b => b.classList.contains("fxdim")).map(b => OV.find(([k]) => b.classList.contains(k))[0]) }; A.store.set(OK, o); ovApply(); };
+    const S = ovSet();
+    OV.forEach(([k, name], n) => {
+      const el = $(":scope > ." + k, panel); if (!el) return;
+      el.classList.add("fxjig"); el.style.setProperty("--jd", (-n * 0.11).toFixed(2) + "s");
+      el.insertAdjacentHTML("afterbegin", `<button type="button" class="fxbadge" aria-label="隱藏或顯示：${name}">−</button><i class="fxgrip" aria-label="拖曳排序：${name}">⠿</i>`);
+      const bd = $(".fxbadge", el); bd.animate([{ transform: "scale(0)" }, { transform: "scale(1.15)" }, { transform: "scale(1)" }], { duration: 380, delay: 80 + n * 60, fill: "backwards", easing: "cubic-bezier(.34,1.56,.64,1)" });
+      if (S.hide.includes(k)) { el.classList.add("fxdim"); bd.textContent = "＋"; bd.classList.add("add"); }
     });
     ovApply();
+    panel.addEventListener("click", panel._fxc = e => {
+      const bd = e.target.closest(".fxbadge"); if (!bd) return; e.preventDefault(); e.stopPropagation();
+      const el = bd.parentElement, off = !el.classList.contains("fxdim");
+      el.classList.toggle("fxdim", off); bd.textContent = off ? "＋" : "−"; bd.classList.toggle("add", off);
+      bd.animate([{ transform: "scale(.6)" }, { transform: "scale(1.2)" }, { transform: "scale(1)" }], { duration: 300, easing: "cubic-bezier(.34,1.56,.64,1)" });
+      save();
+    }, true);
+    panel.addEventListener("pointerdown", panel._fxp = e => {
+      const g = e.target.closest(".fxgrip"); if (!g || e.button > 0) return; e.preventDefault();
+      const el = g.parentElement; panel.classList.add("fxdragging"); const endDrag = () => { setTimeout(() => panel.classList.remove("fxdragging"), 340); document.removeEventListener("pointerup", endDrag, true); document.removeEventListener("pointercancel", endDrag, true); }; document.addEventListener("pointerup", endDrag, true); document.addEventListener("pointercancel", endDrag, true);
+      dragSort({ clientY: e.clientY, pointerId: e.pointerId, currentTarget: g }, el, blocks, order => { order.forEach((b, i) => { b.style.order = (i + 1) * 10; }); save(); });
+    });
+    const bar = document.createElement("div"); bar.className = "fxdonebar"; bar.innerHTML = `<span>拖曳 ⠿ 排序，點 − 隱藏</span><button type="button" class="btn fxdone">完成</button>`;
+    document.body.appendChild(bar); bar.addEventListener("click", e => { if (e.target.closest(".fxdone")) closeEditor(); });
+    bar.animate([{ opacity: 0, transform: "translate(-50%, 24px)" }, { opacity: 1, transform: "translate(-50%, 0)" }], { duration: 380, easing: "cubic-bezier(.16,1,.3,1)" });
   }
-  function closeEditor(ed) {
-    const panel = $("#dpOverview"); panel.classList.remove("fxedit"); ovApply();
-    ed.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(-10px)" }], { duration: 220, fill: "forwards" }).onfinish = () => ed.remove();
+  function closeEditor() {
+    const panel = $("#dpOverview"); if (!panel) return;
+    panel.removeEventListener("click", panel._fxc, true); panel.removeEventListener("pointerdown", panel._fxp);
+    panel.classList.remove("fxedit"); ovApply();
+    $$(":scope > .fxjig", panel).forEach(el => { el.classList.remove("fxjig"); $$(":scope > .fxbadge, :scope > .fxgrip", el).forEach(x => x.remove()); });
+    const bar = $(".fxdonebar"); if (bar) bar.animate([{ opacity: 1, transform: "translate(-50%, 0)" }, { opacity: 0, transform: "translate(-50%, 24px)" }], { duration: 240, fill: "forwards", easing: "cubic-bezier(.23,1,.32,1)" }).onfinish = () => bar.remove();
   }
   function ovButton() {
     const panel = $("#dpOverview"); if (!panel || $(":scope > .fxovbtn", panel)) return;
