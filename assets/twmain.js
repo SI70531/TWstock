@@ -2400,9 +2400,29 @@
     const b = $(".tape-pause", tape); b.textContent = on ? "播放" : "暫停"; b.setAttribute("aria-label", (on ? "播放" : "暫停") + "跑馬燈與背景動畫");
   };
   stillPaint((() => { try { return localStorage.getItem(STILL) === "1"; } catch (e) { return false; } })());
+  /* the tape slows down and speeds up smoothly (playbackRate eased over 0.8 s) instead of stopping dead: 暫停 / 播放, a mouse resting on it, a focused quote */
+  const TP = { hover: false, focus: false, raf: 0, rate: 1 };
+  const tapeAnim = () => { const t = $(".tape-track", tape); return t && t.getAnimations().find(a => a.animationName === "tape"); };
+  const tapeWant = () => (document.documentElement.dataset.motion === "off" || TP.hover || TP.focus ? 0 : 1);
+  function tapeRamp(instant) {
+    const a = tapeAnim(); if (!a) return;
+    cancelAnimationFrame(TP.raf);
+    const from = a.playbackRate, to = tapeWant();
+    if (instant || from === to) { a.playbackRate = to; return; }
+    const t0 = performance.now(), D = 800;
+    const step = now => { const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3); a.playbackRate = from + (to - from) * e; if (k < 1) TP.raf = requestAnimationFrame(step); };
+    TP.raf = requestAnimationFrame(step);
+  }
+  document.addEventListener("animationstart", e => { if (e.animationName === "tape") tapeRamp(true); }, true);
+  tape.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") { TP.hover = true; tapeRamp(); } });
+  tape.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") { TP.hover = false; tapeRamp(); } });
+  tape.addEventListener("focusin", e => { TP.focus = !!e.target.closest(".tp"); tapeRamp(); });
+  tape.addEventListener("focusout", () => { TP.focus = false; tapeRamp(); });
+  $(".tape-pause", tape).addEventListener("pointerenter", () => { TP.hover = false; tapeRamp(); });
   $(".tape-pause", tape).addEventListener("click", () => {
     const on = document.documentElement.dataset.motion !== "off";
     stillPaint(on); try { localStorage.setItem(STILL, on ? "1" : "0"); } catch (e) {}
+    TP.hover = false; tapeRamp();
   });
   let tapeSig = "";
   { const note = $(".dash-note"); if (note) { note.after(tape); tape.hidden = false; tape.classList.add("wait"); } }   /* holds its height from the start, so the page below does not jump when the quotes arrive */
@@ -2421,7 +2441,7 @@
       const one = items.map(x => x.h).join("");
       track.innerHTML = `<div class="tape-set">${one}</div><div class="tape-set" aria-hidden="true">${one}</div>`;
       $$(".tp", track).forEach((b, i) => { b.tabIndex = i ? -1 : 0; });   /* the whole ticker is one stop for Tab; the copy that makes the loop is never one */
-      track.style.setProperty("--dur", Math.max(24, items.length * 4.5) + "s");
+      track.style.setProperty("--dur", Math.max(26, items.length * 5) + "s");
       return;
     }
     items.forEach(x => {

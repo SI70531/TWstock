@@ -360,8 +360,6 @@ body { background: radial-gradient(120% 80% at 10% -10%, var(--bg-1), var(--bg-0
   -webkit-mask: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); mask: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
 .tape[hidden] { display: none; }
 .tape-track { display: flex; width: max-content; animation: tape var(--dur, 40s) linear infinite; }
-@media (hover: hover) { .tape:hover:not(:has(.tape-pause:hover)) .tape-track { animation-play-state: paused; } }
-.tape:has(.tp:focus) .tape-track { animation-play-state: paused; }
 .tape-set { display: flex; }
 .tp { display: inline-flex; align-items: baseline; gap: 8px; padding: 8px 16px; border: 0; border-right: 1px solid var(--glass-line); background: none; color: var(--color-ink); white-space: nowrap; cursor: pointer; font: inherit; transition: background-color .2s; }
 .tp:hover { background: color-mix(in oklch, var(--color-accent) 12%, transparent); }

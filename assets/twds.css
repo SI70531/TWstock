@@ -98,7 +98,6 @@
 .dpanel:focus { outline: none; }
 .dpanel:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; }
 /* while a ticker item has the keyboard, the ticker holds still and scrolls to it */
-.tape:has(.tp:focus-visible) .tape-track { animation: none; }
 .tape .tp:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -3px; }
 /* 減少動態效果 (a setting, off by default): the ticker stands still and is scrolled by hand, and the backdrop does not drift */
 :root[data-calm="1"] .tape { overflow-x: auto; scrollbar-width: none; }
@@ -131,7 +130,7 @@
 .tape-pause { position: absolute; top: 0; bottom: 0; right: 0; width: 52px; padding: 0; border: 0; border-left: 1px solid var(--glass-line); background: var(--color-paper-2); color: var(--color-muted); font: inherit; font-size: var(--text-xs); cursor: pointer; }
 .tape-pause:hover { color: var(--color-ink); }
 .tape-pause:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -3px; }
-:root[data-motion="off"] .tape-track, :root[data-motion="off"] .aurora, :root[data-motion="off"] .aurora i { animation-play-state: paused !important; }
+:root[data-motion="off"] .aurora, :root[data-motion="off"] .aurora i { animation-play-state: paused !important; }
 :root[data-calm="1"] .tape { -webkit-mask: none; mask: none; } :root[data-calm="1"] .tape-pause { display: none; }
 
 .undos { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); z-index: 9600; display: grid; gap: 8px; width: max-content; max-width: calc(100vw - 24px); transform: translateX(-50%); }

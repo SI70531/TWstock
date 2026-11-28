@@ -51,7 +51,7 @@
   /* the CSS animations and transitions (hover, tabs, sheets…) run on the same scale: each one is slowed or sped up the moment it starts */
   function scaleCss(e) {
     const f = +get("speed") || 1; if (f === 1) return;
-    const t = e.target; if (!t || !t.getAnimations) return;
+    const t = e.target; if (!t || !t.getAnimations || (t.classList && t.classList.contains("tape-track"))) return;
     t.getAnimations().forEach(a => { const n = a.constructor && a.constructor.name; if ((n === "CSSAnimation" || n === "CSSTransition") && !a.__sc) { a.__sc = 1; try { const d = a.effect.getTiming().duration; if (typeof d === "number" && d >= BIG && d !== STD && isFinite(a.effect.getTiming().iterations) && a.effect.getTiming().iterations === 1) a.effect.updateTiming({ duration: STD }); } catch (x) {} a.playbackRate = 1 / f; } });
   }
   document.addEventListener("animationstart", scaleCss, true); document.addEventListener("transitionrun", scaleCss, true);
