@@ -37,7 +37,7 @@
   function scaleCss(e) {
     const f = +get("speed") || 1; if (f === 1) return;
     const t = e.target; if (!t || !t.getAnimations) return;
-    t.getAnimations().forEach(a => { const n = a.constructor && a.constructor.name; if ((n === "CSSAnimation" || n === "CSSTransition") && !a.__sc && !(a.effect && a.effect.getTiming().iterations === Infinity)) { a.__sc = 1; a.playbackRate = 1 / f; } });
+    t.getAnimations().forEach(a => { const n = a.constructor && a.constructor.name; if ((n === "CSSAnimation" || n === "CSSTransition") && !a.__sc) { a.__sc = 1; a.playbackRate = 1 / f; } });
   }
   document.addEventListener("animationstart", scaleCss, true); document.addEventListener("transitionrun", scaleCss, true);
   /* NYSE regular session 09:30-16:00 New York (13:00 close on the day after Thanksgiving and on Christmas Eve), Mon-Fri, minus market holidays */
@@ -57,5 +57,5 @@
     return t >= 570 && t < (early ? 780 : 960);
   }
   apply();
-  window.TWSet = { get, set, DEF, usOpen, calm: () => get("motion") === "1" };
+  window.TWSet = { get, set, DEF, usOpen, calm: () => get("motion") === "1", k: () => +get("speed") || 1 };
 })();

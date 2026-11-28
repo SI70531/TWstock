@@ -181,7 +181,7 @@
   };
   function countTo(el, from, to, text) {
     if (window.TWSet && window.TWSet.calm()) { el.textContent = text; return; }
-    const d = decs(text), t0 = performance.now(), dur = 700, prefix = text.match(/^[^\d-]*/)[0], suffix = text.match(/[^\d.,]*$/)[0];
+    const d = decs(text), t0 = performance.now(), dur = 700 * ((window.TWSet && window.TWSet.k()) || 1), prefix = text.match(/^[^\d-]*/)[0], suffix = text.match(/[^\d.,]*$/)[0];
     RUN.add(el); if (el.closest(".ixcard") && from === 0) window.twSparkIn(el.closest(".ixcard"));
     const nf = new Intl.NumberFormat("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }); el.style.willChange = "contents";
     const step = now => {
@@ -198,7 +198,7 @@
     RUN.add(el);
     { const cs = getComputedStyle(el), lh = parseFloat(cs.lineHeight); el.style.setProperty("--odh", (Number.isFinite(lh) ? lh : parseFloat(cs.fontSize) * 1.25).toFixed(2) + "px"); }
     el.innerHTML = [...text].map((c, i) => (c !== old[i] && /\d/.test(c) ? `<span class="odo ${up ? "o-up" : "o-dn"}"><span>${up ? `<i>${old[i]}</i><i>${c}</i>` : `<i>${c}</i><i>${old[i]}</i>`}</span></span>` : c)).join("");
-    setTimeout(() => { el.textContent = text; RUN.delete(el); }, 620);
+    setTimeout(() => { el.textContent = text; RUN.delete(el); }, 620 * ((window.TWSet && window.TWSet.k()) || 1));
   }
   function scanNumbers() {
     $$(".dash .big, .side .sb-ix b").forEach((el, i) => {
@@ -218,7 +218,7 @@
       LAST.set(k, v);
       if (!Number.isFinite(old) || old === v) return;
       el.classList.add(v > old ? "pxflash-up" : "pxflash-down");
-      setTimeout(() => el.classList.remove("pxflash-up", "pxflash-down"), 1100);
+      setTimeout(() => el.classList.remove("pxflash-up", "pxflash-down"), 1100 * ((window.TWSet && window.TWSet.k()) || 1));
     });
   }
 
