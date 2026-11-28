@@ -50,3 +50,7 @@ tr.fxdrag { outline: 1px solid var(--color-accent, #d8892b); }
 @media (min-width: 1100px) and (orientation: landscape) { .fxdonebar { bottom: 28px; } }
 
 .fxedit.fxdragging > .fxjig { animation: none; }
+
+.fxtarget { outline: 3px dashed var(--color-accent, #d8892b); outline-offset: 3px; border-radius: var(--r-md); }
+.fxedit > .fxjig.fxdrag, .fxdrag { z-index: 50; box-shadow: var(--sh-2, 0 18px 40px rgba(0,0,0,.28)); }
+.fxjig.fxdrag { animation: none !important; }

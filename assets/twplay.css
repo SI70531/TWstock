@@ -430,3 +430,10 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
 
 .bd-lim { grid-column: span 6; } .bd-lim .bd-list { max-height: 420px; overflow: auto; }
 @media (max-width: 1100px) { .bd-vol, .bd-lim { grid-column: span 12; } }
+
+/* 總覽: the four half-width cards are grid items of the page itself, so each can be ordered on its own */
+#dpOverview.on { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#dpOverview > * { grid-column: 1 / -1; }
+#dpOverview > .board3, #dpOverview > .board2 { display: contents; }
+#dpOverview > .board3 > .dcard, #dpOverview > .board2 > .dcard { grid-column: auto; margin: 0; min-width: 0; }
+@media (max-width: 900px) { #dpOverview.on { grid-template-columns: minmax(0, 1fr); } }

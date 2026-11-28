@@ -113,26 +113,53 @@
   }))).observe(document.body, { childList: true });
 
   /* ---------- 總覽 layout: reorder and hide whole blocks ---------- */
-  const OV = [["ixgrid", "四大指數與國際指數"], ["mstrip", "市場概況"], ["board2", "成交量・漲跌停"], ["board3", "國際行情・期貨籌碼"]];
+  const OV = [["ixgrid", "四大指數與國際指數"], ["mstrip", "市場概況"], ["bd-vol", "成交量前 10"], ["bd-lim", "漲停／跌停"], ["wd", "國際行情"], ["bs", "期現貨價差"]];
+  const blk = (k, panel) => $(":scope > ." + k, panel) || $(":scope > .board3 > ." + k + ", :scope > .board2 > ." + k, panel);
   const OK = "twmain-ovl";
   const ovSet = () => { const o = A.store.get(OK, null) || {}; return { order: Array.isArray(o.order) ? o.order : [], hide: Array.isArray(o.hide) ? o.hide : [] }; };
   function ovApply() {
     const panel = $("#dpOverview"); if (!panel) return;
     const S = ovSet(), order = [...S.order.filter(k => OV.some(x => x[0] === k)), ...OV.map(x => x[0]).filter(k => !S.order.includes(k))];
     const editing = panel.classList.contains("fxedit");
-    order.forEach((k, i) => { const el = $(":scope > ." + k, panel); if (!el) return; el.style.order = (i + 1) * 10; el.classList.toggle("fxhid", S.hide.includes(k)); el.classList.toggle("fxdim", editing && S.hide.includes(k)); });
+    order.forEach((k, i) => { const el = blk(k, panel); if (!el) return; el.style.order = (i + 1) * 10; el.classList.toggle("fxhid", S.hide.includes(k)); el.classList.toggle("fxdim", editing && S.hide.includes(k)); });
     const ix = $(":scope > .ixdetail", panel); if (ix) ix.style.order = (order.indexOf("ixgrid") + 1) * 10 + 5;
   }
+  /* dragging a block in a grid (two across): it follows the finger, the block under it lights up, and on release they trade places with a smooth slide */
+  function dragGrid(down, handle, item, getItems, commit) {
+    const items = getItems(), from = items.indexOf(item); if (from < 0) return;
+    const rects = items.map(el => el.getBoundingClientRect()), sx = down.clientX, sy = down.clientY; let tgt = null, dead = false;
+    try { handle.setPointerCapture(down.pointerId); } catch (e) {}
+    item.classList.add("fxdrag"); buzz(8);
+    const at = (x, y) => items.find((el, i) => i !== from && x >= rects[i].left && x <= rects[i].right && y >= rects[i].top && y <= rects[i].bottom) || null;
+    const move = e => {
+      item.style.transform = `translate(${e.clientX - sx}px, ${e.clientY - sy}px) scale(1.03)`;
+      const t = at(e.clientX, e.clientY); if (t !== tgt) { if (tgt) tgt.classList.remove("fxtarget"); tgt = t; if (t) { t.classList.add("fxtarget"); buzz(4); } }
+    };
+    const up = () => {
+      if (dead) return; dead = true;
+      const noClick = ev => { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener("click", noClick, true); setTimeout(() => document.removeEventListener("click", noClick, true), 450);
+      handle.removeEventListener("pointermove", move); handle.removeEventListener("pointerup", up); handle.removeEventListener("pointercancel", up);
+      if (tgt) tgt.classList.remove("fxtarget");
+      item.style.transform = ""; item.classList.remove("fxdrag");
+      if (tgt) {
+        const before = items.map(el => el.getBoundingClientRect()), order = items.slice(); order.splice(from, 1); order.splice(order.indexOf(tgt) + (items.indexOf(tgt) > from ? 1 : 0), 0, item);
+        commit(order); buzz(6);
+        items.forEach((el, i) => { const r = el.getBoundingClientRect(), o = before[i], dx = o.left - r.left, dy = o.top - r.top; if (dx || dy) el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration: 420, easing: "cubic-bezier(.16,1,.3,1)" }); });
+      }
+    };
+    handle.addEventListener("pointermove", move); handle.addEventListener("pointerup", up); handle.addEventListener("pointercancel", up);
+  }
+
   /* iOS-style edit mode: the real blocks jiggle, each gets a − / ＋ badge to hide or show it and a grip to drag it to a new place; 完成 sits at the bottom */
   function ovEditor() {
     const panel = $("#dpOverview"); if (!panel) return;
     if (panel.classList.contains("fxedit")) { closeEditor(); return; }
     panel.classList.add("fxedit");
-    const blocks = () => OV.map(([k]) => $(":scope > ." + k, panel)).filter(Boolean).sort((a, b) => (+a.style.order || 0) - (+b.style.order || 0));
+    const blocks = () => OV.map(([k]) => blk(k, panel)).filter(Boolean).sort((a, b) => (+a.style.order || 0) - (+b.style.order || 0));
     const save = () => { const bs = blocks(), o = { order: bs.map(b => OV.find(([k]) => b.classList.contains(k))[0]), hide: bs.filter(b => b.classList.contains("fxdim")).map(b => OV.find(([k]) => b.classList.contains(k))[0]) }; A.store.set(OK, o); ovApply(); };
     const S = ovSet();
     OV.forEach(([k, name], n) => {
-      const el = $(":scope > ." + k, panel); if (!el) return;
+      const el = blk(k, panel); if (!el) return;
       el.classList.add("fxjig"); el.style.setProperty("--jd", (-n * 0.11).toFixed(2) + "s");
       el.insertAdjacentHTML("afterbegin", `<button type="button" class="fxbadge" aria-label="隱藏或顯示：${name}">−</button><i class="fxgrip" aria-label="拖曳排序：${name}">⠿</i>`);
       const bd = $(".fxbadge", el); bd.animate([{ transform: "scale(0)" }, { transform: "scale(1.15)" }, { transform: "scale(1)" }], { duration: 380, delay: 80 + n * 60, fill: "backwards", easing: "cubic-bezier(.34,1.56,.64,1)" });
@@ -149,7 +176,7 @@
     panel.addEventListener("pointerdown", panel._fxp = e => {
       const g = e.target.closest(".fxgrip"); if (!g || e.button > 0) return; e.preventDefault();
       const el = g.parentElement; panel.classList.add("fxdragging"); const endDrag = () => { setTimeout(() => panel.classList.remove("fxdragging"), 340); document.removeEventListener("pointerup", endDrag, true); document.removeEventListener("pointercancel", endDrag, true); }; document.addEventListener("pointerup", endDrag, true); document.addEventListener("pointercancel", endDrag, true);
-      dragSort({ clientY: e.clientY, pointerId: e.pointerId, currentTarget: g }, el, blocks, order => { order.forEach((b, i) => { b.style.order = (i + 1) * 10; }); save(); });
+      dragGrid(e, g, el, blocks, order => { order.forEach((b, i) => { b.style.order = (i + 1) * 10; }); save(); });
     });
     const bar = document.createElement("div"); bar.className = "fxdonebar"; bar.innerHTML = `<span>拖曳 ⠿ 排序，點 − 隱藏</span><button type="button" class="btn fxdone">完成</button>`;
     document.body.appendChild(bar); bar.addEventListener("click", e => { if (e.target.closest(".fxdone")) closeEditor(); });
@@ -159,7 +186,7 @@
     const panel = $("#dpOverview"); if (!panel) return;
     panel.removeEventListener("click", panel._fxc, true); panel.removeEventListener("pointerdown", panel._fxp);
     panel.classList.remove("fxedit"); ovApply();
-    $$(":scope > .fxjig", panel).forEach(el => { el.classList.remove("fxjig"); $$(":scope > .fxbadge, :scope > .fxgrip", el).forEach(x => x.remove()); });
+    $$(".fxjig", panel).forEach(el => { el.classList.remove("fxjig"); $$(":scope > .fxbadge, :scope > .fxgrip", el).forEach(x => x.remove()); });
     const bar = $(".fxdonebar"); if (bar) bar.animate([{ opacity: 1, transform: "translate(-50%, 0)" }, { opacity: 0, transform: "translate(-50%, 24px)" }], { duration: 240, fill: "forwards", easing: "cubic-bezier(.23,1,.32,1)" }).onfinish = () => bar.remove();
   }
   function ovButton() {
