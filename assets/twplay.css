@@ -437,3 +437,5 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
 #dpOverview > .board3, #dpOverview > .board2 { display: contents; }
 #dpOverview > .board3 > .dcard, #dpOverview > .board2 > .dcard { grid-column: auto; margin: 0; min-width: 0; }
 @media (max-width: 900px) { #dpOverview.on { grid-template-columns: minmax(0, 1fr); } }
+#dpOverview .wd, #dpOverview .bs { align-self: start; }
+.bstr svg { height: 110px !important; max-height: 110px !important; flex: none !important; }
