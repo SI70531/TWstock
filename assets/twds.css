@@ -4,8 +4,6 @@
 /* ================= figures ================= */
 /* in the figure face the percent sign is set a size smaller than the digits beside it (no extra markup needed) */
 @font-face { font-family: "TWunit"; src: local("Segoe UI"), local("SegoeUI"), local("Helvetica Neue"), local("Roboto"), local("Arial"); unicode-range: U+0025; size-adjust: 82%; }
-:root { --font-outlier: "TWunit", "Atkinson Hyperlegible Mono", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", ui-monospace, monospace; }
-
 /* every table figure: same face, equal-width lining digits, so places line up down a column */
 :root .app table td:not(.l), :root .app table th:not(.l) { font-variant-numeric: tabular-nums lining-nums slashed-zero; }
 :root .app table td:not(.l):not(.empty):not(.mempty) { font-family: var(--font-outlier); }

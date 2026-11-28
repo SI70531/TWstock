@@ -1,17 +1,22 @@
+/* TWstock design tokens: every colour, size and font that a theme can change is defined here and nowhere else.
+   Layers: scale (sizes, motion) -> meaning (--color-*, dark first, then light) -> parts (glass, actions, charts).
+   Other style sheets use var(--...) and do not redefine these. */
+
+/* ---------- scale and meaning (dark is the default) ---------- */
 :root {
   color-scheme: dark;
   /* design spec. Corners: control, card, capsule (circles stay 50%; --r-mark is only for data marks such as bars and swatches).
      Heights: resting card (--sh-1), floating layer (--sh-2). Type: 11 12 14 16 19 23 28. */
   --r-sm: 8px; --r-md: 14px; --r-pill: 999px; --r-mark: 3px;
   --sh-1: 0 14px 32px -18px rgb(0 0 0 / .55); --sh-2: 0 28px 64px -22px rgb(0 0 0 / .65);
-  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-3xl: 96px;
   --text-2xs: 0.6875rem; --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.1875rem; --text-xl: 1.4375rem; --text-2xl: 1.75rem; --text-3xl: 1.75rem;
-  --text-display-s: 1.44rem; --text-display: 1.728rem; --text-section: 1.2rem; --text-title: 1rem; --text-lead: 1rem;
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
-  --color-error: oklch(72% 0.15 27); --color-success: oklch(76% 0.13 150);
-  --container: 1320px; --gutter: 24px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
-  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+  --text-display: 1.728rem; --text-section: 1.2rem; --text-title: 1rem; --text-lead: 1rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms;
+  --color-error: oklch(72% 0.15 27);
+  --gutter: 24px;
+  --z-sticky: 200; --z-sticky-nav: 300;
   --color-paper: oklch(17% 0.008 250); --color-paper-2: oklch(21% 0.009 250); --color-paper-3: oklch(13.5% 0.007 250);
   --color-ink: oklch(95% 0.005 250); --color-ink-2: oklch(83% 0.008 250); --color-muted: oklch(71% 0.01 250);
   --color-rule: oklch(31% 0.01 250); --color-rule-2: oklch(42% 0.012 250);
@@ -19,9 +24,75 @@
   --color-field: oklch(58% 0.012 250); --color-up: oklch(72% 0.17 25); --color-down: oklch(76% 0.15 150);
   --color-cool: oklch(77% 0.12 245); --color-cool-soft: oklch(29% 0.05 245);
   --color-ok: oklch(76% 0.15 150); --color-ok-soft: oklch(24.5% 0.03 150); --color-bad: oklch(70% 0.17 25); --color-bad-soft: oklch(24.5% 0.035 25);
-  --font-display: "Host Grotesk", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", ui-sans-serif, system-ui, sans-serif; --font-body: var(--font-display);
-  --font-outlier: "Atkinson Hyperlegible Mono", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", ui-monospace, monospace;
-  --radius-card: var(--r-md); --radius-pill: var(--r-sm); --rule-hair: 1px;
-  --shadow-card: none;
+  --rule-hair: 1px;
   --tracking-display: -0.03em; --display-weight: 500;
+}
+
+/* ---------- type, glass and backdrop (dark) ---------- */
+:root {
+  --font-outlier: "TWunit", "Atkinson Hyperlegible Mono", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", ui-monospace, monospace;
+  /* the same type as EZexams: Source Serif 4 for Latin, LXGW WenKai TC for Chinese; figures stay in the monospaced face */
+  --font-display: "EZapos", "Source Serif 4", "LXGW WenKai TC", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", serif;
+  --font-body: var(--font-display);
+  --glass: color-mix(in oklch, oklch(22% 0.012 255) 52%, transparent);
+  --glass-2: color-mix(in oklch, oklch(26% 0.014 255) 46%, transparent);
+  --glass-strong: color-mix(in oklch, oklch(19% 0.012 255) 78%, transparent);
+  --glass-line: color-mix(in oklch, white 10%, transparent);
+  --glass-line-2: color-mix(in oklch, white 18%, transparent);
+  --glass-hi: color-mix(in oklch, white 7%, transparent);
+  --glass-shadow: 0 1px 0 color-mix(in oklch, white 6%, transparent) inset, var(--sh-1);
+  --blur: blur(22px) saturate(150%);
+  --bg-0: oklch(13% 0.012 260);
+  --bg-1: oklch(17% 0.02 265);
+  --aur-a: oklch(70% 0.16 75);     /* amber */
+  --aur-u: oklch(62% 0.2 25);      /* up: red */
+  --aur-d: oklch(68% 0.17 155);    /* down: green */
+  --aur-c: oklch(62% 0.14 250);    /* cool */
+  --aur-o: .34;
+  --radius-card: var(--r-md); --radius-pill: var(--r-sm);
+  --side: 248px;
+}
+
+/* ---------- light theme ---------- */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-paper: oklch(97% 0.006 250); --color-paper-2: oklch(99% 0.004 250); --color-paper-3: oklch(94% 0.008 250);
+  --color-ink: oklch(22% 0.02 260); --color-ink-2: oklch(34% 0.02 260); --color-muted: oklch(50% 0.02 260);
+  --color-rule: oklch(88% 0.01 250); --color-rule-2: oklch(80% 0.012 250);
+  --color-accent: oklch(70% 0.16 70); --color-accent-ink: oklch(20% 0.04 70); --color-accent-soft: oklch(93% 0.05 80); --color-focus: oklch(60% 0.16 70);
+  --color-up: oklch(57% 0.21 25); --color-down: oklch(55% 0.15 150);
+  --color-cool: oklch(55% 0.15 250); --color-cool-soft: oklch(92% 0.04 250);
+  --color-ok: oklch(55% 0.15 150); --color-ok-soft: oklch(94% 0.04 150); --color-bad: oklch(57% 0.2 25); --color-bad-soft: oklch(94% 0.04 25);
+  --glass: color-mix(in oklch, white 58%, transparent);
+  --glass-2: color-mix(in oklch, white 46%, transparent);
+  --glass-strong: color-mix(in oklch, white 82%, transparent);
+  --glass-line: color-mix(in oklch, white 70%, transparent);
+  --glass-line-2: color-mix(in oklch, oklch(80% 0.02 250) 70%, transparent);
+  --glass-hi: color-mix(in oklch, white 60%, transparent);
+  --sh-1: 0 14px 32px -20px oklch(40% 0.05 260 / .35); --sh-2: 0 28px 64px -24px oklch(40% 0.05 260 / .45);
+  --glass-shadow: 0 1px 0 color-mix(in oklch, white 80%, transparent) inset, var(--sh-1);
+  --bg-0: oklch(95% 0.012 250);
+  --bg-1: oklch(91% 0.02 255);
+  --aur-o: .38;
+}
+
+/* ---------- 綠漲紅跌: only the two market colours change places ---------- */
+:root[data-ud="intl"][data-theme="light"] { --color-up: oklch(55% 0.15 150); --color-down: oklch(57% 0.21 25); }
+:root[data-ud="intl"][data-theme="dark"] { --color-up: oklch(76% 0.15 150); --color-down: oklch(72% 0.17 25); }
+
+/* ---------- actions: solid fills that carry white text. These do not follow the market colour setting ---------- */
+:root { --color-danger: oklch(53% 0.19 25); --color-positive: oklch(50% 0.12 150); --color-on-solid: oklch(99% 0 0); }
+
+/* ---------- chart series (one colour per line or slice) and the five P/E bands, low to high ---------- */
+:root { --mc-0: #3987e5; --mc-1: #d95926; --mc-2: #199e70; --mc-3: #9085e9; }
+:root[data-theme="light"] { --mc-0: #2a78d6; --mc-1: #eb6834; --mc-2: #1baf7a; --mc-3: #4a3aa7; }
+:root {
+  --series-1: oklch(76% 0.14 70); --series-2: oklch(70% 0.13 255); --series-3: oklch(68% 0.17 25); --series-4: oklch(72% 0.12 160);
+  --series-5: oklch(72% 0.14 300); --series-6: oklch(72% 0.15 355); --series-7: oklch(76% 0.1 215); --series-8: oklch(74% 0.1 105);
+  --band-1: oklch(66% 0.07 195); --band-2: oklch(72% 0.08 150); --band-3: oklch(74% 0.11 90); --band-4: oklch(70% 0.11 60); --band-5: oklch(62% 0.13 28);
+}
+:root[data-theme="light"] {
+  --series-1: oklch(60% 0.14 60); --series-2: oklch(53% 0.15 255); --series-3: oklch(54% 0.18 25); --series-4: oklch(55% 0.12 160);
+  --series-5: oklch(52% 0.17 300); --series-6: oklch(55% 0.18 355); --series-7: oklch(55% 0.1 215); --series-8: oklch(56% 0.11 105);
+  --band-1: oklch(52% 0.08 195); --band-2: oklch(56% 0.1 150); --band-3: oklch(58% 0.11 85); --band-4: oklch(56% 0.13 55); --band-5: oklch(50% 0.15 28);
 }

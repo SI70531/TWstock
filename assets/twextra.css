@@ -1,9 +1,6 @@
 /* Styles for twextra.js: the line chart, the market gauge, the extra views of 持股與損益 and 分析 → 命中率. */
 
 /* a few series: validated for colour-blind separation in both themes; every chart also has a legend, a readout and a table or figures beside it */
-:root { --mc-0: #3987e5; --mc-1: #d95926; --mc-2: #199e70; --mc-3: #9085e9; }
-:root[data-theme="light"] { --mc-0: #2a78d6; --mc-1: #eb6834; --mc-2: #1baf7a; --mc-3: #4a3aa7; }
-
 .dcard svg.mc { display: block; width: 100%; height: auto; touch-action: pan-y; }
 .mc .mc-l { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .mc .mc-l.s0 { stroke: var(--mc-0); } .mc .mc-l.s1 { stroke: var(--mc-1); } .mc .mc-l.s2 { stroke: var(--mc-2); } .mc .mc-l.s3 { stroke: var(--mc-3); }

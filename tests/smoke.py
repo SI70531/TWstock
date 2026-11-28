@@ -185,6 +185,22 @@ async def main():
         check(got == ["none", "none"], f"reduce motion stops the ticker and backdrop ({got})")
         await pg.emulate_media(reduced_motion="no-preference")
 
+        # design tokens: every var() without a fallback resolves, and the remove dialog follows the theme
+        import glob
+        css = "".join(open(f, encoding="utf8").read() for f in glob.glob(os.path.join(ROOT, "assets", "*.css")) if not f.endswith("app.css"))
+        src = css + "".join(open(f, encoding="utf8").read() for f in glob.glob(os.path.join(ROOT, "assets", "tw*.js")))
+        names = set(re.findall(r"(--[\w-]+)\s*:", src)) | set(re.findall(r"""setProperty\(\s*["'](--[\w-]+)""", src))
+        lost = sorted(n for n in set(re.findall(r"var\(\s*(--[\w-]+)", src)) - names if not n.endswith("-"))   # "--series-${n}" is built by a script
+        check(not lost, f"every CSS token that is used is defined ({lost})")
+        await pg.evaluate('window.TWDash.api.openTab("dpList")')
+        await pg.wait_for_timeout(700)
+        await pg.evaluate('document.documentElement.dataset.theme="dark"')
+        await pg.evaluate('document.querySelector("#dpList .mktab .wlbtn").click()')
+        await pg.wait_for_timeout(700)
+        same = await pg.evaluate('(()=>{const b=document.querySelector(".wlcf-box");if(!b)return "no dialog";const t=document.createElement("i");t.style.background="var(--color-paper-2)";document.body.appendChild(t);const r=getComputedStyle(b).backgroundColor===getComputedStyle(t).backgroundColor;t.remove();b.querySelector("button").click();return r})()')
+        check(same is True, f"remove-from-watchlist dialog uses the theme ({same})")
+        await pg.wait_for_timeout(500)
+
         # one press = one click on the list sub-tabs
         await pg.evaluate('window.TWDash.api.openTab("dpList")')
         await pg.wait_for_timeout(600)

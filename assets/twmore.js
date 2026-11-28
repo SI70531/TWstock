@@ -8,7 +8,7 @@
   const taipei = () => { const d = new Date(Date.now() + 8 * 3600e3); return { wd: d.getUTCDay(), m: d.getUTCHours() * 60 + d.getUTCMinutes(), s: d.getUTCSeconds(), md: (d.getUTCMonth() + 1) + "/" + d.getUTCDate(), iso: d.toISOString().slice(0, 10) }; };
 
   /* ================= 走勢疊圖 ================= */
-  const COL = ["#4c8bf5", "#e6a23c", "#9b59b6", "#16a085", "#e84393", "#7f8c8d"];
+  const COL = [2, 1, 5, 4, 6, 8].map(n => `var(--series-${n})`);
   const CM = { sel: null, span: 60 };
   function cmBuild(dl) {
     const card = document.createElement("div"); card.className = "dcard cm"; card.dataset.sub = "cm"; card.hidden = true;

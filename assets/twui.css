@@ -2,50 +2,7 @@
    Loaded after twconsole.css; everything here overrides it. Widgets that move are driven by assets/twui.js. */
 
 /* ---------- 1. tokens: dark (default) and light ---------- */
-:root {
-  /* text uses the device's own faces, so nothing large is downloaded; figures stay in the monospaced face */
-  --font-display: system-ui, -apple-system, "Segoe UI", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
-  --font-body: var(--font-display);
-  --glass: color-mix(in oklch, oklch(22% 0.012 255) 52%, transparent);
-  --glass-2: color-mix(in oklch, oklch(26% 0.014 255) 46%, transparent);
-  --glass-strong: color-mix(in oklch, oklch(19% 0.012 255) 78%, transparent);
-  --glass-line: color-mix(in oklch, white 10%, transparent);
-  --glass-line-2: color-mix(in oklch, white 18%, transparent);
-  --glass-hi: color-mix(in oklch, white 7%, transparent);
-  --glass-shadow: 0 1px 0 color-mix(in oklch, white 6%, transparent) inset, var(--sh-1);
-  --blur: blur(22px) saturate(150%);
-  --bg-0: oklch(13% 0.012 260);
-  --bg-1: oklch(17% 0.02 265);
-  --aur-a: oklch(70% 0.16 75);     /* amber */
-  --aur-u: oklch(62% 0.2 25);      /* up: red */
-  --aur-d: oklch(68% 0.17 155);    /* down: green */
-  --aur-c: oklch(62% 0.14 250);    /* cool */
-  --aur-o: .34;
-  --radius-card: var(--r-md); --radius-pill: var(--r-sm);
-  --side: 248px;
-}
-:root[data-theme="light"] {
-  color-scheme: light;
-  --color-paper: oklch(97% 0.006 250); --color-paper-2: oklch(99% 0.004 250); --color-paper-3: oklch(94% 0.008 250);
-  --color-ink: oklch(22% 0.02 260); --color-ink-2: oklch(34% 0.02 260); --color-muted: oklch(50% 0.02 260);
-  --color-rule: oklch(88% 0.01 250); --color-rule-2: oklch(80% 0.012 250);
-  --color-accent: oklch(70% 0.16 70); --color-accent-ink: oklch(20% 0.04 70); --color-accent-soft: oklch(93% 0.05 80); --color-focus: oklch(60% 0.16 70);
-  --color-up: oklch(57% 0.21 25); --color-down: oklch(55% 0.15 150);
-  --color-cool: oklch(55% 0.15 250); --color-cool-soft: oklch(92% 0.04 250);
-  --color-ok: oklch(55% 0.15 150); --color-ok-soft: oklch(94% 0.04 150); --color-bad: oklch(57% 0.2 25); --color-bad-soft: oklch(94% 0.04 25);
-  --glass: color-mix(in oklch, white 58%, transparent);
-  --glass-2: color-mix(in oklch, white 46%, transparent);
-  --glass-strong: color-mix(in oklch, white 82%, transparent);
-  --glass-line: color-mix(in oklch, white 70%, transparent);
-  --glass-line-2: color-mix(in oklch, oklch(80% 0.02 250) 70%, transparent);
-  --glass-hi: color-mix(in oklch, white 60%, transparent);
-  --sh-1: 0 14px 32px -20px oklch(40% 0.05 260 / .35); --sh-2: 0 28px 64px -24px oklch(40% 0.05 260 / .45);
-  --glass-shadow: 0 1px 0 color-mix(in oklch, white 80%, transparent) inset, var(--sh-1);
-  --bg-0: oklch(95% 0.012 250);
-  --bg-1: oklch(91% 0.02 255);
-  --aur-o: .38;
-}
-
+@font-face { font-family: "EZapos"; src: local("Arial"), local("Helvetica Neue"), local("Helvetica"), local("Segoe UI"); unicode-range: U+2018-2019; }
 body, button, input, select, textarea { font-family: var(--font-body); }
 
 /* ---------- 2. backdrop: gradient + drifting aurora that leans red or green with the market ---------- */
@@ -390,13 +347,13 @@ p.skel, div.skel.block { min-height: 64px; }
 @media (hover: hover) { .wlbtn:hover { transform: scale(1.08); } }
 .wlbtn:active { transform: scale(.9); }
 .mbar .msfull { flex: 1 1 100%; }
-.wlmenu { position: fixed; z-index: 60; display: grid; gap: 4px; padding: 6px; border-radius: var(--r-md); border: 1px solid var(--glass-bd, var(--c3)); background: color-mix(in oklch, var(--bg-0) 82%, transparent); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: var(--sh-1); animation: wlpop .18s ease-out; }
+.wlmenu { position: fixed; z-index: 60; display: grid; gap: 4px; padding: 6px; border-radius: var(--r-md); border: 1px solid var(--glass-line-2); background: color-mix(in oklch, var(--bg-0) 82%, transparent); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: var(--sh-1); animation: wlpop .18s ease-out; }
 .wlmenu button { display: flex; justify-content: space-between; gap: 16px; min-width: 120px; padding: 8px 12px; border: 0; border-radius: var(--r-sm); background: none; color: var(--color-ink); font: inherit; cursor: pointer; }
 .wlmenu button:hover { background: var(--glass-hi, rgba(255,255,255,.06)); }
 .wlmenu button[aria-pressed="true"] { color: var(--color-accent); }
 .wlmenu i { font-style: normal; opacity: .8; }
 @keyframes wlpop { from { opacity: 0; transform: translateY(-4px) scale(.97); } }
-.wlbtn.arm { padding: 0 10px; font-size: var(--text-xs); white-space: nowrap; color: #fff; background: #d64545; border-color: #d64545; animation: wlpop .18s ease-out; }
+.wlbtn.arm { padding: 0 10px; font-size: var(--text-xs); white-space: nowrap; color: var(--color-on-solid); background: var(--color-danger); border-color: var(--color-danger); animation: wlpop .18s ease-out; }
 
 /* ---------- interaction layer: tape, live ticks, chart window, menus, palette, pointer light, press ripple ---------- */
 .tape { position: relative; overflow: hidden; margin: 0 0 12px; border-radius: var(--r-pill); border: 1px solid var(--glass-line); background: var(--glass-2);

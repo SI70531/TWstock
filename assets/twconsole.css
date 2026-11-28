@@ -4,20 +4,11 @@
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R3 V4 · weakest: R, the stock and sentiment screens still draw their charts with colours set inside twtrade.js, so the series colours here only reach what CSS owns */
 
 
-/* names the page scripts still read inside the charts they draw (inline stroke and fill values in assets/*.js) */
-:root {
-  --c0: var(--color-paper); --c1: var(--color-paper-2); --c2: var(--color-rule); --c3: var(--color-rule-2); --c4: var(--color-cool); --c5: var(--color-ink);
-  --err: var(--color-bad); --hi: var(--color-ink); --mono: var(--font-outlier);
-  --glow: 255,255,255; --wash: 255,255,255; --flashc: 255,255,255; --sh: 0;
-}
-
 /* ---------- 0. page ---------- */
 :root {
   --layout-max: 1320px;
-  --rail: 208px;
   --ctl: 40px;
   --ctl-sm: 32px;
-  --measure-ink: var(--color-ink);
 }
 html, body { height: 100%; }
 body { background: var(--color-paper); font-size: var(--text-md); }

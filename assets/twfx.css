@@ -27,18 +27,18 @@
 @keyframes nhshine { to { background-position: -200% 0; } }
 
 /* ---- K-line crosshair extras ---- */
-.kchart .kband { fill: color-mix(in oklch, var(--color-accent, #d8892b) 13%, transparent); pointer-events: none; transition: opacity .15s; }
+.kchart .kband { fill: color-mix(in oklch, var(--color-accent) 13%, transparent); pointer-events: none; transition: opacity .15s; }
 .kchart .kring { fill: none; stroke-width: 1.6; pointer-events: none; transform-box: fill-box; transform-origin: center; animation: kring 1.3s ease-out infinite; transition: opacity .15s; }
 .kchart .kring.up { stroke: var(--color-up); } .kchart .kring.down { stroke: var(--color-down); }
 @keyframes kring { from { transform: scale(.4); opacity: .9; } to { transform: scale(1.7); opacity: 0; } }
 .kchart .xtag { opacity: 0; }
-.kchart .cross { filter: drop-shadow(0 0 3px color-mix(in oklch, var(--color-accent, #d8892b) 55%, transparent)); }
-.kchart .cross.hl.snap { stroke-dasharray: none; stroke: var(--color-accent, #d8892b); }
+.kchart .cross { filter: drop-shadow(0 0 3px color-mix(in oklch, var(--color-accent) 55%, transparent)); }
+.kchart .cross.hl.snap { stroke-dasharray: none; stroke: var(--color-accent); }
 
 /* ---- gestures ---- */
 .swfx { position: fixed; z-index: 80; pointer-events: none; display: flex; align-items: center; padding: 0 24px; border-radius: var(--r-md); font-weight: 700; color: var(--color-ink);
-  background: linear-gradient(90deg, color-mix(in oklch, var(--color-accent, #d8892b) 30%, transparent), transparent); }
-.swfx[data-side="l"] { justify-content: flex-end; background: linear-gradient(270deg, color-mix(in oklch, var(--color-accent, #d8892b) 34%, transparent), transparent); }
+  background: linear-gradient(90deg, color-mix(in oklch, var(--color-accent) 30%, transparent), transparent); }
+.swfx[data-side="l"] { justify-content: flex-end; background: linear-gradient(270deg, color-mix(in oklch, var(--color-accent) 34%, transparent), transparent); }
 .swfx[data-side="r"] { justify-content: flex-start; background: linear-gradient(90deg, color-mix(in oklch, var(--color-error) 24%, transparent), transparent); }
 .swfx[data-ready="1"] span { animation: swready .5s cubic-bezier(.2,.9,.3,1.3); transform: scale(1.12); }
 @keyframes swready { from { transform: scale(.8); } to { transform: scale(1.12); } }
@@ -47,8 +47,8 @@
 .fxpull { position: fixed; left: 50%; top: calc(8px + env(safe-area-inset-top)); z-index: 90; display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: var(--r-pill); pointer-events: none; font-weight: 600; font-size: .9em;
   background: var(--glass-2, rgba(255,255,255,.7)); border: 1px solid var(--glass-line-2); backdrop-filter: blur(16px); }
 .fxpull i { width: 10px; height: 10px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(0deg); transition: transform .12s; margin-top: -4px; }
-.fxpull[data-ready="1"] { color: var(--color-accent, #d8892b); }
+.fxpull[data-ready="1"] { color: var(--color-accent); }
 #dpStock { transition: none; will-change: transform; }
 
 /* ---- page change: a soft light sweeps across ---- */
-.fxsweep { position: fixed; inset: 0; z-index: 70; pointer-events: none; background: linear-gradient(90deg, transparent 30%, color-mix(in oklch, var(--color-accent, #d8892b) 14%, transparent) 50%, transparent 70%); }
+.fxsweep { position: fixed; inset: 0; z-index: 70; pointer-events: none; background: linear-gradient(90deg, transparent 30%, color-mix(in oklch, var(--color-accent) 14%, transparent) 50%, transparent 70%); }

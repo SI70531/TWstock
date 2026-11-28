@@ -2,10 +2,10 @@
 td.nm { position: relative; }
 td.nm:has(.dgrip) { padding-left: 24px; }
 .dgrip { position: absolute; left: 4px; top: 50%; transform: translateY(-50%); cursor: grab; touch-action: none; user-select: none; font-style: normal; width: 12px; height: 20px; box-sizing: content-box; padding: 6px 6px; background: radial-gradient(circle, currentColor 1.5px, transparent 1.8px) 6px 6px / 6px 6px; background-clip: content-box; overflow: hidden; text-indent: -999px; white-space: nowrap; color: var(--color-muted); opacity: .55; transition: opacity .2s, color .2s; }
-tr:hover > td .dgrip, .dgrip:active { opacity: 1; color: var(--color-accent, #d8892b); }
+tr:hover > td .dgrip, .dgrip:active { opacity: 1; color: var(--color-accent); }
 .dgrip:active { cursor: grabbing; }
 .fxdrag { position: relative; z-index: 40; box-shadow: var(--sh-1); background: var(--glass-2, rgba(255,255,255,.8)); backdrop-filter: blur(10px); border-radius: var(--r-md); }
-tr.fxdrag { outline: 1px solid var(--color-accent, #d8892b); }
+tr.fxdrag { outline: 1px solid var(--color-accent); }
 
 .fxpeek { position: fixed; z-index: 85; width: 290px; padding: 14px 16px; border-radius: var(--r-md); pointer-events: none; color: var(--color-ink);
   background: var(--glass-2, rgba(255,255,255,.78)); border: 1px solid var(--glass-line-2); backdrop-filter: blur(22px) saturate(1.3); box-shadow: var(--glass-shadow), var(--sh-2); }
@@ -31,7 +31,7 @@ tr.fxdrag { outline: 1px solid var(--color-accent, #d8892b); }
 .fxrow { position: relative; display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 34px; border-radius: var(--r-md); background: color-mix(in oklch, var(--color-ink) 6%, transparent); border: 1px solid var(--glass-line-2); }
 .fxrow span { flex: 1; font-weight: 600; }
 .fxeye { padding: 4px 12px; border-radius: var(--r-pill); border: 1px solid var(--glass-line-2); background: none; color: var(--color-muted); font: inherit; font-size: .85em; cursor: pointer; transition: background .25s, color .25s; }
-.fxeye[aria-pressed="true"] { background: var(--color-accent, #d8892b); border-color: var(--color-accent, #d8892b); color: #fff; }
+.fxeye[aria-pressed="true"] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-ink); }
 
 .fxmini { position: fixed; left: 50%; top: calc(8px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 60; display: flex; align-items: baseline; gap: 10px; padding: 8px 16px; border-radius: var(--r-pill); cursor: pointer; max-width: calc(100vw - 20px); white-space: nowrap;
   background: var(--glass-2, rgba(255,255,255,.75)); border: 1px solid var(--glass-line-2); backdrop-filter: blur(20px) saturate(1.3); box-shadow: var(--glass-shadow); }
@@ -42,15 +42,15 @@ tr.fxdrag { outline: 1px solid var(--color-accent, #d8892b); }
 .fxedit > .fxjig { position: relative; animation: fxjig .26s ease-in-out infinite; animation-delay: var(--jd, 0s); transform-origin: 50% 50%; cursor: grab; }
 .fxedit > .fxjig.fxdrag { animation: none; }
 .fxedit > .fxjig > :not(.fxbadge):not(.fxgrip) { pointer-events: none; }
-.fxbadge { position: absolute; z-index: 5; top: -9px; left: -9px; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--color-paper, #fff); background: #e5484d; color: #fff; font: 700 18px/1 var(--font-sans, system-ui); display: grid; place-items: center; padding: 0; cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,.28); }
-.fxbadge.add { background: #2fa55a; }
+.fxbadge { position: absolute; z-index: 5; top: -9px; left: -9px; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--color-paper, #fff); background: var(--color-danger); color: var(--color-on-solid); font: 700 18px/1 var(--font-body); display: grid; place-items: center; padding: 0; cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,.28); }
+.fxbadge.add { background: var(--color-positive); }
 .fxgrip { position: absolute; z-index: 5; top: 6px; right: 8px; width: 40px; height: 34px; display: grid; place-items: center; border-radius: var(--r-pill); background: color-mix(in oklch, var(--color-ink) 12%, transparent); color: var(--color-ink); font-style: normal; font-size: 18px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .fxdonebar { position: fixed; z-index: 9000; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 104px); transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 8px 8px 8px 18px; border-radius: var(--r-pill); background: var(--glass-2, rgba(255,255,255,.85)); border: 1px solid var(--glass-line-2); backdrop-filter: blur(16px) saturate(1.3); box-shadow: var(--glass-shadow), 0 10px 34px rgba(0,0,0,.2); font-size: .9em; white-space: nowrap; }
-.fxdonebar .btn { border-radius: var(--r-pill); background: var(--color-accent, #d8892b); color: #fff; border-color: transparent; padding: 8px 20px; }
+.fxdonebar .btn { border-radius: var(--r-pill); background: var(--color-accent); color: var(--color-accent-ink); border-color: transparent; padding: 8px 20px; }
 @media (min-width: 1100px) and (orientation: landscape) { .fxdonebar { bottom: 28px; } }
 
 .fxedit.fxdragging > .fxjig { animation: none; }
 
-.fxtarget { outline: 3px dashed var(--color-accent, #d8892b); outline-offset: 3px; border-radius: var(--r-md); }
+.fxtarget { outline: 3px dashed var(--color-accent); outline-offset: 3px; border-radius: var(--r-md); }
 .fxedit > .fxjig.fxdrag, .fxdrag { z-index: 50; box-shadow: var(--sh-2, 0 18px 40px rgba(0,0,0,.28)); }
 .fxjig.fxdrag { animation: none !important; }

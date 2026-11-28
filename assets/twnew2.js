@@ -106,7 +106,7 @@
   }
 
   /* ================= 股票 → 比較 ================= */
-  const CK = "twmain-cmp", COLORS = ["#d98a1a", "#3a7bd5", "#c63a3a", "#2f9b6a"];
+  const CK = "twmain-cmp", COLORS = [1, 2, 3, 4].map(n => `var(--series-${n})`);
   const spanGet = () => { if (!CP.span) CP.span = (A.store.get("twnew2-cpspan", 60) | 0) || 60; return CP.span; };
   const CP = { codes: null, hist: new Map(), q: "", span: 0 };
   function cpCodes() {
@@ -193,7 +193,7 @@
   }
 
   /* ================= 持股與損益 → 產業配置 ================= */
-  const PAL = ["#d98a1a", "#3a7bd5", "#c63a3a", "#2f9b6a", "#8a5fd0", "#d0568f", "#3aa7c4", "#a0a64a"];
+  const PAL = [1, 2, 3, 4, 5, 6, 7, 8].map(n => `var(--series-${n})`);
   let alloSig = "";
   function alloPaint(animate) {
     const host = $("#dpHold .xhold"); if (!host || !A.DB.list.length) return;
