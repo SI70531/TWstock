@@ -87,6 +87,7 @@ html.kb-now *, html.kb-now *::before, html.kb-now *::after { transition-duration
     /* read from the document's list: animations on ::before / ::after are not returned by the element itself */
     const apply = (el, list) => list.forEach(a => {
       if (!a.effect || a.effect.target !== el || a.effect.getComputedTiming().iterations !== Infinity) return;
+      if (el.closest && el.closest(".tape, .aurora")) return;   /* the 暫停 / 播放 button owns these through CSS; a script play() here would override it */
       if (onScreen.get(el) === false) { if (a.playState === "running") { a.pause(); paused.set(a, true); } }
       else if (paused.get(a)) { paused.delete(a); a.play(); }
     });
