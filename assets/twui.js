@@ -200,6 +200,18 @@
     el.innerHTML = [...text].map((c, i) => (c !== old[i] && /\d/.test(c) ? `<span class="odo ${up ? "o-up" : "o-dn"}"><span>${up ? `<i>${old[i]}</i><i>${c}</i>` : `<i>${c}</i><i>${old[i]}</i>`}</span></span>` : c)).join("");
     setTimeout(() => { el.textContent = text; RUN.delete(el); }, 620 * ((window.TWSet && window.TWSet.k()) || 1));
   }
+  /* switching to a tab: its big numbers count up again from 0, and an index card's line draws along with its number */
+  document.addEventListener("twdash:tab", e => {
+    setTimeout(() => {
+      const pane = document.getElementById(e.detail); if (!pane) return;
+      $$(".big", pane).forEach(el => {
+        if (RUN.has(el) || el.closest("[hidden]")) return;
+        const text = el.textContent, v = num(text); if (!Number.isFinite(v) || !/\d/.test(text)) return;
+        const lead = el.getBoundingClientRect(); if (!lead.width) return;
+        countTo(el, 0, v, text);
+      });
+    }, 60);
+  });
   function scanNumbers() {
     $$(".dash .big, .side .sb-ix b").forEach((el, i) => {
       if (RUN.has(el)) return;
