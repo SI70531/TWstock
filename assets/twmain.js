@@ -61,6 +61,9 @@
   }
   const nightOpen = () => { const t = taipei(); return (!/Sat|Sun/.test(t.wd) && t.mins >= 900) || (!/Sun|Mon/.test(t.wd) && t.mins < 300); };   /* futures night session 15:00–05:00 */
   const marketOpen = () => { const t = taipei(); return !/Sat|Sun/.test(t.wd) && t.mins >= 525 && t.mins <= 825; };   /* 08:45–13:45 */
+  /* may a quote be called 盤中? only 09:00–13:35 (the closing auction prints a little late) and only when it is dated today: on a holiday the quotes that arrive are the last session's */
+  const inSession = day => { const t = taipei(); return !/Sat|Sun/.test(t.wd) && t.mins >= 540 && t.mins <= 815 && (!day || day === t.ymd); };
+  const quoteNote = s => (inSession(s.day) ? `盤中 ${s.tm || ""}` : `收盤 ${slash(s.day || DB.date)}`);
 
   /* ---------------- state ---------------- */
   const DEFAULT_WATCH = ["2330", "2317", "2454", "2308", "2881", "0050"];
@@ -115,6 +118,7 @@
       const f = k => tb.fields.findIndex(x => x.includes(k)), iC = f("證券代號"), iN = f("證券名稱"), iV = f("成交股數"), iO = f("開盤價"), iH = f("最高價"), iL = f("最低價"), iZ = f("收盤價"), iS = f("漲跌(+/-)"), iD = f("漲跌價差");
       const list = tb.data.map(r => { const sign = /-|－|green/.test(String(r[iS])) ? -1 : 1;
         return mk(r[iC], r[iN], num(r[iZ]), sign * Math.abs(num(r[iD]) || 0), num(r[iO]), num(r[iH]), num(r[iL]), Math.round(num(r[iV]) / 1000)); });
+      idxFromReport(j, ds);
       return { list, date: ds };
     }
     throw new Error("no daily report");
@@ -138,20 +142,13 @@
     (await otc).forEach(s => { if (!names.has(s.code)) names.set(s.code, s); });
     setList([...names.values()].filter(s => s.code && s.name), true, best.date);
   }
-  /* indices at the close (used until the Worker supplies intraday values) */
-  async function loadIdxEod() {
-    const a = await J("https://openapi.twse.com.tw/v1/exchangeReport/MI_INDEX");
-    const want = { t00: /^發行量加權股價指數$/ };
-    a.forEach(x => {
-      const nk = Object.keys(x).find(key => key === "指數") || Object.keys(x).find(key => key.includes("指數") && !key.includes("收盤"));
-      const name = String(x[nk] || "").trim();
-      const k = Object.keys(want).find(key => want[key].test(name)); if (!k) return;
-      const z = num(pick(x, "收盤")), dir = String(x["漲跌"] || "").trim(); let d = num(pick(x, "點數"));
-      if (!ok(z)) return;
-      if (/^[-－]/.test(dir)) d = -Math.abs(d); else if (/^[+＋]/.test(dir)) d = Math.abs(d);
-      const it = IDX.find(i => i.k === k);
-      if (!it.rt) Object.assign(it, { z, y: ok(d) ? z - d : NaN, h: NaN, l: NaN, tm: "", src: "收盤" });
-    });
+  /* TAIEX at the close (used until the Worker supplies intraday values), from the index table of the same daily report as the stock list.
+     openapi.twse.com.tw is not used for this: it sends no CORS header, so a page cannot read it. */
+  function idxFromReport(j, ds) {
+    const r = (j.tables || []).flatMap(t => t.data || []).find(x => x[0] === "發行量加權股價指數"), it = IDX[0];
+    if (!r || it.rt) return;
+    const z = num(r[1]), d = (/-|－|green/.test(String(r[2])) ? -1 : 1) * Math.abs(num(r[3]));
+    if (ok(z)) Object.assign(it, { z, y: ok(d) ? z - d : NaN, h: NaN, l: NaN, tm: "", src: "收盤 " + shortDay(ds) });
   }
   /* TAIEX and turnover by day: rows [yyyymmdd, 億股, 億元, 萬筆, index, change]; finished months are kept in this browser */
   async function loadMonth(ym, finished) {
@@ -373,7 +370,8 @@
       if (j.fut && !(j.fut.z > 0)) IDX[1].why = j.fut.why || "Worker 沒有台指期報價"; else if (!j.fut && wantIdx) IDX[1].why = "Worker 沒有回傳台指期（可能還是舊版）";
       (j.idx || []).forEach(x => {
         const it = IDX.find(i => i.k === x.c); if (!it || !(x.z > 0)) return;
-        any = true; Object.assign(it, { z: x.z, y: x.y, h: x.h, l: x.l, tm: x.tm, src: marketOpen() ? "盤中" : "收盤", rt: true });
+        any = true; Object.assign(it, { z: x.z, y: x.y, h: x.h, l: x.l, tm: x.tm, src: inSession(x.d) ? "盤中" : "收盤", rt: true });
+        if (x.d) DB.rtDay = x.d;
       });
       if (j.exf && j.exf.z > 0) { any = true; Object.assign(IDX[3], { z: j.exf.z, y: j.exf.y, h: j.exf.h, l: j.exf.l, v: j.exf.v, tm: j.exf.tm, src: j.exf.src === "night" ? "夜盤" : j.exf.src === "rt" ? "盤中" : (j.exf.sess || "") + "收盤", rt: true, label: "" }); }
       if (j.fut && j.fut.z > 0) { any = true; Object.assign(IDX[1], { z: j.fut.z, y: j.fut.y, h: j.fut.h, l: j.fut.l, tm: j.fut.tm, src: j.fut.src === "night" ? "夜盤" : j.fut.src === "rt" ? "盤中" : (j.fut.sess || "") + "收盤", rt: true, label: j.fut.n }); }
@@ -396,7 +394,9 @@
     const el = $(".dash-note"); if (!el) return;
     if (!DB.list.length && !DB.failed) { el.innerHTML = `<b>載入中</b>正在讀取證交所公開資料…`; return; }
     if (!DB.live) { el.innerHTML = `<b>讀不到</b>讀不到證交所資料。`; return; }
-    if (DB.rt) el.innerHTML = `<b class="live">即時</b>${esc(DB.rtAt)} 更新${marketOpen() ? "・每 2 秒更新" : nightOpen() ? "・股票已收盤，台指期夜盤更新中" : "・非交易時段"}`;
+    if (DB.rt && inSession(DB.rtDay)) el.innerHTML = `<b class="live">即時</b>${esc(DB.rtAt)} 更新・每 2 秒更新`;
+    else if (DB.rt && nightOpen()) el.innerHTML = `<b class="live">夜盤</b>${esc(DB.rtAt)} 更新・股票已收盤，台指期夜盤更新中`;
+    else if (DB.rt) el.innerHTML = `<b>收盤</b>${slash(DB.rtDay || DB.date)} 收盤資料・${esc(DB.rtAt)} 讀取`;
     else el.innerHTML = `<b>收盤</b>${slash(DB.date)} 收盤資料${DB.rt === false ? "（即時報價讀不到）" : ""}`;
   }
 
@@ -616,11 +616,11 @@
     let up = 0, down = 0, flat = 0; DB.list.forEach(s => { if (s.chg > 0) up++; else if (s.chg < 0) down++; else flat++; });
     const cell = (k, v, c, sub) => `<div class="mcell"><span>${k}</span><b class="${c || ""}">${v}</b>${sub ? `<i>${sub}</i>` : ""}</div>`;
     el.innerHTML = [
-      cell("成交金額（億）", last ? fmt(last[2]) : "—", "", last && prev ? `較前日 ${pct((last[2] / prev[2] - 1) * 100)}` : (last ? "" : "")),
+      cell("上市成交金額（億）", last ? fmt(last[2]) : "—", "", last && prev ? `較前日 ${pct((last[2] / prev[2] - 1) * 100)}` : (last ? "" : "")),
       cell("外資（億）", I ? signed(I.f, 1) : "—", I ? tone(I.f) : "", I && last && I.date !== last[0] ? shortDay(I.date) : ""),
       cell("投信（億）", I ? signed(I.t, 1) : "—", I ? tone(I.t) : ""),
       cell("自營商（億）", I ? signed(I.d, 1) : "—", I ? tone(I.d) : ""),
-      cell("上漲 / 下跌 / 平盤", DB.list.length ? `<em class="up">${fmt(up)}</em><s>/</s><em class="down">${fmt(down)}</em><s>/</s>${fmt(flat)}` : "—", "brd", DB.live ? "含 ETF" : "讀不到"),
+      cell("上漲 / 下跌 / 平盤", DB.list.length ? `<em class="up">${fmt(up)}</em><s>/</s><em class="down">${fmt(down)}</em><s>/</s>${fmt(flat)}` : "—", "brd", DB.live ? `${["上市", DB.list.some(s => s.mkt === "otc") && "上櫃", DB.list.some(s => s.mkt === "esb") && "興櫃"].filter(Boolean).join("・")}，含 ETF` : "讀不到"),
     ].join("");
     const bc = el.lastElementChild;
     if (bc && DB.list.length) bc.insertAdjacentHTML("beforeend", breadthBar(up, flat, down));
@@ -961,7 +961,8 @@
     el.innerHTML = `
       <div class="aisum lrise"><div class="aiverdict"><span class="aitag ${t}">${esc(a.call || "")}</span><b class="pmday">${esc(String(n.day).slice(5).replace("-", "/"))} 收盤</b><span class="sub">${esc(at)} 產生</span></div>
         <p class="ailead">${esc(a.headline || "")}</p>
-        <div class="clnums">${X.z ? `<div><span>加權指數</span><b class="${tone(X.pct)}">${fmt(X.z, 2)}</b><i class="${tone(X.pct)}">${pct(X.pct)}</i></div>` : ""}${d.turnoverYi ? `<div><span>成交金額</span><b>${fmt(d.turnoverYi)} 億</b></div>` : ""}${B.up ? `<div><span>上漲／下跌</span><b><em class="up">${esc(B.up)}</em> / <em class="down">${esc(B.down)}</em></b></div>` : ""}</div>
+        <div class="clnums">${X.z ? `<div><span>加權指數</span><b class="${tone(X.pct)}">${fmt(X.z, 2)}</b><i class="${tone(X.pct)}">${pct(X.pct)}</i></div>` : ""}${d.turnoverYi ? `<div><span>上市成交金額</span><b>${fmt(d.turnoverYi)} 億</b></div>` : ""}${B.up ? `<div><span>上市股票上漲／下跌（漲停／跌停）</span><b><em class="up">${esc(B.up)}</em> / <em class="down">${esc(B.down)}</em></b></div>` : ""}</div>
+        <p class="sub">以上是 ${esc(at)} 產生摘要時的數字；成交金額之後可能因盤後交易增加。上漲／下跌只算上市股票，不含 ETF、上櫃和興櫃。</p>
         <p>${esc(a.market || "")}</p></div>
       ${a.check && (a.check.open || a.check.close) ? `<div class="clcheck lrise"><h4>盤前預測對帳</h4>${[a.check.open, a.check.close].filter(Boolean).map(x => `<p class="${/✅/.test(x) ? "ok" : /❌/.test(x) ? "miss" : ""}">${esc(x)}</p>`).join("")}${a.check.note ? `<p class="sub">${esc(a.check.note)}</p>` : ""}</div>` : ""}
       <div class="aicols"><div class="lrise"><h4>領漲</h4><ul>${li(a.lead)}</ul></div><div class="lrise"><h4>落後</h4><ul>${li(a.lag)}</ul></div></div>
@@ -1756,12 +1757,12 @@
     if (!s) { $(".spx .big", box).textContent = "—"; $(".schg", box).textContent = DB.list.length ? "找不到這檔上市股票" : ""; $(".sohlc", box).innerHTML = ""; return; }
     if (s.rtWait) { $(".spx .big", box).textContent = "—"; $(".spx .big", box).className = "big"; $(".schg", box).textContent = "讀取即時報價…"; $(".schg", box).className = "schg"; $(".stime", box).textContent = ""; $(".sohlc", box).innerHTML = ""; return; }
     const d = dig(s.price), t = tone(s.chg), sh = $(".shead", box);
-    sh.dataset.tone = t || "flat"; sh.dataset.lim = s.pct >= 9.4 ? "up" : s.pct <= -9.4 ? "down" : ""; sh.classList.toggle("live", !!s.rt);
+    sh.dataset.tone = t || "flat"; sh.dataset.lim = s.pct >= 9.4 ? "up" : s.pct <= -9.4 ? "down" : ""; sh.classList.toggle("live", !!s.rt && inSession(s.day));
     if (HEADLAST.code === CODE && ok(HEADLAST.px) && s.price !== HEADLAST.px) { const g = $(".sglow", sh); g.classList.remove("hit"); void g.offsetWidth; g.classList.add("hit"); }
     HEADLAST.code = CODE; HEADLAST.px = s.price;
     $(".spx .big", box).textContent = fmt(s.price, d); $(".spx .big", box).className = "big " + t;
     $(".schg", box).textContent = `${arrow(s.chg)} ${fmt(Math.abs(s.chg), d)}（${pct(s.pct)}）`; $(".schg", box).className = "schg " + t;
-    $(".stime", box).textContent = s.rt ? `盤中 ${s.tm || ""}` : DB.live ? `收盤 ${slash(DB.date)}` : "讀不到資料";
+    $(".stime", box).textContent = s.rt ? quoteNote(s) : DB.live ? `收盤 ${slash(DB.date)}` : "讀不到資料";
     $(".sohlc", box).innerHTML = [["開", fmt(s.open, d)], ["高", fmt(s.high, d)], ["低", fmt(s.low, d)], ["昨收", fmt(s.prev, d)], ["量（張）", fmt(s.vol)]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("");
     /* the empty lower left: where the price sits in today's range, the 52-week range and the ±10% limit band */
     (() => {
@@ -2585,7 +2586,7 @@
       groupMovers: () => { const seen = new Map(); GROUPS.forEach(([n, cs]) => cs.forEach(c => { const x = DB.by.get(c); if (x && x.price > 0 && ok(x.pct) && !seen.has(c)) seen.set(c, { s: x, g: n }); })); const a = [...seen.values()].sort((p, q) => q.s.pct - p.s.pct); return { up: a.slice(0, 8), down: a.slice(-8).reverse() }; },
       rowStar: code => { const i = listIdx(), had = LISTS[i].includes(code); toggleWatch(code, i); return !had; }, goBackNow: () => { const b = $("#dpStock .sback"); if (b && !b.hidden) b.click(); return !!(b && !b.hidden); }, whyOf, paintHeat, gpPaint, instLoad, ftLoad, paintStreak, heatGroups, heatTip, heatFocus, segMark, DB, FUND, CHIP, IDX, HIST, calc, sma, histMonth, loadHist, loadFund, loadChip, monthsBack, facts: code => { const h = HIST.get(code); if (!h) return null; const k = CODE; CODE = code; try { return facts(h.cs); } finally { CODE = k; } },
       refresh: () => Promise.all([rtPoll(), pmLoad(), pmLoad(true), clLoad()]).then(() => open(cur, true)),
-      rtPoll, quoteNow,
+      rtPoll, quoteNow, quoteNote, rtDay: () => DB.rtDay || "",
       store, worker: WORKER, openTab: p => open(p, true), lstSub: k => lstSub(k, true), tabNow: () => cur, ixk: () => IXV.k, openStock: code => openStock(code), toast: (code, lv) => { const x = DB.by.get(code); if (x) toast(x, lv); }, code: () => CODE, watch: () => WATCH.slice(), J, num, esc, fmt, signed, pct, tone, dig, wait, rise } };
   document.dispatchEvent(new Event("twdash:ready"));
 
@@ -2597,7 +2598,7 @@
     document.dispatchEvent(new Event("twdash:list"));
     alertSync();
     if (DB.live) {
-      loadIdxEod().then(paintIdx, () => {}).then(paintIdx);
+      paintIdx();
       loadMarket().then(() => { paintIdx(); paintStrip(); if (cur === "dpOverview") drawSpark(); setTimeout(loadStreak, 800); }, () => {});
       rtLoop();
     } else paintIdx();

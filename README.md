@@ -4,7 +4,7 @@ Taiwan stock research site, hosted on GitHub Pages: https://si70531.github.io/TW
 
 ## What it does
 
-The interface is in Traditional Chinese; this README uses English names. The menu has Overview, Chips, Industries, Stocks, My holdings, Analysis, Review and Market calendar. A stock's own page (Stock Analysis) opens when you tap the stock, and the back button returns. Some of the features below are grouped under a different one of these menus on screen.
+The interface is in Traditional Chinese; this README uses English names. The menu has Overview, Chips, Industries, Stocks, My holdings, Analysis, Review and Market calendar. On a phone the bottom bar holds Overview, Stocks, My holdings, Analysis and More (the other four). A stock's own page (Stock Analysis) opens when you tap the stock, and the back button returns. Some of the features below are grouped under a different one of these menus on screen.
 
 - **Overview**: four indices (TAIEX, front-month TAIEX futures, electronics, finance), a market strip (turnover, net buying of foreign investors / investment trusts / dealers, advancers and decliners) and the market's movers.
   - **Institutional buying / selling streaks** (foreign investors and investment trusts on consecutive days, from the last 10 trading days of TWSE's T86, each day kept in the browser once read) and **attention and disposition stocks** (TWSE's two lists, also marked in the stock list and on the stock page; TPEx stocks are not on them).
@@ -41,10 +41,10 @@ assets/twset.js            Settings store, animation speed and the system's redu
 assets/twintro.js          Opening animation, once per tab
 assets/twmain.js           The app: data loading, Overview, Analysis, Stocks, Stock Analysis, charts, AI analysis
 assets/twlab.js            Research tools and the research numbers sent to the AI (uses helpers exposed by twmain.js as window.TWDash.api)
-assets/twapp.js            Floating bottom tab bar on phones
+assets/twapp.js            Floating bottom tab bar on phones: four main tabs and More
 assets/twmore.js           Price overlay and ex-dividend views, holdings page, market calendar, cross-device sync, sidebar and gestures
 assets/twextra.js / .css   Market chip gauge, technical screening, dividends, equity curve, position size, paper trading, hit rate, backup, line chart
-assets/twui.js / .css      Glass shell (sidebar on wide screens, tabs on tablets, bottom bar on phones), drifting backdrop tinted by the TAIEX, counting numbers, card tilt and sheen, loading skeletons
+assets/twui.js / .css      Glass shell (sidebar on wide screens, tabs on tablets, bottom bar on phones), soft backdrop tinted by the TAIEX, counting numbers, card tilt and sheen, loading skeletons
 assets/twpulse.css         Banner and card animation
 assets/twplay.js / .css    Swipe and press gestures, quick peek, finance and ownership panels
 assets/twnew.js / .css, twnew2.js  Chips, Industries, rankings, comparison and the Review page
@@ -56,7 +56,7 @@ tools/otc_list.py          Writes otc.json (TPEx and Emerging Stock Board stocks
 ## Data sources
 
 - **TPEx closing data**: `tpex_mainboard_daily_close_quotes` (TPEx open data) for the list and the TPEx per-stock monthly report for daily bars. Fundamentals, institutional flows and intraday quotes are TWSE only, so TPEx stocks show closing prices.
-- **Closing data (no backend needed)**: TWSE open data, read by the browser. `STOCK_DAY_ALL` (all listed stocks), `MI_INDEX` (indices), `FMTQIK` (TAIEX history and turnover), `BFI82U` and `T86` (institutions), `STOCK_DAY` (daily bars per stock), `BWIBBU_ALL` and `t187ap05_L` (valuation and monthly revenue). Finished months are cached in the browser.
+- **Closing data (no backend needed)**: TWSE data, read by the browser. The daily report `MI_INDEX` on www.twse.com.tw (every listed stock and the TAIEX close), `STOCK_DAY_ALL` (a second copy of the stock list from openapi.twse.com.tw; that host currently sends no CORS header, so the browser may be unable to read it), `FMTQIK` (TAIEX history and turnover), `BFI82U` and `T86` (institutions), `STOCK_DAY` (daily bars per stock), `BWIBBU_ALL` and `t187ap05_L` (valuation and monthly revenue). Finished months are cached in the browser.
 - **Intraday quotes, futures, news and AI (through the Worker)**: the `twstock-ai` Worker (source in this repository, `tools/twstock-worker.js`, settings in `tools/wrangler.toml`) serves
   - `GET /tw/rt` intraday quotes from TWSE's market information system and the TAIEX futures quote from TAIFEX. These are unofficial interfaces and can change or stop working.
   - `GET /tw/news` headlines (Google News) and material announcements (TWSE open data).

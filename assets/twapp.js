@@ -18,6 +18,10 @@
   };
   var DEFAULT_ICON = '<circle cx="12" cy="12" r="3"/>';
 
+  /* a phone has room for these four; the other pages are in 更多 */
+  var MAIN = ['dpOverview', 'dpList', 'dpHold', 'dpPre'];
+  var SHORT = { dpHold: '持股' };   /* a label that would wrap in a fifth of a phone's width */
+
   function init() {
     var tabs = document.querySelector('.dtabs');
     if (!tabs || document.querySelector('.apppill')) return;
@@ -33,31 +37,53 @@
     hl.className = 'ap-hl';
     nav.appendChild(hl);
 
-    var items = real.map(function (t) {
+    var sheet = document.createElement('div');
+    sheet.className = 'apmore';
+    sheet.id = 'apmore';
+    sheet.hidden = true;
+
+    function button(parent, cls, icon, label) {
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'ap-item';
-      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICONS[t.dataset.p] || DEFAULT_ICON) + '</svg><span></span>';
-      b.querySelector('span').textContent = t.textContent.trim();
-      b.addEventListener('click', function () { t.click(); });
-      nav.appendChild(b);
+      b.className = cls;
+      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + icon + '</svg><span></span>';
+      b.querySelector('span').textContent = label;
+      parent.appendChild(b);
       return b;
-    });
+    }
+    function entry(parent, cls, t) {
+      var b = button(parent, cls, ICONS[t.dataset.p] || DEFAULT_ICON, SHORT[t.dataset.p] || t.textContent.trim());
+      b.dataset.p = t.dataset.p;
+      b.addEventListener('click', function () { openMore(false); t.click(); });
+      return b;
+    }
+    var main = MAIN.map(function (p) { return real.find(function (t) { return t.dataset.p === p; }); }).filter(Boolean);
+    var rest = real.filter(function (t) { return main.indexOf(t) < 0; });
+    var items = main.map(function (t) { return entry(nav, 'ap-item', t); });
+    var more = button(nav, 'ap-item', '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>', '更多');
+    more.setAttribute('aria-expanded', 'false');
+    more.setAttribute('aria-controls', sheet.id);
+    var others = rest.map(function (t) { return entry(sheet, 'apm-item', t); });
+    function openMore(on) {
+      sheet.hidden = !on;
+      more.setAttribute('aria-expanded', String(on));
+    }
+    more.addEventListener('click', function () { openMore(sheet.hidden); });
+    document.addEventListener('pointerdown', function (e) { if (!sheet.hidden && !sheet.contains(e.target) && !nav.contains(e.target)) openMore(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !sheet.hidden) { openMore(false); more.focus(); } });
+    document.body.appendChild(sheet);
     document.body.appendChild(nav);
 
     function place() {
       var sel = all.find(function (t) { return t.getAttribute('aria-selected') === 'true'; });
       var key = sel ? (sel.hidden ? sel.dataset.under : sel.dataset.p) : '';
-      var idx = real.findIndex(function (t) { return t.dataset.p === key; });
-      if (idx < 0) idx = 0;
-      items.forEach(function (b, i) { b.setAttribute('aria-current', i === idx ? 'true' : 'false'); });
-      var target = items[idx];
-      if (target) {
-        hl.style.width = target.offsetWidth + 'px';
-        hl.style.transform = 'translateX(' + target.offsetLeft + 'px)';
-        /* eight tabs do not all fit on a phone: bring the chosen one into view */
-        if (nav.scrollWidth > nav.clientWidth + 2) nav.scrollTo({ left: Math.max(0, target.offsetLeft - (nav.clientWidth - target.offsetWidth) / 2), behavior: 'smooth' });
-      }
+      if (!real.some(function (t) { return t.dataset.p === key; })) key = real[0].dataset.p;
+      var target = items.find(function (b) { return b.dataset.p === key; }) || more;
+      items.concat(more).forEach(function (b) { b.setAttribute('aria-current', b === target ? 'true' : 'false'); });
+      others.forEach(function (b) { b.setAttribute('aria-current', b.dataset.p === key ? 'true' : 'false'); });
+      openMore(false);
+      hl.style.width = target.offsetWidth + 'px';
+      hl.style.transform = 'translateX(' + target.offsetLeft + 'px)';
     }
 
     var mo = new MutationObserver(place);

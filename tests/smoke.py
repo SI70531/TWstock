@@ -150,6 +150,23 @@ async def main():
             h = await pg.evaluate(f'(document.getElementById("{t}")||{{}}).offsetHeight||0')
             check(h > 50, f"page {t} is shown ({h}px)")
 
+        # phones and upright tablets: the index cards keep a readable width, and the bottom bar reaches every page
+        await pg.evaluate('window.TWDash.api.openTab("dpOverview")')
+        for w in [320, 390, 744, 820]:
+            await pg.set_viewport_size({"width": w, "height": 844})
+            await pg.wait_for_timeout(700)
+            n = await pg.evaluate('Math.round(Math.min(...[...document.querySelectorAll("#dpOverview .ixcard")].slice(0,4).map(c=>c.getBoundingClientRect().width)))')
+            check(n >= 130, f"index cards are readable at {w}px (narrowest {n}px)")
+        await pg.set_viewport_size({"width": 390, "height": 844})
+        await pg.wait_for_timeout(500)
+        await pg.click('.apppill [aria-controls="apmore"]')
+        await pg.click('.apmore [data-p="dpCal"]')
+        await pg.wait_for_timeout(800)
+        got = await pg.evaluate('[window.TWDash.api.tabNow(), document.querySelector(".apmore").hidden, document.querySelector(".apppill .ap-item[aria-expanded]").getAttribute("aria-current")]')
+        check(got == ["dpCal", True, "true"], f"更多 opens a page and stays marked ({got})")
+        await pg.set_viewport_size({"width": 1280, "height": 900})
+        await pg.wait_for_timeout(500)
+
         # one press = one click on the list sub-tabs
         await pg.evaluate('window.TWDash.api.openTab("dpList")')
         await pg.wait_for_timeout(600)

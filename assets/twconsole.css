@@ -200,7 +200,13 @@ td.best { color: var(--color-accent); }
   .dcard .big { font-size: var(--text-lg); }
   
 }
-@media (min-width: 721px) { .apppill { display: none; } }
+.apppill .ap-item { flex: 1 1 0; min-width: 0; }
+.apmore { position: fixed; right: var(--space-xs); bottom: calc(72px + env(safe-area-inset-bottom, 0px)); z-index: var(--z-sticky-nav); display: grid; gap: var(--space-3xs); min-width: 176px; padding: var(--space-2xs); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-card); background: var(--color-paper-2); box-shadow: var(--sh-2); }
+.apmore[hidden] { display: none; }
+.apm-item { display: flex; align-items: center; gap: var(--space-sm); min-height: 44px; padding: 0 var(--space-sm); border: 0; border-radius: var(--r-sm); background: none; color: var(--color-ink); font: inherit; font-size: var(--text-sm); text-align: left; cursor: pointer; }
+.apm-item svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.apm-item[aria-current="true"] { background: var(--color-accent-soft); }
+@media (min-width: 721px) { .apppill, .apmore { display: none; } }
 
 /* ---------- 8. form inputs (research tools) ---------- */
 .in { min-height: 44px; }

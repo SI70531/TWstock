@@ -28,7 +28,8 @@
   }
   function session() {
     const t = taipei(), wk = t.wd >= 1 && t.wd <= 5;
-    if (wk && t.m >= 540 && t.m <= 810) return ["day", "台股盤中"];
+    const day = A && A.rtDay ? A.rtDay() : "", today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10).replace(/-/g, "");
+    if (wk && t.m >= 540 && t.m <= 810 && (!day || day === today)) return ["day", "台股盤中"];   /* quotes dated earlier than today: an exchange holiday */
     if (wk && t.m >= 525 && t.m < 540) return ["pre", "試撮中"];
     if ((wk && t.m >= 900) || (t.wd >= 2 && t.wd <= 6 && t.m < 300)) return ["night", "期貨夜盤"];
     return ["closed", "休市"];
@@ -290,75 +291,12 @@
     });
   }
 
-  /* ---------- backdrop: drifting glowing particles and occasional light streaks shaped like a price line ---------- */
-  function backdrop() {
-    if (window.TWSet && window.TWSet.calm()) return;
-    const cv = document.createElement("canvas"); cv.className = "bgfx"; cv.setAttribute("aria-hidden", "true");
-    document.body.insertBefore(cv, document.body.firstChild.nextSibling);
-    const ctx = cv.getContext("2d"); let W = 0, H = 0, dpr = 1;
-    const size = () => { dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
-    size(); addEventListener("resize", size);
-    const rnd = (a, b) => a + Math.random() * (b - a), COLORS = () => { const cs = getComputedStyle(root); return ["--ring-a", "--ring-b", "--ring-c", "--color-up", "--color-down"].map(k => cs.getPropertyValue(k).trim()); };
-    /* one pre-drawn glow per colour, instead of building a new gradient for every particle in every frame */
-    const glows = new Map(), glow = c => {
-      let s = glows.get(c); if (s) return s;
-      s = document.createElement("canvas"); s.width = s.height = 64;
-      const x = s.getContext("2d"), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
-      g.addColorStop(0, c); g.addColorStop(1, "transparent"); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
-      glows.set(c, s); return s;
-    };
-    let pal = COLORS(); new MutationObserver(() => { pal = COLORS(); }).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
-    const N = Math.round(Math.min(90, (innerWidth * innerHeight) / 16000));
-    const P = Array.from({ length: N }, () => ({ x: rnd(0, W), y: rnd(0, H), r: rnd(0.6, 2.4), vx: rnd(-0.15, 0.15), vy: rnd(-0.35, -0.05), c: Math.floor(rnd(0, 3)), tw: rnd(0, 6.28) }));
-    const S = [];   /* streaks: an area chart line that draws itself across the screen and fades */
-    const streak = () => {
-      const up = root.dataset.mood === "down" ? Math.random() < 0.35 : Math.random() < 0.65, cs = [], w = rnd(9, 13);
-      let y = rnd(H * 0.3, H * 0.75);
-      for (let x = -20; x <= W + 20; x += w * 1.7) {
-        const o = y, c = o + rnd(-26, 26) + (up ? -4 : 4), h = Math.min(o, c) - rnd(2, 14), l = Math.max(o, c) + rnd(2, 14);
-        cs.push({ x, o, c, h, l }); y = c;
-      }
-      S.push({ cs, w, t: 0 });
-    };
-    let last = 0, next = 1500;
-    const frame = now => {
-      requestAnimationFrame(frame);
-      if (document.hidden || now - last < 30) return;   /* 30 frames a second is enough for slow drifting glows, and every redraw makes the blurred cards behind it repaint */
-      const dt = Math.min(50, now - last); last = now;
-      ctx.clearRect(0, 0, W, H);
-      ctx.globalCompositeOperation = root.dataset.theme === "light" ? "source-over" : "lighter";
-      P.forEach(p => {
-        p.x += p.vx * dt / 16; p.y += p.vy * dt / 16; p.tw += dt / 600;
-        if (p.y < -10) { p.y = H + 10; p.x = rnd(0, W); } if (p.x < -10) p.x = W + 10; if (p.x > W + 10) p.x = -10;
-        const a = 0.35 + 0.35 * Math.sin(p.tw), d = p.r * 12;
-        ctx.globalAlpha = a; ctx.drawImage(glow(pal[p.c]), p.x - d / 2, p.y - d / 2, d, d);
-      });
-      next -= dt; if (next <= 0 && S.length < 3) { streak(); next = rnd(2500, 6000); }
-      for (let i = S.length - 1; i >= 0; i--) {
-        const s = S[i]; s.t += dt / 2600; if (s.t >= 1.6) { S.splice(i, 1); continue; }
-        const n = Math.max(1, Math.floor(s.cs.length * Math.min(1, s.t))), fade = s.t > 1 ? 1 - (s.t - 1) / 0.6 : 1;
-        /* an area chart: a glowing price line with a soft fill fading downwards; red when it ends above where it began, green when below */
-        const pts = s.cs.slice(0, n + 1), col = pal[pts[pts.length - 1].c <= s.cs[0].o ? 3 : 4];
-        let top = Infinity, bot = -Infinity; pts.forEach(q => { top = Math.min(top, q.c); bot = Math.max(bot, q.c); });
-        const edge = Math.min(H, bot + 170), g = ctx.createLinearGradient(0, top, 0, edge);
-        g.addColorStop(0, col); g.addColorStop(1, "transparent");
-        ctx.beginPath(); ctx.moveTo(pts[0].x, edge); pts.forEach(q => ctx.lineTo(q.x, q.c)); ctx.lineTo(pts[pts.length - 1].x, edge); ctx.closePath();
-        ctx.globalAlpha = 0.22 * fade; ctx.fillStyle = g; ctx.fill();
-        ctx.beginPath(); pts.forEach((q, k) => (k ? ctx.lineTo(q.x, q.c) : ctx.moveTo(q.x, q.c)));
-        ctx.globalAlpha = 0.7 * fade; ctx.lineWidth = 1.8; ctx.lineJoin = "round"; ctx.strokeStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 12; ctx.stroke();
-        ctx.shadowBlur = 0;
-      }
-      ctx.globalAlpha = 1;
-    };
-    requestAnimationFrame(frame);
-  }
-
   /* ---------- start ---------- */
   let pending = false;
   const schedule = () => { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; scanNumbers(); scanSkeletons(); scanHot(); }); };
   function start() {
     A = window.TWDash && window.TWDash.api;
-    buildShell(); tickClock(); paintSide(); scanSkeletons(); scanHot(); backdrop();
+    buildShell(); tickClock(); paintSide(); scanSkeletons(); scanHot();
     setInterval(() => { if (!document.hidden) tickClock(); }, 1000);
     ["twdash:live", "twdash:list", "twdash:tab"].forEach(n => document.addEventListener(n, () => setTimeout(paintSide, 0)));
     document.addEventListener("twdash:list", paintSide);
