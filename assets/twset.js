@@ -16,6 +16,18 @@
     S[k] = v; try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {}
     apply(); document.dispatchEvent(new CustomEvent("twset:change", { detail: { k, v } }));
   }
+  /* a repaint with exactly the same markup (a live tick that changed nothing, a second load of the same data) leaves the existing nodes alone, so nothing grows, draws or counts a second time */
+  (function () {
+    const d = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML"); if (!d || !d.set) return;
+    Object.defineProperty(Element.prototype, "innerHTML", {
+      configurable: true, enumerable: d.enumerable, get: d.get,
+      set(v) {
+        if (typeof v === "string" && v.length > 60 && this.__ih === v && this.isConnected && this.firstChild === this.__if && this.lastChild === this.__il && this.childNodes.length === this.__in && !/^(SCRIPT|STYLE|TEXTAREA|SELECT)$/.test(this.tagName)) return;
+        d.set.call(this, v);
+        if (typeof v === "string" && v.length > 60) { this.__ih = v; this.__if = this.firstChild; this.__il = this.lastChild; this.__in = this.childNodes.length; } else this.__ih = null;
+      }
+    });
+  })();
   /* animation speed: every Web Animations call (almost all motion here) has its duration and delay scaled */
   const orig = Element.prototype.animate;
   /* every large animation (base duration of 350 ms or more) runs the same length: 750 ms, which is 1.5 s after the x2 scale; short touches (hover, press) keep their own */
