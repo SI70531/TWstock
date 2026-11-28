@@ -558,19 +558,41 @@
     clearTimeout(ARM.t); const c = ARM.code; ARM.code = ""; ARM.list = -1;
     if (c) $$(`.wlbtn.arm[data-code="${c}"]`).forEach(b => { b.classList.remove("arm"); b.textContent = "−"; });
   }
-  function wlRemove(btn) {
-    const code = btn.dataset.code, li = listIdx(), st = DB.by && DB.by.get(code), nm = st ? st.name : code;
+  /* one animated dialog for the watchlist questions: html holds the question and the buttons (data-a); pick(a) runs for a button, 取消 / backdrop / Esc just close */
+  function wlAsk(label, html, pick) {
     if (document.querySelector(".wlcf-ov")) return;
     const ov = document.createElement("div"); ov.className = "wlcf-ov";
-    ov.innerHTML = `<div class="wlcf-box" role="alertdialog" aria-label="移除自選股"><h3>移除自選股</h3><p>要把 <b>${esc(nm)}</b> ${esc(code)} 從自選${li + 1}移除嗎？</p><div class="wlcf-act"><button type="button" class="btn" data-a="no">取消</button><button type="button" class="btn wlcf-ok" data-a="ok">移除</button></div></div>`;
+    ov.innerHTML = `<div class="wlcf-box" role="alertdialog" aria-label="${label}">${html}</div>`;
     document.body.appendChild(ov);
     ov.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
     const box = ov.firstElementChild;
     box.animate([{ opacity: 0, transform: "translateY(18px) scale(.94)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "cubic-bezier(.16,1,.3,1)" });
     let done = null, closing = false;
     const close = () => { if (closing) return; closing = true; done(); box.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(10px) scale(.96)" }], { duration: 150, fill: "forwards" }); ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }).onfinish = () => ov.remove(); };
-    ov.addEventListener("click", e => { if (e.target === ov) { close(); return; } const b = e.target.closest("[data-a]"); if (!b) return; if (b.dataset.a === "ok") toggleWatch(code, li); close(); });
+    ov.addEventListener("click", e => { if (e.target === ov) { close(); return; } const b = e.target.closest("[data-a]"); if (!b || b.disabled) return; if (b.dataset.a !== "no") pick(b.dataset.a); close(); });
     done = window.twDialog(ov, close, ov.querySelector('[data-a="no"]'));
+  }
+  function wlRemove(btn) {
+    const code = btn.dataset.code, li = listIdx(), st = DB.by && DB.by.get(code), nm = st ? st.name : code;
+    wlAsk("移除自選股", `<h3>移除自選股</h3><p>要把 <b>${esc(nm)}</b> ${esc(code)} 從自選${li + 1}移除嗎？</p><div class="wlcf-act"><button type="button" class="btn" data-a="no">取消</button><button type="button" class="btn wlcf-ok" data-a="ok">移除</button></div>`, () => toggleWatch(code, li));
+  }
+  /* the stock page's own button: 加入自選股 asks which list; 移出自選股 asks to confirm (and which list when it is in several) */
+  function swlPaint() {
+    const b = $("#dpStock .swl"); if (!b) return;
+    const inn = LISTS.some(l => l.includes(CODE)), t = inn ? "移出自選股" : "加入自選股";
+    b.setAttribute("aria-pressed", String(inn));
+    if (b.textContent !== t) b.textContent = t;
+  }
+  function swlClick() {
+    const code = CODE, st = DB.by && DB.by.get(code), nm = st ? st.name : code, head = `<b>${esc(nm)}</b> ${esc(code)}`;
+    const inn = LISTS.map((l, i) => l.includes(code) ? i : -1).filter(i => i >= 0);
+    if (!inn.length) {
+      wlAsk("加入自選股", `<h3>加入自選股</h3><p>要把 ${head} 加入哪一個自選？</p><div class="wlcf-lists">${LISTS.map((l, i) => `<button type="button" class="btn" data-a="${i}">自選${i + 1}<i>${l.length} 檔</i></button>`).join("")}</div><div class="wlcf-act"><button type="button" class="btn" data-a="no">取消</button></div>`, a => { toggleWatch(code, +a); swlPaint(); });
+    } else if (inn.length === 1) {
+      wlAsk("移出自選股", `<h3>移出自選股</h3><p>要把 ${head} 從自選${inn[0] + 1}移出嗎？</p><div class="wlcf-act"><button type="button" class="btn" data-a="no">取消</button><button type="button" class="btn wlcf-ok" data-a="ok">移出</button></div>`, () => { toggleWatch(code, inn[0]); swlPaint(); });
+    } else {
+      wlAsk("移出自選股", `<h3>移出自選股</h3><p>${head} 在好幾個自選裡，要從哪一個移出？</p><div class="wlcf-lists">${inn.map(i => `<button type="button" class="btn wlcf-ok" data-a="${i}">自選${i + 1}</button>`).join("")}</div><div class="wlcf-act"><button type="button" class="btn" data-a="no">取消</button></div>`, a => { toggleWatch(code, +a); swlPaint(); });
+    }
   }
   function paintTable(animate) {
     const box = $("#dpList"); if (!$(".mtbl", box)) return;
@@ -1690,8 +1712,8 @@
   const INDS = [["ma", "均線"], ["boll", "布林通道"], ["vol", "成交量"], ["kd", "KD"], ["macd", "MACD"], ["rsi", "RSI"]];
   function buildStock() {
     $("#dpStock").innerHTML = `
-      <div class="dcard sbar"><div class="sfind"><button type="button" class="sback" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span></span></button><input class="ssearch" type="search" placeholder="輸入代號或名稱換一檔" aria-label="搜尋股票" autocomplete="off"><div class="ssug" hidden></div></div></div>
       <div class="dcard shead"><i class="sglow" aria-hidden="true"></i>
+        <div class="sfind"><button type="button" class="sback" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span></span></button><input class="ssearch" type="search" placeholder="搜尋代號或名稱" aria-label="搜尋股票" autocomplete="off"><div class="ssug" hidden></div><button type="button" class="chip swl" data-swl>加入自選股</button></div>
         <div class="stitle"><h2></h2></div>
         <p class="sflagline" hidden></p>
         <div class="spx"><span class="big">—</span><span class="schg"></span><span class="sub stime"></span></div>
@@ -1746,6 +1768,7 @@
       if (e.target.closest("#dpLab")) return;                 /* the research tools handle their own clicks */
       const s = e.target.closest(".ssug button"); if (s) { inp.value = ""; sug.hidden = true; setStock(s.dataset.code, true); navPush(); return; }
       if (e.target.closest(".sback")) { goBack(); return; }
+      if (e.target.closest("[data-swl]")) { swlClick(); return; }
       const sp = e.target.closest("[data-span]"); if (sp) { SPAN = +sp.dataset.span; KV.span = SPAN; KV.end = 0; store.set("twmain-span", SPAN); KV.morph = true; drawChart(false); return; }
       if (e.target.closest("[data-draw]")) { KV.draw = !KV.draw; drawChart(false); return; }
       if (e.target.closest("[data-clrline]")) { store.set(linesKey(), []); drawChart(false); return; }
@@ -1756,6 +1779,7 @@
   const HEADLAST = { code: "", px: NaN };
   function paintHead() {
     const box = $("#dpStock"), s = DB.by.get(CODE); if (!$(".shead", box)) return;
+    swlPaint();
     $(".stitle h2", box).innerHTML = s ? `${esc(s.name)} <span>${esc(s.code)}</span>${flagTag(s.code)}` : esc(CODE);
     const fl = FLAGS.get(CODE), fe = $(".sflagline", box);
     fe.hidden = !fl; fe.className = "sflagline" + (fl ? " " + fl.k : "");
