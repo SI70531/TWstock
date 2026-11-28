@@ -39,7 +39,7 @@ assets/base.css            Element defaults
 assets/twds.css / twds.js  Shared layer, loaded last: figures and units, chart styling, data states, contrast, touch sizes, the skip link; the Reduce motion setting (off by default; the system's setting is not followed) stops the ticker and the backdrop only; also the shared dialog focus handling, the undo notice and the reorder menu
 assets/twmotion.js         Motion layer: popup entrances, press feedback, no animation for keyboard actions, off-screen loops paused
 assets/twconsole.css       Layout and controls
-assets/twset.js            Settings store, animation speed and the Reduce motion setting
+assets/twset.js            Settings store (and the fixed animation time scale) and the Reduce motion setting
 assets/twintro.js          Opening animation, once per tab
 assets/twmain.js           The app: data loading, Overview, Analysis, Stocks, Stock Analysis, charts, AI analysis
 assets/twlab.js            Research tools and the research numbers sent to the AI (uses helpers exposed by twmain.js as window.TWDash.api)

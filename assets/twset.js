@@ -5,12 +5,9 @@
    poll  "auto" | "5" | "10" | "manual"       speed  animation time scale
    motion "0" full motion (default) | "1" reduce motion: the ticker and backdrop stand still, no count-up or tilt. Only this setting decides it; the system setting is not followed */
 (function () {
-  const K = "twmain-set", DEF = { ud: "tw", home: "", lst: "ls", cmode: "list", cmine: "0", poll: "auto", speed: "0.4", motion: "0" };
+  const K = "twmain-set", DEF = { ud: "tw", home: "", lst: "ls", cmode: "list", cmine: "0", poll: "auto", speed: "2", motion: "0" };
   let S = {}; try { S = JSON.parse(localStorage.getItem(K) || "{}") || {}; } catch (e) {}
-  /* 2026-11-29: the scale was re-based (standard 0.4, slow 1, fast 0.2); older saved values are converted once */
-  if (S.spv === 2 && S.speed === "1") { S.speed = "2"; S.spv = 3; try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} }   /* slow was halved in speed again: 1 → 2 */
-  if (S.spv !== 2 && S.spv !== 3) { const m = { "1.5": "1", "2": "1", "1": "0.4", "0.6": "0.2", "0.4": "0.2" }; if (S.speed != null) S.speed = m[S.speed] || "0.4"; S.spv = 3; if (S.speed === "1") S.speed = "2"; try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} }
-  const get = k => (S[k] == null ? DEF[k] : S[k]);
+  const get = k => (k === "speed" ? DEF.speed : S[k] == null ? DEF[k] : S[k]);   /* the animation speed is fixed (no setting): every animation runs at twice its base duration */
   function apply() {
     document.documentElement.dataset.ud = get("ud");
     if (get("motion") === "1") document.documentElement.dataset.calm = "1"; else delete document.documentElement.dataset.calm;
