@@ -652,16 +652,14 @@
     const el = $("#dpOverview .mstrip"); if (!el) return;
     const last = MKT.rows && MKT.rows[MKT.rows.length - 1], prev = MKT.rows && MKT.rows[MKT.rows.length - 2], I = MKT.inst;
     let up = 0, down = 0, flat = 0; DB.list.forEach(s => { if (s.chg > 0) up++; else if (s.chg < 0) down++; else flat++; });
-    const cell = (k, v, c, sub) => `<div class="mcell"><span>${k}</span><b class="${c || ""}">${v}</b>${sub ? `<i>${sub}</i>` : ""}</div>`;
+    const cell = (k, v, c, sub, extra) => `<div class="mcell"><span>${k}</span><b class="${c || ""}">${v}</b>${sub ? `<i>${sub}</i>` : ""}${extra || ""}</div>`;
     el.innerHTML = [
       cell("上市成交金額（億）", last ? fmt(last[2]) : "—", "", last && prev ? `較前日 ${pct((last[2] / prev[2] - 1) * 100)}` : (last ? "" : "")),
       cell("外資（億）", I ? signed(I.f, 1) : "—", I ? tone(I.f) : "", I && last && I.date !== last[0] ? shortDay(I.date) : ""),
       cell("投信（億）", I ? signed(I.t, 1) : "—", I ? tone(I.t) : ""),
       cell("自營商（億）", I ? signed(I.d, 1) : "—", I ? tone(I.d) : ""),
-      cell("上漲 / 下跌 / 平盤", DB.list.length ? `<em class="up">${fmt(up)}</em><s>/</s><em class="down">${fmt(down)}</em><s>/</s>${fmt(flat)}` : "—", "brd", DB.live ? `${["上市", DB.list.some(s => s.mkt === "otc") && "上櫃", DB.list.some(s => s.mkt === "esb") && "興櫃"].filter(Boolean).join("・")}，含 ETF` : "讀不到"),
+      cell("上漲 / 下跌 / 平盤", DB.list.length ? `<em class="up">${fmt(up)}</em><s>/</s><em class="down">${fmt(down)}</em><s>/</s>${fmt(flat)}` : "—", "brd", DB.live ? `${["上市", DB.list.some(s => s.mkt === "otc") && "上櫃", DB.list.some(s => s.mkt === "esb") && "興櫃"].filter(Boolean).join("・")}，含 ETF` : "讀不到", DB.list.length ? breadthBar(up, flat, down) : ""),
     ].join("");
-    const bc = el.lastElementChild;
-    if (bc && DB.list.length) bc.insertAdjacentHTML("beforeend", breadthBar(up, flat, down));
   }
 
   /* ---------------- 類股熱力圖: every listed and 上櫃 stock grouped by industry, area = turnover, colour = turnover-weighted change ---------------- */

@@ -22,9 +22,9 @@
     Object.defineProperty(Element.prototype, "innerHTML", {
       configurable: true, enumerable: d.enumerable, get: d.get,
       set(v) {
-        if (typeof v === "string" && v.length > 60 && this.__ih === v && this.isConnected && this.firstChild === this.__if && this.lastChild === this.__il && this.childNodes.length === this.__in && !/^(SCRIPT|STYLE|TEXTAREA|SELECT)$/.test(this.tagName)) return;
+        if (typeof v === "string" && v.length > 60 && this.__ih === v && this.isConnected && this.firstChild === this.__if && this.lastChild === this.__il && this.childNodes.length === this.__in && !/^(SCRIPT|STYLE|TEXTAREA|SELECT)$/.test(this.tagName) && d.get.call(this).length === this.__il2) return;
         d.set.call(this, v);
-        if (typeof v === "string" && v.length > 60) { this.__ih = v; this.__if = this.firstChild; this.__il = this.lastChild; this.__in = this.childNodes.length; } else this.__ih = null;
+        if (typeof v === "string" && v.length > 60) { this.__ih = v; this.__if = this.firstChild; this.__il = this.lastChild; this.__in = this.childNodes.length; this.__il2 = d.get.call(this).length; } else this.__ih = null;
       }
     });
   })();
