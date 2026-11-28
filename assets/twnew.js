@@ -200,12 +200,13 @@
   }
   let basisHist = [], bsFirst = true;
   /* the day's spread so far: one point per change, kept for the session so a reload keeps the line */
-  function bsTrail(d) {
+  function bsTrail(d, ref) {
+    window.__bsRef = ref;
     const day = new Date().toDateString();
     if (!Array.isArray(basisHist) || basisHist.day !== day) { basisHist = []; basisHist.day = day; }
     if (!basisHist.length || basisHist[basisHist.length - 1] !== d) basisHist.push(d);
     if (basisHist.length > 240) basisHist.shift();
-    const H = basisHist, W = 400, T = 120, mid = T / 2, mx = Math.max(20, ...H.map(v => Math.abs(v)));
+    const H = basisHist, W = 400, T = 120, mid = T / 2, mx = Math.max(20, ...H.map(v => Math.abs(v)), (window.__bsRef || 0));
     const y = v => (mid - v / mx * (mid - 12)).toFixed(1);
     const pts = H.length > 1 ? H.map((v, i) => `${(i / (H.length - 1) * W).toFixed(1)},${y(v)}`).join(" ") : `0,${y(H[0])} ${W},${y(H[0])}`;
     const hi = Math.max(...H), lo = Math.min(...H);
@@ -228,7 +229,7 @@
       <div class="bsbar"><i class="${cls}" style="${d >= 0 ? "left:50%" : "right:50%"};width:${w.toFixed(1)}%"></i></div>
       <div class="bskv">${[["台指期 今日", fut], ["加權指數 今日", spot]].map(([t, x]) => { const c = x.z > 0 && x.y > 0 ? x.z - x.y : NaN; return `<div><span>${t}</span><b class="${A.tone(c)}">${Number.isFinite(c) ? (c > 0 ? "+" : "") + A.fmt(c, 2) + "（" + A.pct(c / x.y * 100) + "）" : "讀不到"}</b><i>${x.h > 0 && x.l > 0 ? `高 ${A.fmt(x.h, 2)}・低 ${A.fmt(x.l, 2)}` : "高低讀不到"}</i></div>`; }).join("")}</div>
       <p class="sub bsnote">${d > 0 ? "正價差：期貨比現貨貴，通常代表市場偏多、願意付溢價。" : d < 0 ? "逆價差：期貨比現貨便宜，通常代表市場偏保守或避險需求多。" : "期貨與現貨幾乎一樣。"}</p>
-      <div class="bstr">${bsTrail(d)}</div>`;
+      <div class="bstr"><span class="sub">今日價差走勢（每次變動記一點，價差沒變時就是一條平線）</span>${bsTrail(d, mx)}</div>`;
     if (el.dataset.h === html) return; const first = !el.dataset.h; el.dataset.h = html; el.innerHTML = html;
     bsFirst = false;
     if (first) { A.rise($$(".bsrow, .bsdiff, .bskv > div, .bsnote, .bstr", el), 60); const bar = $(".bsbar i", el); if (bar) bar.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 700, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" }); }
