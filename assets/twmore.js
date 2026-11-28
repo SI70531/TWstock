@@ -637,14 +637,23 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
   const NAMES = new Set(["分析團隊", "提問", "股利與填息", "盤前分析", "盤中分析", "週回顧", "持股走勢與 0050 比較"]);
   const E = "cubic-bezier(.16,1,.3,1)";
   function setFold(card, fold, animate) {
-    if (card.classList.contains("cfold") === fold) return;
-    const h0 = card.offsetHeight;
-    card.classList.toggle("cfold", fold);
-    const b = card.querySelector(":scope > .aihead .foldbtn"); if (b) { b.textContent = fold ? "展開" : "收合"; b.setAttribute("aria-expanded", String(!fold)); }
-    if (!animate || !card.animate) return;
-    const h1 = card.offsetHeight, ov = card.style.overflow; card.style.overflow = "hidden";
-    const a = card.animate([{ height: h0 + "px" }, { height: h1 + "px" }], { duration: 400, easing: E });
-    a.onfinish = a.oncancel = () => { card.style.overflow = ov; };
+    if (card.classList.contains("cfold") === fold && !card.__folding) return;
+    const label = () => { const b = card.querySelector(":scope > .aihead .foldbtn"); if (b) { b.textContent = fold ? "展開" : "收合"; b.setAttribute("aria-expanded", String(!fold)); } };
+    if (card.__fa) { try { card.__fa.cancel(); } catch (e) {} card.__fa = null; }
+    const h0 = card.getBoundingClientRect().height;
+    card.classList.toggle("cfold", fold);          /* measure the end state */
+    const h1 = card.getBoundingClientRect().height;
+    label();
+    if (!animate || !card.animate || Math.abs(h1 - h0) < 2) { card.__folding = false; return; }
+    /* the content stays in place and is clipped while the card's height travels: it is hidden only once the card has closed, and shown from the start when opening */
+    card.__folding = true;
+    if (fold) card.classList.remove("cfold");
+    const ov = card.style.overflow; card.style.overflow = "hidden";
+    const a = card.__fa = card.animate([{ height: h0 + "px" }, { height: h1 + "px" }], { duration: 500, easing: E });
+    const body = [...card.children].filter(c => !c.classList.contains("aihead"));
+    body.forEach(c => c.animate(fold ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: E, fill: "both" }));
+    const end = () => { card.style.overflow = ov; card.__folding = false; card.__fa = null; if (fold) card.classList.add("cfold"); body.forEach(c => c.getAnimations().forEach(x => x.cancel())); };
+    a.onfinish = end; a.oncancel = () => { card.style.overflow = ov; };
   }
   function scan() {
     document.querySelectorAll(".dcard").forEach(card => {
