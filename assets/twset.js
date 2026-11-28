@@ -18,8 +18,12 @@
   }
   /* animation speed: every Web Animations call (almost all motion here) has its duration and delay scaled */
   const orig = Element.prototype.animate;
+  /* every large animation (base duration of 350 ms or more) runs the same length: 750 ms, which is 1.5 s after the x2 scale; short touches (hover, press) keep their own */
+  const BIG = 350, STD = 750;
   Element.prototype.animate = function (kf, o) {
     const f = +get("speed") || 1;
+    if (o != null && typeof o === "object" && typeof o.duration === "number" && o.duration >= BIG) o = Object.assign({}, o, { duration: STD });
+    else if (typeof o === "number" && o >= BIG) o = STD;
     if (f !== 1 && o != null) {
       if (typeof o === "number") o = o * f;
       else { o = Object.assign({}, o); if (typeof o.duration === "number") o.duration *= f; if (typeof o.delay === "number") o.delay *= f; }
@@ -36,7 +40,7 @@
   function scaleCss(e) {
     const f = +get("speed") || 1; if (f === 1) return;
     const t = e.target; if (!t || !t.getAnimations) return;
-    t.getAnimations().forEach(a => { const n = a.constructor && a.constructor.name; if ((n === "CSSAnimation" || n === "CSSTransition") && !a.__sc) { a.__sc = 1; a.playbackRate = 1 / f; } });
+    t.getAnimations().forEach(a => { const n = a.constructor && a.constructor.name; if ((n === "CSSAnimation" || n === "CSSTransition") && !a.__sc) { a.__sc = 1; try { const d = a.effect.getTiming().duration; if (typeof d === "number" && d >= BIG && d !== STD && isFinite(a.effect.getTiming().iterations) && a.effect.getTiming().iterations === 1) a.effect.updateTiming({ duration: STD }); } catch (x) {} a.playbackRate = 1 / f; } });
   }
   document.addEventListener("animationstart", scaleCss, true); document.addEventListener("transitionrun", scaleCss, true);
   /* NYSE regular session 09:30-16:00 New York (13:00 close on the day after Thanksgiving and on Christmas Eve), Mon-Fri, minus market holidays */
