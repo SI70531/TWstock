@@ -598,7 +598,8 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
     const now = performance.now(); if (last.get(card) && now - last.get(card) < 1500) return;
     const fills = [...card.querySelectorAll(SEL)].filter(el => !el.getAnimations().length && !el.closest(".fxjig:not(.fxdrag)"));
     if (!fills.length) return; last.set(card, now);
-    fills.forEach((el, i) => { try { el.style.transformOrigin = "left"; el.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 700, delay: 60 + Math.min(i, 12) * 40, easing: E, fill: "backwards" }); } catch (e) {} });
+    fills.forEach((el, i) => { try { el.__lv = 1; el.style.transformOrigin = "left"; el.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 700, delay: 60 + Math.min(i, 12) * 40, easing: E, fill: "backwards" }); } catch (e) {} });
+    card.__bw = [...card.querySelectorAll(SEL)].map(pctOf);
   }
   const seen = new WeakSet();
   const io = new IntersectionObserver(es => es.forEach(en => {
@@ -608,6 +609,25 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
   }), { threshold: 0.05 });
   const watched = new WeakSet();
   const scan = () => { busy = false; document.querySelectorAll(SEL).forEach(el => { const c = el.closest(".dcard, .mcard, .card") || el.parentElement.parentElement; if (c && !watched.has(c)) { watched.add(c); io.observe(c); } else if (c && seen.has(c) && !last.get(c) && !c.dataset.bg) { /* bars added after the card was first seen (late data) */ c.dataset.bg = "1"; setTimeout(() => { c.dataset.bg = ""; grow(c); }, 60); } }); };
-  new MutationObserver(() => { if (!busy) { busy = true; setTimeout(scan, 120); } }).observe(document.body, { subtree: true, childList: true });
-  setTimeout(scan, 600);
+  /* a bar that is redrawn with a new value (live quotes, a new day) stretches or shrinks from its old width to the new one, instead of growing in again */
+  const pctOf = el => { const pw = el.parentElement && el.parentElement.offsetWidth; return pw > 0 ? el.offsetWidth / pw * 100 : NaN; };
+  function live(card) {
+    if (!last.get(card)) return;
+    const fills = [...card.querySelectorAll(SEL)], prev = card.__bw || [], next = [];
+    fills.forEach((el, i) => {
+      const w = pctOf(el); next[i] = w;
+      if (el.__lv || !Number.isFinite(w)) return; el.__lv = 1;
+      const o = prev[i]; if (!Number.isFinite(o) || Math.abs(o - w) < 0.5 || el.getAnimations().length) return;
+      try { el.animate([{ width: o.toFixed(2) + "%" }, { width: w.toFixed(2) + "%" }], { duration: 600, easing: E }); } catch (e) {}
+    });
+    card.__bw = next;
+  }
+  const cardOf = el => el.closest(".dcard, .mcard, .card") || (el.parentElement && el.parentElement.parentElement);
+  new MutationObserver(ms => {
+    if (!busy) { busy = true; setTimeout(scan, 120); }
+    const cards = new Set();
+    ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; const f = n.matches && n.matches(SEL) ? n : n.querySelector && n.querySelector(SEL); if (f) { const c = cardOf(f); if (c) cards.add(c); } }));
+    cards.forEach(live);
+  }).observe(document.body, { subtree: true, childList: true });
+  setTimeout(() => { scan(); document.querySelectorAll(SEL).forEach(el => { const c = cardOf(el); if (c) { c.__bw = c.__bw || []; } }); }, 600);
 })();
