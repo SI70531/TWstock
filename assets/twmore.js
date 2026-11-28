@@ -588,3 +588,26 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
   }
   if (window.TWDash && window.TWDash.api) start(); else document.addEventListener("twdash:ready", start);
 })();
+
+/* every bar chart's fill grows from the left when its card first shows (and again each time it scrolls back into view), whatever drew it: a bar that was drawn without its own entrance gets this one */
+(function () {
+  const SEL = ".ftbar > i, .mgbar > i, .gpbar > i, .ibar > i, .lbar > i, .hdbar > i, .rngbar > i, .hmc-bar > i, .mbar > i";
+  const last = new WeakMap(), out = new WeakMap(); let busy = false;
+  const E = "cubic-bezier(.16,1,.3,1)";
+  function grow(card) {
+    const now = performance.now(); if (last.get(card) && now - last.get(card) < 1500) return;
+    const fills = [...card.querySelectorAll(SEL)].filter(el => !el.getAnimations().length && !el.closest(".fxjig:not(.fxdrag)"));
+    if (!fills.length) return; last.set(card, now);
+    fills.forEach((el, i) => { try { el.style.transformOrigin = "left"; el.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 700, delay: 60 + Math.min(i, 12) * 40, easing: E, fill: "backwards" }); } catch (e) {} });
+  }
+  const seen = new WeakSet();
+  const io = new IntersectionObserver(es => es.forEach(en => {
+    const c = en.target;
+    if (en.isIntersecting) { const was = out.get(c); if (!seen.has(c) || (was && performance.now() - was > 1500)) { seen.add(c); setTimeout(() => grow(c), 30); } out.delete(c); }
+    else out.set(c, performance.now());
+  }), { threshold: 0.05 });
+  const watched = new WeakSet();
+  const scan = () => { busy = false; document.querySelectorAll(SEL).forEach(el => { const c = el.closest(".dcard, .mcard, .card") || el.parentElement.parentElement; if (c && !watched.has(c)) { watched.add(c); io.observe(c); } else if (c && seen.has(c) && !last.get(c) && !c.dataset.bg) { /* bars added after the card was first seen (late data) */ c.dataset.bg = "1"; setTimeout(() => { c.dataset.bg = ""; grow(c); }, 60); } }); };
+  new MutationObserver(() => { if (!busy) { busy = true; setTimeout(scan, 120); } }).observe(document.body, { subtree: true, childList: true });
+  setTimeout(scan, 600);
+})();
