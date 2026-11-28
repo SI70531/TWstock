@@ -213,7 +213,7 @@
     try { cs = [...(await histMonth(code, ms[1], true)), ...(await histMonth(code, ms[0], false))]; } catch (e) { return null; }
     if (cs.length < 5) return null;
     const rec = { cs, full: false }; HIST.set(code, rec);
-    (async () => {                                 /* the older months arrive in the background (120-day view, MA60) */
+    rec.done = (async () => {                      /* the older months (120-day view, MA60): the stock page waits for them before it draws anything */
       for (let i = 2; i < ms.length; i++) {
         if (!store.get(`twh:${code}:${ms[i]}`, null)) await wait(600);
         try { rec.cs = [...(await histMonth(code, ms[i], true)), ...rec.cs]; } catch (e) { break; }
@@ -344,6 +344,15 @@
   }
   /* a stock just opened during trading hours: fetch its quote right away, outside the regular poll,
      and keep yesterday's close off the header until it arrives */
+  /* the stock page asks for the quote itself and waits for the answer (up to 5 s) before it shows any number */
+  async function quoteWait(code) {
+    if (!DB.live) return;
+    try {
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 5000);
+      const j = await fetch(`${WORKER}/tw/rt?c=${encodeURIComponent(code)}`, { cache: "no-store", signal: ctl.signal }).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).finally(() => clearTimeout(t));
+      (j.q || []).forEach(rtApply); DB.rtSrc = j.src || DB.rtSrc;
+    } catch (e) {}
+  }
   async function quoteNow(code) {
     const s = DB.by.get(code); if (!s || s.rt || !DB.live || !marketOpen()) return;
     s.rtWait = true;
@@ -1777,7 +1786,7 @@
     fe.hidden = !fl; fe.className = "sflagline" + (fl ? " " + fl.k : "");
     fe.textContent = fl ? (fl.k === "punish" ? `處置股：${fl.info}。交易受限制，下單前先確認撮合方式與是否要預收款券。` : `注意股：${fl.info}。`) : "";
     if (!s) { $(".spx .big", box).textContent = "—"; $(".schg", box).textContent = DB.list.length ? "找不到這檔上市股票" : ""; $(".sohlc", box).innerHTML = ""; return; }
-    if (s.rtWait) { $(".spx .big", box).textContent = "—"; $(".spx .big", box).className = "big"; $(".schg", box).textContent = "讀取即時報價…"; $(".schg", box).className = "schg"; $(".stime", box).textContent = ""; $(".sohlc", box).innerHTML = ""; return; }
+    if (s.rtWait) { $(".spx .big", box).textContent = "讀取中…"; $(".spx .big", box).className = "big"; $(".schg", box).textContent = ""; $(".schg", box).className = "schg"; $(".stime", box).textContent = ""; $(".sohlc", box).innerHTML = ""; return; }
     const d = dig(s.price), t = tone(s.chg), sh = $(".shead", box);
     sh.dataset.tone = t || "flat"; sh.dataset.lim = s.pct >= 9.4 ? "up" : s.pct <= -9.4 ? "down" : ""; sh.classList.toggle("live", !!s.rt && inSession(s.day));
     if (HEADLAST.code === CODE && ok(HEADLAST.px) && s.price !== HEADLAST.px) { const g = $(".sglow", sh); g.classList.remove("hit"); void g.offsetWidth; g.classList.add("hit"); }
@@ -1828,6 +1837,7 @@
   }
   function drawChart(animate, quick) {
     const box = $("#dpStock"), host = $(".cbox", box), read = $(".cread", box), cs = barsOf(CODE);
+    { const q0 = DB.by.get(CODE); if (q0 && q0.rtWait) return; }   /* still reading: nothing is drawn yet */
     if (KV.code !== CODE) { KV.code = CODE; KV.span = SPAN; KV.end = 0; }
     { const sb = $$("[data-span]", box), near = sb.reduce((m, b) => (Math.abs(+b.dataset.span - KV.span) < Math.abs(+m.dataset.span - KV.span) ? b : m), sb[0]); sb.forEach(b => b.setAttribute("aria-pressed", String(b === near))); }
     $$("[data-ind]", box).forEach(b => b.setAttribute("aria-pressed", String(!!IND[b.dataset.ind])));
@@ -1948,20 +1958,24 @@
     CODE = code; store.set("twmain-code", CODE);
     document.dispatchEvent(new CustomEvent("twdash:stock", { detail: code }));
     const box = $("#dpStock"), tok = ++chartTok;
-    const qs = DB.by.get(code); if (qs && !qs.rt && DB.live && marketOpen()) qs.rtWait = true;
-    paintHead(); quoteNow(code);
-    KV.c = null; $(".cbox", box).innerHTML = `<p class="mempty">載入中…</p>`; $(".cread", box).textContent = "";
+    const qs = DB.by.get(code); if (qs && DB.live) qs.rtWait = true;
+    paintHead();
+    KV.c = null; KV.sig = null; $(".cbox", box).innerHTML = `<p class="mempty">讀取中…</p>`; $(".cread", box).textContent = "";
     try { store.set("twrecent", [code, ...(store.get("twrecent", []) || []).filter(c => c !== code)].slice(0, 8)); } catch (e) {}
-    $(".snaplist", box).innerHTML = `<p class="sub">載入中…</p>`;
+    $(".snaplist", box).innerHTML = `<p class="sub">讀取中…</p>`;
     paintAI();
     if (!DB.list.length) return;
     if (!DB.by.get(code)) { $(".cbox", box).innerHTML = `<p class="mempty">找不到這檔上市股票，請按右上角的搜尋（Ctrl K）換一檔。</p>`; $(".snaplist", box).innerHTML = ""; return; }
     rtPoll();
-    paintFund(); loadFund().then(() => { if (tok === chartTok) { paintFund(); } });
-    loadChip().then(() => { if (tok === chartTok) paintFund(); });
+    $(".fundlist", box).innerHTML = `<p class="sub">讀取中…</p>`;   /* drawn once, when the fundamentals and the chip figures are both in */
+    Promise.all([loadFund(), loadChip()]).then(() => { if (tok === chartTok) paintFund(); });
     loadNews(code); stockExtras(code, tok);
-    const cs = await loadHist(code, () => { if (tok === chartTok) drawChart(false); });
-    if (tok !== chartTok) return;
+    /* nothing is drawn until everything is in: the quote and every month of bars (the head shows 讀取中… meanwhile) */
+    const got = (async () => { const c = await loadHist(code); const r = HIST.get(code); if (r && r.done) await r.done; return c; })();
+    const [cs] = await Promise.all([got, quoteWait(code)]);
+    if (tok !== chartTok) return;                 /* a newer opening owns the waiting state */
+    if (qs) qs.rtWait = false;
+    paintHead();
     if (!cs) { $(".cbox", box).innerHTML = `<p class="mempty">這檔的歷史資料讀不到，請稍後再試。</p>`; $(".snaplist", box).innerHTML = `<p class="sub">沒有歷史資料。</p>`; return; }
     drawChart(animate !== false);
   }
