@@ -223,9 +223,14 @@
       `<div class="xscroll">${table(["除權息日", "類別", "權值＋息值", "前一日收盤", "填息天數"], DV.list.slice().reverse().map(e => { const f = DV.fill.get(e.date); return `<tr><td class="l">${slash(e.date)}</td><td>${A.esc(e.kind)}</td><td>${A.fmt(e.value, 2)}</td><td>${A.fmt(e.before, A.dig(e.before))}</td><td>${!f ? "—" : f.days ? f.days + " 天" : "尚未填（看了 " + f.seen + " 天）"}</td></tr>`; }))}</div>
       <div class="xrow"><button type="button" class="btn" data-xfill ${DV.busy ? "disabled" : ""}>計算填息天數</button><span class="sub xfmsg">最近 4 次，最多往後看 12 個月。</span></div>`;
   }
+  /* the result is kept for 5 minutes, across refreshes */
+  const resGet = k => { try { const o = JSON.parse(localStorage.getItem("twres:" + k) || "null"); if (o && Date.now() - o.t < 300000) return o.v; localStorage.removeItem("twres:" + k); } catch (e) {} return null; };
+  const resSet = (k, v) => { try { localStorage.setItem("twres:" + k, JSON.stringify({ t: Date.now(), v })); } catch (e) {} };
+  const divSave = () => { if (DV.code && DV.list.length) resSet("div:" + DV.code, { list: DV.list, fill: [...DV.fill] }); };
   function resetDiv(code) {
     const el = divOut(); if (!el) return;
     DV.code = code; DV.list = []; DV.fill = new Map();
+    { const sv = resGet("div:" + code); if (sv && sv.list && sv.list.length && A.DB.live && listed(code)) { DV.list = sv.list; DV.fill = new Map(sv.fill || []); paintDivList(); return; } }
     el.innerHTML = !A.DB.live || !listed(code) ? msg(A.DB.live ? "只提供上市股票。" : "讀不到資料。") : `<button type="button" class="btn" data-xdivload>讀取近 5 年除權息</button>`;
   }
   async function loadDivs() {
@@ -234,7 +239,7 @@
     try {
       const all = await dividends(String(+t.slice(0, 4) - 5) + "0101", t);
       if (c !== A.code()) return;
-      DV.code = c; DV.list = all.filter(r => r.code === c).sort((a, b) => (a.date < b.date ? -1 : 1)); paintDivList();
+      DV.code = c; DV.list = all.filter(r => r.code === c).sort((a, b) => (a.date < b.date ? -1 : 1)); divSave(); paintDivList();
     } catch (e) { if (c === A.code()) el.innerHTML = msg("讀不到股利資料。") + `<button type="button" class="btn" data-xdivload>再試一次</button>`; }
   }
   async function runFill() {
@@ -248,7 +253,7 @@
       try { const r = await fillDays(c, ev, ym => say(`讀取 ${ym.slice(0, 4)}/${ym.slice(4)} 日線…`)); if (c === DV.code) { DV.fill.set(ev.date, r); paintDivList(); } }
       catch (e) { failed = true; break; }
     }
-    DV.busy = false;
+    DV.busy = false; divSave();
     if (c === A.code() && c === DV.code) { paintDivList(); if (failed) say("日線讀不到，再按一次。"); }
   }
   function buildStockCards() {

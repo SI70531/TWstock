@@ -47,6 +47,11 @@
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
   };
   const whyOf = e => (e && /^HTTP (\d+)/.test(e.message || "") ? "Worker 或來源回應錯誤，" + e.message : e && e.message && !/Failed to fetch|Load failed|NetworkError/i.test(e.message) ? e.message : "網路連不上 Worker 或來源");
+  /* analysis results are kept for 5 minutes (survive a refresh), then dropped: key -> { t, v } in localStorage */
+  const RES_TTL = 5 * 60 * 1000;
+  const resGet = k => { try { const o = JSON.parse(localStorage.getItem("twres:" + k) || "null"); if (o && Date.now() - o.t < RES_TTL) return o; localStorage.removeItem("twres:" + k); } catch (e) {} return null; };
+  const resSet = (k, v) => { try { localStorage.setItem("twres:" + k, JSON.stringify({ t: Date.now(), v })); } catch (e) {} };
+  try { Object.keys(localStorage).filter(k => k.startsWith("twres:")).forEach(k => resGet(k.slice(6))); } catch (e) {}   /* expired ones go at start-up */
   const J = url => fetch(url, { cache: "no-store" }).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
   /* "115/11/03" (ROC year), "2026/11/03" and "1151103" all become "20261103" */
   const ymd = v => { const m = String(v).match(/(\d{2,4})\D?(\d{2})\D?(\d{2})/); if (!m) return ""; let y = +m[1]; if (y < 1911) y += 1911; return y + m[2] + m[3]; };
@@ -1478,6 +1483,11 @@
       $(".aska", item).innerHTML = `<p class="sub warn">${/[一-鿿]/.test(e.message || "") ? esc(e.message) : "連不到分析服務，請稍後再試。"}</p>`;
     }
     go.disabled = false;
+    resSet("ask:" + code, out.innerHTML);
+  }
+  function askRestore(code) {
+    const out = $("#dpStock .askout"); if (!out) return;
+    const o = resGet("ask:" + code); out.innerHTML = o && o.v ? o.v : ""; ASK.code = code;
   }
 
   /* ---------------- 自選股 ---------------- */
@@ -1963,7 +1973,7 @@
     KV.c = null; KV.sig = null; $(".cbox", box).innerHTML = `<p class="mempty">讀取中…</p>`; $(".cread", box).textContent = "";
     try { store.set("twrecent", [code, ...(store.get("twrecent", []) || []).filter(c => c !== code)].slice(0, 8)); } catch (e) {}
     $(".snaplist", box).innerHTML = `<p class="sub">讀取中…</p>`;
-    paintAI();
+    paintAI(); askRestore(code);
     if (!DB.list.length) return;
     if (!DB.by.get(code)) { $(".cbox", box).innerHTML = `<p class="mempty">找不到這檔上市股票，請按右上角的搜尋（Ctrl K）換一檔。</p>`; $(".snaplist", box).innerHTML = ""; return; }
     rtPoll();
@@ -2321,7 +2331,9 @@
   const planHTML = days => (Array.isArray(days) && days.length ? `<div class="plan">${days.map(d => `<div class="pday ${/多/.test(d.view || "") ? "up" : /空/.test(d.view || "") ? "down" : ""}"><b>${esc(d.d || "")}</b><span class="pv">${esc(d.view || "")}</span><span class="pr">${esc(d.range || "")}</span><span class="pdo">${esc(d.do || "")}</span></div>`).join("")}</div>` : "");
   const anaHTML = a => (Array.isArray(a) && a.length ? `<ul class="pana">${a.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "");
   /* ---------------- the AI analyst team ---------------- */
-  const AI = new Map();                            /* code → { at, data } for this visit */
+  const AI = new Map();                            /* code → { at, data }; kept 5 minutes across refreshes */
+  try { Object.keys(localStorage).filter(k => k.startsWith("twres:ai:")).forEach(k => { const o = resGet(k.slice(6)); if (o && o.v) AI.set(k.slice(9), o.v); }); } catch (e) {}
+  { const set0 = AI.set.bind(AI); AI.set = (c, v) => { resSet("ai:" + c, v); return set0(c, v); }; }
   /* the two limits that need their own words: the Gemini free tier's daily cap (reset at midnight US Pacific) and the per-connection cap;
      anything else (a busy minute included) keeps the Worker's own message */
   function aiLimitMsg(j) {
