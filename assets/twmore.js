@@ -636,42 +636,57 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
 (function () {
   const NAMES = new Set(["分析團隊", "提問", "股利與填息", "盤前分析", "盤中分析", "週回顧", "持股走勢與 0050 比較"]);
   const E = "cubic-bezier(.16,1,.3,1)";
+  const isFolded = card => (card.__want != null ? card.__want : card.classList.contains("cfold"));
   function setFold(card, fold, animate) {
-    if (card.classList.contains("cfold") === fold && !card.__folding) return;
-    const label = () => { const b = card.querySelector(":scope > .aihead .foldbtn"); if (b) { b.textContent = fold ? "展開" : "收合"; b.setAttribute("aria-expanded", String(!fold)); } };
+    if (isFolded(card) === fold && !card.__folding) return;
+    card.__want = fold;
+    const b = card.querySelector(":scope > .aihead .foldbtn"); if (b) { b.textContent = fold ? "展開" : "收合"; b.setAttribute("aria-expanded", String(!fold)); }
+    const h0 = card.getBoundingClientRect().height;                     /* where the card is right now, even in the middle of a move */
     if (card.__fa) { try { card.__fa.cancel(); } catch (e) {} card.__fa = null; }
-    const h0 = card.getBoundingClientRect().height;
-    card.classList.toggle("cfold", fold);          /* measure the end state */
+    [...card.children].forEach(c => { if (!c.classList.contains("aihead")) c.getAnimations().forEach(x => { if (x.__fold) x.cancel(); }); });
+    card.classList.toggle("cfold", fold);                              /* measure the end state */
     const h1 = card.getBoundingClientRect().height;
-    label();
-    if (!animate || !card.animate || Math.abs(h1 - h0) < 2) { card.__folding = false; return; }
+    if (!animate || !card.animate || Math.abs(h1 - h0) < 2) { card.__folding = false; card.style.overflow = card.__ov || ""; return; }
     /* the content stays in place and is clipped while the card's height travels: it is hidden only once the card has closed, and shown from the start when opening */
+    if (!card.__folding) card.__ov = card.style.overflow;
     card.__folding = true;
     if (fold) card.classList.remove("cfold");
-    const ov = card.style.overflow; card.style.overflow = "hidden";
+    card.style.overflow = "hidden";
     const a = card.__fa = card.animate([{ height: h0 + "px" }, { height: h1 + "px" }], { duration: 500, easing: E });
     const body = [...card.children].filter(c => !c.classList.contains("aihead"));
-    body.forEach(c => c.animate(fold ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: E, fill: "both" }));
-    const end = () => { card.style.overflow = ov; card.__folding = false; card.__fa = null; if (fold) card.classList.add("cfold"); body.forEach(c => c.getAnimations().forEach(x => x.cancel())); };
-    a.onfinish = end; a.oncancel = () => { card.style.overflow = ov; };
+    body.forEach(c => { const x = c.animate(fold ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: E, fill: "both" }); x.__fold = 1; });
+    a.onfinish = () => { if (card.__fa !== a) return; card.style.overflow = card.__ov || ""; card.__folding = false; card.__fa = null; if (fold) card.classList.add("cfold"); body.forEach(c => c.getAnimations().forEach(x => { if (x.__fold) x.cancel(); })); };
+  }
+  /* a card shows 收合 only once it has something to fold: a result, not the idle button or the loading text */
+  const OUT = { sai: ".aiout", sask: ".askout", sdiv: ".sxout", pm: ".pmout, .mdout", wk: ".wkout" };
+  function hasResult(card) {
+    const k = Object.keys(OUT).find(x => card.classList.contains(x)); if (!k) return card.dataset.fold === "2";
+    const out = card.querySelector(OUT[k]); if (!out || out.querySelector(".aiwait")) return false;
+    if (k === "sask") return !!out.querySelector(".askitem");
+    if (k === "sdiv") return !!out.querySelector("table");
+    const t = out.textContent.trim(); return t.length > 40 && !/^(載入中|讀取中)/.test(t);
   }
   function scan() {
     document.querySelectorAll(".dcard").forEach(card => {
-      if (card.dataset.fold) return;
-      const head = card.querySelector(":scope > .aihead, :scope > * > .aihead"), h3 = head && head.querySelector("h3");
-      if (!head || !h3 || !NAMES.has(h3.textContent.trim()) || head.parentElement !== card) return;
-      card.dataset.fold = "1";
-      const b = document.createElement("button"); b.type = "button"; b.className = "chip foldbtn"; b.textContent = "收合"; b.setAttribute("aria-expanded", "true");
-      head.appendChild(b);
+      if (!card.dataset.fold) {
+        const head = card.querySelector(":scope > .aihead"), h3 = head && head.querySelector("h3");
+        if (!head || !h3 || !NAMES.has(h3.textContent.trim())) return;
+        card.dataset.fold = "1";
+        const b = document.createElement("button"); b.type = "button"; b.className = "chip foldbtn"; b.textContent = "收合"; b.setAttribute("aria-expanded", "true"); b.hidden = true;
+        head.appendChild(b);
+      }
+      const b = card.querySelector(":scope > .aihead .foldbtn"), has = hasResult(card);
+      if (b && b.hidden === has) b.hidden = !has;
+      if (!has && card.classList.contains("cfold") && !card.__folding) { card.classList.remove("cfold"); card.__want = false; if (b) { b.textContent = "收合"; b.setAttribute("aria-expanded", "true"); } }   /* the result went away: nothing left to keep folded */
     });
   }
   document.addEventListener("click", e => {
     const b = e.target.closest(".foldbtn");
-    if (b) { const card = b.closest(".dcard"); setFold(card, !card.classList.contains("cfold"), true); return; }
-    const card = e.target.closest(".dcard.cfold, .dcard[data-fold].cfold"); if (!card) return;
+    if (b) { const card = b.closest(".dcard"); setFold(card, !isFolded(card), true); return; }
+    const card = e.target.closest(".dcard[data-fold]"); if (!card || !isFolded(card)) return;
     if (e.target.closest("button, [data-xdivload], [data-xfill]")) setFold(card, false, true);   /* pressing 分析 / 問 / 產生 opens the card before the result lands */
   }, true);
-  document.addEventListener("submit", e => { const card = e.target.closest && e.target.closest(".dcard.cfold"); if (card) setFold(card, false, true); }, true);
-  let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(scan, 150); }).observe(document.body, { subtree: true, childList: true });
+  document.addEventListener("submit", e => { const card = e.target.closest && e.target.closest(".dcard[data-fold]"); if (card && isFolded(card)) setFold(card, false, true); }, true);
+  let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(scan, 120); }).observe(document.body, { subtree: true, childList: true });
   setTimeout(scan, 800);
 })();
