@@ -33,8 +33,28 @@
   const orig = Element.prototype.animate;
   /* every large animation (base duration of 350 ms or more) runs the same length: 750 ms, which is 1.5 s after the x2 scale; short touches (hover, press) keep their own */
   const BIG = 350, STD = 750;
+  /* rows, bars and tiles of one list all start (and, with equal durations, end) together: the first one's delay is used for its siblings created in the same moment */
+  const GRP = new Map(); let grpT = 0;
+  const groupKey = el => {
+    if (!el || !el.closest || el.namespaceURI === "http://www.w3.org/2000/svg" && el.tagName !== "rect") return null;
+    const host = el.closest(".dcard, .mcard, .card, .ixdetail, .board, .dpanel") || el.parentElement; if (!host) return null;
+    const id = host.__gid || (host.__gid = ++grpId);
+    return id + "|" + el.tagName + "|" + (String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className).split(" ")[0]);
+  };
+  let grpId = 0;
+  function syncDelay(el, kf, o) {
+    if (!o || typeof o !== "object" || !Array.isArray(kf) || (o.delay != null && typeof o.delay !== "number")) return o;
+    const d0 = o.delay || 0;
+    const k0 = groupKey(el); if (!k0) return o;
+    const now = performance.now(); if (now - grpT > 40) { GRP.clear(); }
+    const k = k0 + "|" + Object.keys(kf[0] || {}).join(",");
+    const g = GRP.get(k);
+    if (g === undefined) { GRP.set(k, d0); grpT = now; return o; }
+    return g === d0 ? o : Object.assign({}, o, { delay: g });
+  }
   Element.prototype.animate = function (kf, o) {
     const f = +get("speed") || 1;
+    o = syncDelay(this, kf, o);
     if (o != null && typeof o === "object" && typeof o.duration === "number" && o.duration >= BIG) o = Object.assign({}, o, { duration: STD });
     else if (typeof o === "number" && o >= BIG) o = STD;
     if (f !== 1 && o != null) {
