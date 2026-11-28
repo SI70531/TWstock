@@ -8,7 +8,8 @@
   const K = "twmain-set", DEF = { ud: "tw", home: "", lst: "ls", cmode: "list", cmine: "0", poll: "auto", speed: "0.4", motion: "0" };
   let S = {}; try { S = JSON.parse(localStorage.getItem(K) || "{}") || {}; } catch (e) {}
   /* 2026-11-29: the scale was re-based (standard 0.4, slow 1, fast 0.2); older saved values are converted once */
-  if (S.spv !== 2) { const m = { "1.5": "1", "2": "1", "1": "0.4", "0.6": "0.2", "0.4": "0.2" }; if (S.speed != null) S.speed = m[S.speed] || "0.4"; S.spv = 2; try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} }
+  if (S.spv === 2 && S.speed === "1") { S.speed = "2"; S.spv = 3; try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} }   /* slow was halved in speed again: 1 → 2 */
+  if (S.spv !== 2 && S.spv !== 3) { const m = { "1.5": "1", "2": "1", "1": "0.4", "0.6": "0.2", "0.4": "0.2" }; if (S.speed != null) S.speed = m[S.speed] || "0.4"; S.spv = 3; if (S.speed === "1") S.speed = "2"; try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {} }
   const get = k => (S[k] == null ? DEF[k] : S[k]);
   function apply() {
     document.documentElement.dataset.ud = get("ud");
