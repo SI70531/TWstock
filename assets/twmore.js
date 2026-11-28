@@ -595,7 +595,7 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
   const last = new WeakMap(), out = new WeakMap(); let busy = false;
   const E = "cubic-bezier(.16,1,.3,1)";
   function grow(card) {
-    const now = performance.now(); if (last.get(card) && now - last.get(card) < 1500) return;
+    const now = performance.now(); if (last.get(card) && now - last.get(card) < 500) return;
     const fills = [...card.querySelectorAll(SEL)].filter(el => !el.getAnimations().length && !el.closest(".fxjig:not(.fxdrag)"));
     if (!fills.length) return; last.set(card, now);
     fills.forEach((el, i) => { try { el.__lv = 1; el.style.transformOrigin = "left"; el.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 700, delay: 60 + Math.min(i, 12) * 40, easing: E, fill: "backwards" }); } catch (e) {} });
@@ -604,7 +604,7 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
   const seen = new WeakSet();
   const io = new IntersectionObserver(es => es.forEach(en => {
     const c = en.target;
-    if (en.isIntersecting) { const was = out.get(c); if (!seen.has(c) || (was && performance.now() - was > 1500)) { seen.add(c); setTimeout(() => grow(c), 30); } out.delete(c); }
+    if (en.isIntersecting) { const was = out.get(c); if (!seen.has(c) || (was && performance.now() - was > 400)) { seen.add(c); setTimeout(() => grow(c), 30); } out.delete(c); }
     else out.set(c, performance.now());
   }), { threshold: 0.05 });
   /* opening a tab: every bar in it grows again, however recently it was seen */

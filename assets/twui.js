@@ -216,13 +216,14 @@
   document.addEventListener("twdash:tab", e => { setTimeout(() => { const pane = document.getElementById(e.detail); if (pane) window.twNumIn(pane); }, 60); });
   /* a card that scrolls out of view and comes back (after more than 1.5 s away) draws itself again: its numbers count up, an index line draws, the price chart reveals */
   if (window.IntersectionObserver) {
-    const out = new WeakMap(), seen = new WeakSet(), watched = new WeakSet();
+    const out = new WeakMap(), seen = new WeakSet(), watched = new WeakSet(), T0 = performance.now();
     const io = new IntersectionObserver(es => es.forEach(en => {
       const c = en.target;
       if (en.isIntersecting) {
         const was = out.get(c); out.delete(c);
-        if (!seen.has(c)) { seen.add(c); return; }
-        if (was && performance.now() - was > 1500) {
+        const first = !seen.has(c); seen.add(c);
+        if (first && performance.now() < T0 + 3000) return;               /* in view from the start: its own entrance has just played */
+        if (first || (was && performance.now() - was > 400)) {
           window.twNumIn(c);
           const svg = c.querySelector(".cbox svg.kchart");
           if (svg && svg.animate) svg.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 750, easing: "cubic-bezier(.3,.7,.3,1)" });
