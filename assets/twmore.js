@@ -594,11 +594,25 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
   const SEL = ".ftbar > i, .mgbar > i, .gpbar > i, .ibar > i, .lbar > i, .hdbar > i, .rngbar > i, .hmc-bar > i, .mbar > i";
   const last = new WeakMap(), out = new WeakMap(); let busy = false;
   const E = "cubic-bezier(.16,1,.3,1)";
+  const inView = el => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.width + r.height > 0; };
+  /* every bar is its own animation: it draws when it comes into view, and again each time it is scrolled back to */
+  const fout = new WeakMap(), fwatch = new WeakSet();
+  const fio = new IntersectionObserver(es => es.forEach(en => {
+    const el = en.target;
+    if (!en.isIntersecting) { fout.set(el, performance.now()); return; }
+    const was = fout.get(el); fout.delete(el); const now = performance.now();
+    if (el.__ga && now - el.__ga < 500) return;
+    if (el.__ga && !(was && now - was > 100)) return;
+    if (el.getAnimations().length || el.closest(".fxjig:not(.fxdrag)")) return;
+    el.__ga = now; el.__lv = 1;
+    try { el.style.transformOrigin = "left"; el.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 700, easing: E, fill: "backwards" }); } catch (e) {}
+    const c = el.closest(".dcard, .mcard, .card"); if (c) { last.set(c, now); c.__bw = [...c.querySelectorAll(SEL)].map(pctOf); }
+  }), { threshold: 0.05 });
   function grow(card) {
     const now = performance.now(); if (last.get(card) && now - last.get(card) < 500) return;
-    const fills = [...card.querySelectorAll(SEL)].filter(el => !el.getAnimations().length && !el.closest(".fxjig:not(.fxdrag)"));
+    const fills = [...card.querySelectorAll(SEL)].filter(el => !el.getAnimations().length && !el.closest(".fxjig:not(.fxdrag)") && inView(el));   /* only what is on screen: the rest draws when it is scrolled to */
     if (!fills.length) return; last.set(card, now);
-    fills.forEach((el, i) => { try { el.__lv = 1; el.style.transformOrigin = "left"; el.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 700, delay: 60 + Math.min(i, 12) * 40, easing: E, fill: "backwards" }); } catch (e) {} });
+    fills.forEach((el, i) => { try { el.__lv = 1; el.__ga = now; el.style.transformOrigin = "left"; el.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 700, delay: 60 + Math.min(i, 12) * 40, easing: E, fill: "backwards" }); } catch (e) {} });
     card.__bw = [...card.querySelectorAll(SEL)].map(pctOf);
   }
   const seen = new WeakSet();
@@ -614,7 +628,7 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
     cards.forEach(c => { last.delete(c); grow(c); });
   }, 140));
   const watched = new WeakSet();
-  const scan = () => { busy = false; document.querySelectorAll(SEL).forEach(el => { const c = el.closest(".dcard, .mcard, .card") || el.parentElement.parentElement; if (c && !watched.has(c)) { watched.add(c); io.observe(c); } else if (c && seen.has(c) && !last.get(c) && !c.dataset.bg) { /* bars added after the card was first seen (late data) */ c.dataset.bg = "1"; setTimeout(() => { c.dataset.bg = ""; grow(c); }, 60); } }); };
+  const scan = () => { busy = false; document.querySelectorAll(SEL).forEach(el => { if (!fwatch.has(el)) { fwatch.add(el); fio.observe(el); } const c = el.closest(".dcard, .mcard, .card") || el.parentElement.parentElement; if (c && !watched.has(c)) { watched.add(c); io.observe(c); } else if (c && seen.has(c) && !last.get(c) && !c.dataset.bg) { /* bars added after the card was first seen (late data) */ c.dataset.bg = "1"; setTimeout(() => { c.dataset.bg = ""; grow(c); }, 60); } }); };
   /* a bar that is redrawn with a new value (live quotes, a new day) stretches or shrinks from its old width to the new one, instead of growing in again */
   const pctOf = el => { const pw = el.parentElement && el.parentElement.offsetWidth; return pw > 0 ? el.offsetWidth / pw * 100 : NaN; };
   function live(card) {
