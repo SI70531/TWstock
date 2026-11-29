@@ -2542,6 +2542,8 @@
     }
     rtPoll();
   }
+  /* the opening intro covers the page while its own animations run underneath: replay them as the iris opens */
+  window.twReplayPage = () => { try { open(cur || "dpOverview", true); if (cur === "dpStock" && HIST.get(CODE)) { KV.animAt = 0; drawChart(true); } } catch (e) {} };
   function drawSpark() { $$(".ixcard").forEach(c => window.twSparkIn && window.twSparkIn(c)); }
 
   tabs.forEach(b => b.addEventListener("click", () => open(b.dataset.p, true)));

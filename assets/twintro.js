@@ -133,6 +133,7 @@
       sk.remove();
       const R = Math.hypot(W, H) / 2 + 30, t0 = performance.now(), D = 1000;
       ring.style.opacity = "1";
+      setTimeout(() => { if (window.twReplayPage) window.twReplayPage(); }, 120);
       (function frame(now) {
         const k = Math.min((now - t0) / D, 1), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2, r = e * R;
         const m = "radial-gradient(circle at 50% 50%, transparent " + r + "px, #000 " + (r + 2) + "px)";
