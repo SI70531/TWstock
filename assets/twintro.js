@@ -147,7 +147,13 @@
     const onKey = e => { if (e.key === "Escape" || e.key === "Enter" || e.key === " ") reveal(); };
     el.addEventListener("click", reveal);
     document.addEventListener("keydown", onKey);
-    setTimeout(reveal, 3100);
+    /* the intro is a real stage: the site only opens once its first data has arrived (and the show has played), or after 9 s at most */
+    let ready = false, played = false;
+    const st = document.createElement("div"); st.className = "sk ld"; st.style.bottom = "84px"; st.textContent = "載入資料中…"; el.appendChild(st);
+    const go = () => { if (ready && played) { st.remove(); reveal(); } };
+    document.addEventListener("twdash:list", () => { ready = true; go(); }, { once: true });
+    setTimeout(() => { played = true; go(); }, 3100);
+    setTimeout(() => { ready = true; go(); }, 9000);
   }
 
   playIntro();
