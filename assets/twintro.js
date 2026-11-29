@@ -156,7 +156,8 @@
     const st = document.createElement("div"); st.className = "sk ld"; st.style.bottom = "84px"; el.appendChild(st);
     const bar = document.createElement("div"); bar.style.cssText = "position:absolute;left:50%;bottom:64px;width:min(240px,60vw);height:3px;margin-left:calc(min(240px,60vw) / -2);border-radius:3px;background:rgba(127,127,127,.25);overflow:hidden";
     const fill = document.createElement("i"); fill.style.cssText = "display:block;height:100%;width:0;background:var(--color-accent);border-radius:3px;transition:width .3s ease"; bar.appendChild(fill); el.appendChild(bar);
-    document.addEventListener("twdash:list", () => { listIn = true; }, { once: true });
+    let preDone = false;
+    document.addEventListener("twdash:list", () => { listIn = true; Promise.resolve(window.twPreStocks && window.twPreStocks()).catch(() => {}).then(() => { preDone = true; }); }, { once: true });
     try { document.fonts.ready.then(() => { fontsIn = true; }); } catch (e) { fontsIn = true; }
     setTimeout(() => { played = true; }, 3100);
     const T_START = performance.now();
@@ -164,7 +165,7 @@
       if (closed) return;
       const net = window.__twNet || { pend: 0, done: 0, total: 0 }, now = performance.now();
       if (net.pend === 0 && listIn) { if (!idleSince) idleSince = now; } else idleSince = 0;
-      const settled = idleSince && now - idleSince > 700 && fontsIn;
+      const settled = idleSince && now - idleSince > 700 && fontsIn && preDone;
       const prog = Math.max(Math.min((now - T_START) / 9000, 1) * .35, net.total ? net.done / net.total : 0);
       fill.style.width = (settled ? 100 : Math.min(prog, .96) * 100).toFixed(0) + "%";
       st.textContent = "載入資料中… " + net.done + "/" + net.total;

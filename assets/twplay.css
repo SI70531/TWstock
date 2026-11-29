@@ -479,3 +479,7 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
 #dpOverview .wd .wdgrid { flex: 1; grid-auto-rows: 1fr; }
 #dpOverview .bs .bsout { flex: 1; display: flex; flex-direction: column; }
 #dpOverview .bs .bstr { margin-top: auto; }
+
+/* 個股: the five data cards appear together once all are read */
+#dpStock.xhold :is(.smg, .shd, .spe, .sfin, .sinst) { display: none !important; }
+.xhmsg { grid-column: 1 / -1; }

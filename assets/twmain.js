@@ -1352,10 +1352,16 @@
     return XT.get(k);
   };
   function stockExtras(code, tok) {
-    const box = $("#dpStock"), put = (cls, html, note) => { if (tok !== chartTok || code !== CODE) return; const c = $("." + cls, box); if (!c) return; $(".sxout", c).innerHTML = html; $(".sxn", c).textContent = note || ""; };
+    const box = $("#dpStock"), rawPut = (cls, html, note) => { if (tok !== chartTok || code !== CODE) return; const c = $("." + cls, box); if (!c) return; $(".sxout", c).innerHTML = html; $(".sxn", c).textContent = note || ""; };
     const miss = m => `<p class="sub">${m}</p>`, s0 = DB.by.get(code);
-    ["smg", "shd", "spe", "sfin", "sinst"].forEach(c => put(c, miss("載入中…")));
+    /* the data cards (融資融券, 股權分散, 本益比, 財報, 法人) are shown together: one 讀取中… until every one of them has its data, then they all appear at once */
+    const GRP = ["smg", "shd", "spe", "sfin", "sinst"], need = new Set(GRP); let hold = false;
+    const unhold = () => { if (!hold) return; hold = false; box.classList.remove("xhold"); $$(".xhmsg", box).forEach(n => n.remove()); if (tok === chartTok && code === CODE) rise(GRP.map(c => $("." + c, box)).filter(Boolean), 70); };
+    $$(".xhmsg", box).forEach(n => n.remove()); box.classList.remove("xhold");
+    GRP.forEach(c => rawPut(c, miss("載入中…")));
     if (!s0 || !/^\d{4,6}[A-Z]?$/.test(code)) return;
+    { const first = $(".smg", box); if (first && first.parentElement) { hold = true; box.classList.add("xhold"); first.insertAdjacentHTML("beforebegin", `<div class="dcard xhmsg"><p class="sub">讀取中…</p></div>`); setTimeout(unhold, 9000); } }
+    const put = (cls, html, note) => { rawPut(cls, html, note); if (hold && !/載入中…/.test(html)) { need.delete(cls); if (!need.size) setTimeout(unhold, 60); } };
     if (/^00/.test(code)) { put("smg", miss("沒有資料。")); put("spe", miss("沒有資料。")); }   /* ETFs have no margin trading and no P/E */
     else xtGet("margin", code).then(j => {
       const r = (j.rows || []).slice().reverse(), sg = v => (v > 0 ? "+" : "") + Number(v).toLocaleString("zh-TW");
@@ -1391,15 +1397,25 @@
   }
   /* 財報速覽: the last 8 quarters of EPS, gross margin and operating margin (FinMind's quarterly statements; ETFs have none) */
   const FING = new Map();
+  const finGet = code => {
+    if (!FING.has(code)) {
+      const from = new Date(Date.now() + 8 * 3600e3 - 800 * 864e5).toISOString().slice(0, 10);
+      FING.set(code, J(`https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockFinancialStatements&data_id=${encodeURIComponent(code)}&start_date=${from}`).catch(e => { FING.delete(code); throw e; }));
+    }
+    return FING.get(code);
+  };
+  /* the opening intro reads the data cards of the stocks most likely opened first (the open one, holdings, top of the watchlist) so they open without 讀取中… */
+  window.twPreStocks = async () => {
+    const hold = (store.get("twlab-hold", []) || []).map(h => String(h.code));
+    const codes = [...new Set([CODE, ...hold, ...WATCH.slice(0, 5)].map(String))].filter(c => /^\d{4,6}[A-Z]?$/.test(c)).slice(0, 12);
+    const one = c => { const t = [fmGet("TaiwanStockInstitutionalInvestorsBuySell", c, 24)]; if (!/^00/.test(c)) t.push(xtGet("margin", c), xtGet("pe", c, "&m=12"), finGet(c)); t.push(xtGet("holders", c)); return Promise.allSettled(t); };
+    for (let i = 0; i < codes.length; i += 3) await Promise.all(codes.slice(i, i + 3).map(one));
+  };
   async function finGlance(code, put) {
     const miss = m => `<p class="sub">${m}</p>`;
     if (/^00/.test(code)) { put("sfin", miss("沒有資料。")); return; }
     try {
-      if (!FING.has(code)) {
-        const from = new Date(Date.now() + 8 * 3600e3 - 800 * 864e5).toISOString().slice(0, 10);
-        FING.set(code, J(`https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockFinancialStatements&data_id=${encodeURIComponent(code)}&start_date=${from}`).catch(e => { FING.delete(code); throw e; }));
-      }
-      const a = ((await FING.get(code)).data || []), by = {};
+      const a = ((await finGet(code)).data || []), by = {};
       a.forEach(r => { (by[r.date] = by[r.date] || {})[r.type] = Number(r.value); });
       const qs = Object.keys(by).sort().slice(-8).map(d => { const o = by[d], rev = o.Revenue; return { d, eps: o.EPS, gm: rev > 0 && Number.isFinite(o.GrossProfit) ? o.GrossProfit / rev * 100 : null, om: rev > 0 && Number.isFinite(o.OperatingIncome) ? o.OperatingIncome / rev * 100 : null }; }).filter(q => Number.isFinite(q.eps));
       if (qs.length < 2) { put("sfin", miss("沒有資料。")); return; }
