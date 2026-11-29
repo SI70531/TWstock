@@ -137,7 +137,7 @@
   }))).observe(document.body, { childList: true });
 
   /* ---------- 總覽 layout: reorder and hide whole blocks ---------- */
-  const OV = [["ixgrid", "四大指數與國際指數"], ["mstrip", "市場概況"], ["bd-vol", "成交量前 10"], ["bd-lim", "漲停／跌停"], ["wd", "國際行情"], ["bs", "期現貨價差"]];
+  const OV = [["ixgrid", "四大指數與國際指數"], ["mstrip", "市場概況"], ["bd-vol", "成交量前 10"], ["bd-lim", "漲停／跌停"], ["bs", "期現貨價差"], ["wd", "國際行情"]];
   const blk = (k, panel) => $(":scope > ." + k, panel) || $(":scope > .board3 > ." + k + ", :scope > .board2 > ." + k, panel);
   const OK = "twmain-ovl";
   const ovSet = () => { const o = A.store.get(OK, null) || {}; return { order: Array.isArray(o.order) ? o.order : [], hide: Array.isArray(o.hide) ? o.hide : [] }; };

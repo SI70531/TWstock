@@ -472,3 +472,10 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
 
 /* 成交量前 10 is a fixed ten rows: the card ends after them instead of stretching to the height of the card beside it */
 .bd-vol { align-self: start; }
+
+/* 總覽: 期現貨價差 and 國際行情 share a row at the same height; the shorter one spreads its content instead of leaving a blank */
+#dpOverview .wd, #dpOverview .bs { align-self: stretch; }
+#dpOverview .wd .wdout { flex: 1; display: flex; flex-direction: column; }
+#dpOverview .wd .wdgrid { flex: 1; grid-auto-rows: 1fr; }
+#dpOverview .bs .bsout { flex: 1; display: flex; flex-direction: column; }
+#dpOverview .bs .bstr { margin-top: auto; }
