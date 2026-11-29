@@ -7,8 +7,8 @@
   if (robot || seen) return;
 
   /* counts every request the page makes while the intro plays */
-  const NET = window.__twNet = { pend: 0, done: 0, total: 0 };
-  if (window.fetch) { const of = window.fetch; window.fetch = function () { NET.pend++; NET.total++; const end = () => { NET.pend--; NET.done++; }; let r; try { r = of.apply(this, arguments); } catch (e) { end(); throw e; } r.then(end, end); return r; }; }
+  const NET = window.__twNet = { pend: 0, done: 0, total: 0, fail: 0 };
+  if (window.fetch) { const of = window.fetch; window.fetch = function () { NET.pend++; NET.total++; const end = () => { NET.pend--; NET.done++; }; let r; try { r = of.apply(this, arguments); } catch (e) { NET.fail++; end(); throw e; } r.then(end, () => { NET.fail++; end(); }); return r; }; }
   const fx = document.createElement("canvas");
   fx.id = "fx"; fx.setAttribute("aria-hidden", "true");
   document.body.appendChild(fx);
@@ -146,7 +146,21 @@
     }
     /* the intro is a real stage: the site opens once the show has played AND everything it reads has arrived (first list, every request settled for a moment, fonts), so nothing hitches afterwards.
        After 20 s it opens whatever is still missing; those parts say "讀取中…" or "讀不到" themselves. If the show ends before the data does, the status line and a progress bar carry the wait. */
-    let listIn = false, played = false, fontsIn = false, idleSince = 0;
+    let listIn = false, played = false, fontsIn = false, idleSince = 0, forced = false, dlg = null;
+    /* no connection (or nothing could be read): the intro still plays, then a window says so, with a way to try again or to go in anyway */
+    function showDlg(why) {
+      if (dlg) { const m = dlg.querySelector(".idmsg"); if (m) m.textContent = why; return; }
+      dlg = document.createElement("div");
+      dlg.style.cssText = "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);z-index:5;padding:20px";
+      dlg.setAttribute("role", "alertdialog"); dlg.setAttribute("aria-modal", "true");
+      dlg.innerHTML = '<div style="max-width:360px;width:100%;padding:22px 20px;border-radius:18px;background:var(--glass-solid,#fff);color:var(--color-ink,#111);box-shadow:0 20px 60px rgba(0,0,0,.35);text-align:center;font:inherit"><b style="display:block;font-size:1.05em;margin-bottom:8px">讀不到資料</b><p class="idmsg" style="margin:0 0 16px;font-size:.92em;line-height:1.6;opacity:.8"></p><div style="display:flex;gap:10px;justify-content:center"><button type="button" class="btn idre" style="min-height:40px;padding:0 16px">重新嘗試</button><button type="button" class="btn idgo" style="min-height:40px;padding:0 16px">先進入網站</button></div></div>';
+      dlg.querySelector(".idmsg").textContent = why;
+      dlg.querySelector(".idre").addEventListener("click", () => location.reload());
+      dlg.querySelector(".idgo").addEventListener("click", () => { forced = true; });
+      el.appendChild(dlg);
+      dlg.firstElementChild.animate([{ opacity: 0, transform: "translateY(16px) scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 500, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
+    }
+    function hideDlg() { if (!dlg) return; const d = dlg; dlg = null; d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" }).onfinish = () => d.remove(); }
     const st = document.createElement("div"); st.className = "sk ld"; st.style.bottom = "84px"; el.appendChild(st);
     const bar = document.createElement("div"); bar.style.cssText = "position:absolute;left:50%;bottom:64px;width:min(240px,60vw);height:3px;margin-left:calc(min(240px,60vw) / -2);border-radius:3px;background:rgba(127,127,127,.25);overflow:hidden";
     const fill = document.createElement("i"); fill.style.cssText = "display:block;height:100%;width:0;background:var(--color-accent);border-radius:3px;transition:width .3s ease"; bar.appendChild(fill); el.appendChild(bar);
@@ -168,7 +182,9 @@
       shown = Math.max(shown, settled ? 1 : Math.min(prog, .96));   /* never moves backwards when more requests turn up */
       fill.style.width = (shown * 100).toFixed(0) + "%";
       st.textContent = "載入資料中…";
-      if (played && (settled || now - T_START > 20000)) { st.remove(); bar.remove(); reveal(); return; }
+      const offline = navigator.onLine === false, noData = played && !listIn && now - T_START > 6000 && NET.fail > 0 && NET.pend === 0;
+      if (!settled && (offline || noData)) showDlg(offline ? "目前沒有網路連線，讀不到資料。連上網路後按「重新嘗試」，或先進入網站（資料會顯示「讀不到」）。" : "資料來源沒有回應，讀不到資料。可以稍後重新嘗試，或先進入網站（資料會顯示「讀不到」）。"); else if (dlg && !offline && !noData) hideDlg();
+      if (forced || (!dlg && played && (settled || now - T_START > 20000))) { st.remove(); bar.remove(); reveal(); return; }
       requestAnimationFrame(wait);
     })();
   }
