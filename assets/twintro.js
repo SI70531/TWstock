@@ -153,10 +153,9 @@
       dlg = document.createElement("div");
       dlg.style.cssText = "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);z-index:5;padding:20px";
       dlg.setAttribute("role", "alertdialog"); dlg.setAttribute("aria-modal", "true");
-      dlg.innerHTML = '<div style="max-width:360px;width:100%;padding:22px 20px;border-radius:18px;background:var(--glass-solid,#fff);color:var(--color-ink,#111);box-shadow:0 20px 60px rgba(0,0,0,.35);text-align:center;font:inherit"><b style="display:block;font-size:1.05em;margin-bottom:8px">讀不到資料</b><p class="idmsg" style="margin:0 0 16px;font-size:.92em;line-height:1.6;opacity:.8"></p><div style="display:flex;gap:10px;justify-content:center"><button type="button" class="btn idre" style="min-height:40px;padding:0 16px">重新嘗試</button><button type="button" class="btn idgo" style="min-height:40px;padding:0 16px">先進入網站</button></div></div>';
+      dlg.innerHTML = '<div style="max-width:360px;width:100%;padding:22px 20px;border-radius:18px;background:var(--glass-solid,#fff);color:var(--color-ink,#111);box-shadow:0 20px 60px rgba(0,0,0,.35);text-align:center;font:inherit"><b style="display:block;font-size:1.05em;margin-bottom:8px">讀不到資料</b><p class="idmsg" style="margin:0 0 16px;font-size:.92em;line-height:1.6;opacity:.8"></p><div style="display:flex;gap:10px;justify-content:center"><button type="button" class="btn idre" style="min-height:40px;padding:0 16px">重新嘗試</button></div></div>';
       dlg.querySelector(".idmsg").textContent = why;
       dlg.querySelector(".idre").addEventListener("click", () => location.reload());
-      dlg.querySelector(".idgo").addEventListener("click", () => { forced = true; });
       el.appendChild(dlg);
       dlg.firstElementChild.animate([{ opacity: 0, transform: "translateY(16px) scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 500, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
     }
@@ -183,7 +182,7 @@
       fill.style.width = (shown * 100).toFixed(0) + "%";
       st.textContent = "載入資料中…";
       const offline = navigator.onLine === false, noData = played && !listIn && now - T_START > 6000 && NET.fail > 0 && NET.pend === 0;
-      if (!settled && (offline || noData)) showDlg(offline ? "目前沒有網路連線，讀不到資料。連上網路後按「重新嘗試」，或先進入網站（資料會顯示「讀不到」）。" : "資料來源沒有回應，讀不到資料。可以稍後重新嘗試，或先進入網站（資料會顯示「讀不到」）。"); else if (dlg && !offline && !noData) hideDlg();
+      if (!settled && (offline || noData)) showDlg(offline ? "目前沒有網路連線，讀不到資料。連上網路後按「重新嘗試」。" : "資料來源沒有回應，讀不到資料。請稍後按「重新嘗試」。"); else if (dlg && !offline && !noData) hideDlg();
       if (forced || (!dlg && played && (settled || now - T_START > 20000))) { st.remove(); bar.remove(); reveal(); return; }
       requestAnimationFrame(wait);
     })();
