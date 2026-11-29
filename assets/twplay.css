@@ -483,3 +483,10 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
 /* 個股: the five data cards appear together once all are read */
 #dpStock.xhold :is(.smg, .shd, .spe, .sfin, .sinst) { display: none !important; }
 .xhmsg { grid-column: 1 / -1; }
+
+/* 成交量前 10 sets the height of its row: the 漲停／跌停 card beside it matches it and scrolls inside, so neither leaves a blank */
+@media (min-width: 1101px) {
+  #dpOverview .bd-vol { align-self: stretch; }
+  #dpOverview .bd-lim { contain: size; align-self: stretch; }
+  #dpOverview .bd-lim .bd-list { flex: 1; min-height: 0; max-height: none; overflow: auto; }
+}
