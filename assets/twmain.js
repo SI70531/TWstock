@@ -1407,9 +1407,9 @@
   /* the opening intro reads the data cards of the stocks most likely opened first (the open one, holdings, top of the watchlist) so they open without 讀取中… */
   window.twPreStocks = async () => {
     const hold = (store.get("twlab-hold", []) || []).map(h => String(h.code));
-    const codes = [...new Set([CODE, ...hold, ...WATCH.slice(0, 5)].map(String))].filter(c => /^\d{4,6}[A-Z]?$/.test(c)).slice(0, 12);
+    const codes = [...new Set([CODE, ...hold, ...LISTS.flat()].map(String))].filter(c => /^\d{4,6}[A-Z]?$/.test(c));   /* every watchlist, all five */
     const one = c => { const t = [fmGet("TaiwanStockInstitutionalInvestorsBuySell", c, 24)]; if (!/^00/.test(c)) t.push(xtGet("margin", c), xtGet("pe", c, "&m=12"), finGet(c)); t.push(xtGet("holders", c)); return Promise.allSettled(t); };
-    for (let i = 0; i < codes.length; i += 3) await Promise.all(codes.slice(i, i + 3).map(one));
+    for (let i = 0; i < codes.length; i += 4) await Promise.all(codes.slice(i, i + 4).map(one));
   };
   async function finGlance(code, put) {
     const miss = m => `<p class="sub">${m}</p>`;
