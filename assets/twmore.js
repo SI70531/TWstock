@@ -640,7 +640,7 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
 
 /* cards that fill up after a run (分析團隊, 提問, 股利與填息, 盤前／盤中分析, 週回顧, …): a 收合／展開 button in the head; running something opens the card first */
 (function () {
-  const NAMES = new Set(["分析團隊", "提問", "股利與填息", "盤前分析", "盤中分析", "週回顧", "持股走勢與 0050 比較"]);
+  const NAMES = new Set(["分析團隊", "提問", "股利與填息", "持股走勢與 0050 比較"]);
   const E = "cubic-bezier(.16,1,.3,1)";
   const isFolded = card => (card.__want != null ? card.__want : card.classList.contains("cfold"));
   function setFold(card, fold, animate) {

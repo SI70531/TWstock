@@ -464,3 +464,8 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
 .dcard.cfold > :not(.aihead) { display: none !important; }
 .foldbtn { min-height: 30px; padding: 0 12px; font-size: var(--text-sm); margin-left: auto; }
 .aihead .foldbtn + .foldbtn { display: none; }
+
+/* 分析 page: the generate buttons sit at the right end of the card header (these cards have no fold button) */
+.dcard.pm > .aihead, .dcard.wk > .aihead { display: flex; align-items: center; }
+.dcard.pm > .aihead .pmgo, .dcard.pm > .aihead .mdgo, .dcard.wk > .aihead .wkgo { margin-left: auto; order: 3; }
+.dcard.pm > .aihead .mdclosed { margin-left: auto; margin-right: 0; order: 2; text-align: right; }
