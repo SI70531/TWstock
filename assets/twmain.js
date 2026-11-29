@@ -1018,6 +1018,7 @@
     const el = $("#dpPre .clout");
     $$(".runmsg", el).forEach(x => x.remove());
     b.disabled = true; b.textContent = "整理中…";
+    el.insertAdjacentHTML("afterbegin", `<div class="aiwait"><i></i><i></i><i></i><i></i><i></i></div>`);
     try {
       const r = await fetch(WORKER + "/tw/close/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
       const j = await r.json().catch(() => null);
@@ -1029,10 +1030,10 @@
     } catch (e) {
       /* a long run can outlast the connection even though the summary was written and sent: look for it before saying it failed */
       await new Promise(r => setTimeout(r, 4000));
-      try { const j = await J(`${WORKER}/tw/close`); if (j.note && Date.now() - j.note.at < 300000) { clPaint(j, true); b.disabled = false; b.textContent = "產生"; return; } } catch (e2) {}
+      try { const j = await J(`${WORKER}/tw/close`); if (j.note && Date.now() - j.note.at < 300000) { clPaint(j, true); $$(".aiwait", el).forEach(x => x.remove()); b.disabled = false; b.textContent = "產生"; return; } } catch (e2) {}
       el.insertAdjacentHTML("afterbegin", `<p class="runmsg sub warn">${/[一-鿿]/.test(e.message || "") ? esc(e.message) : "連線中斷，請稍後重新整理。"}</p>`);
     }
-    b.disabled = false; b.textContent = "產生";
+    $$(".aiwait", el).forEach(x => x.remove()); b.disabled = false; b.textContent = "產生";
   }
 
   /* ---------------- 週回顧 (written by the Worker on Saturday 09:00, or on request when the last one is old) ---------------- */
@@ -1067,10 +1068,10 @@
       wkPaint({ note: j }, true);
     } catch (e) {
       await new Promise(r => setTimeout(r, 4000));
-      try { const j = await J(`${WORKER}/tw/week`); if (j.note && Date.now() - j.note.at < 300000) { wkPaint(j, true); b.disabled = false; b.textContent = "產生"; return; } } catch (e2) {}
+      try { const j = await J(`${WORKER}/tw/week`); if (j.note && Date.now() - j.note.at < 300000) { wkPaint(j, true); $$(".aiwait", el).forEach(x => x.remove()); b.disabled = false; b.textContent = "產生"; return; } } catch (e2) {}
       el.insertAdjacentHTML("afterbegin", `<p class="runmsg sub warn">${/[一-鿿]/.test(e.message || "") ? esc(e.message) : "連線中斷，請稍後重新整理。"}</p>`);
     }
-    b.disabled = false; b.textContent = "產生";
+    $$(".aiwait", el).forEach(x => x.remove()); b.disabled = false; b.textContent = "產生";
   }
 
   /* ---------------- 股票 tab: 清單 / 選股 / 營收 / 族群 / 法人, one shown at a time ---------------- */
@@ -1488,7 +1489,7 @@
     if (ASK.code !== code) { out.innerHTML = ""; ASK.code = code; }
     $$(".runmsg", out).forEach(x => x.remove());
     const item = document.createElement("div"); item.className = "askitem";
-    item.innerHTML = `<div class="askq">${esc(q)}</div><div class="aska"><div class="aiwait"><i></i><i></i><i></i></div></div>`;
+    item.innerHTML = `<div class="askq">${esc(q)}</div><div class="aska"><div class="aiwait"><i></i><i></i><i></i><i></i><i></i></div></div>`;
     out.insertBefore(item, out.firstChild); inp.value = ""; go.disabled = true;
     try {
       await Promise.all([loadFund(), loadChip()]);
@@ -2319,11 +2320,12 @@
     const el = $(mid ? "#dpPre .mdout" : "#dpPre .pmout"), path = mid ? "midday" : "premarket";
     $$(".runmsg", el).forEach(x => x.remove());
     b.disabled = true; b.textContent = "分析中…";
+    el.insertAdjacentHTML("afterbegin", `<div class="aiwait"><i></i><i></i><i></i><i></i><i></i></div>`);
     const t0 = Date.now() - 5000;
     try {
       const r = await fetch(WORKER + "/tw/" + path + "/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) });
       const j = await r.json().catch(() => null);
-      if (mid && j && j.error && j.error.status === "MARKET_CLOSED") { MD_HOLIDAY = true; b.disabled = false; b.textContent = "分析"; mdGate(); return; }
+      if (mid && j && j.error && j.error.status === "MARKET_CLOSED") { MD_HOLIDAY = true; $$(".aiwait", el).forEach(x => x.remove()); b.disabled = false; b.textContent = "分析"; mdGate(); return; }
       if (!r.ok || !j || !j.analysis) throw new Error(aiLimitMsg(j) || (j && j.error && /[一-鿿]/.test(j.error.message || "") ? j.error.message : "暫時沒有回應，過幾分鐘再試"));
       pmPaint({ note: j }, true, mid);
       const tg = j.sent === "sent" ? "已傳到 Telegram。" : j.sent && j.sent !== "off" ? "Telegram 沒有送出：" + j.sent : "";
@@ -2334,13 +2336,13 @@
         el.insertAdjacentHTML("afterbegin", `<p class="runmsg sub">連線中斷了，伺服器還在分析，等它完成…</p>`);
         for (let k = 0; k < 12; k++) {
           await new Promise(r => setTimeout(r, 10000));
-          try { const j = await J(`${WORKER}/tw/${path}`); if (j.note && j.note.at >= t0) { $$(".runmsg", el).forEach(x => x.remove()); pmPaint(j, true, mid); b.disabled = false; b.textContent = "分析"; return; } } catch (e2) {}
+          try { const j = await J(`${WORKER}/tw/${path}`); if (j.note && j.note.at >= t0) { $$(".runmsg", el).forEach(x => x.remove()); pmPaint(j, true, mid); $$(".aiwait", el).forEach(x => x.remove()); b.disabled = false; b.textContent = "分析"; return; } } catch (e2) {}
         }
         $$(".runmsg", el).forEach(x => x.remove());
       }
       el.insertAdjacentHTML("afterbegin", `<p class="runmsg sub warn">${/[一-鿿]/.test(e.message || "") ? esc(e.message) : "沒有等到新的分析，可能是額度用完或忙碌，過幾分鐘再按一次。"}</p>`);
     }
-    b.disabled = false; b.textContent = "分析";
+    $$(".aiwait", el).forEach(x => x.remove()); b.disabled = false; b.textContent = "分析";
   }
 
 
