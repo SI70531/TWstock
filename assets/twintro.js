@@ -6,6 +6,9 @@
   try { seen = sessionStorage.getItem("twintro-seen") === "1" && !/[?&]intro=1/.test(location.search); sessionStorage.setItem("twintro-seen", "1"); } catch (e) {}
   if (robot || seen) return;
 
+  /* counts every request the page makes while the intro plays */
+  const NET = window.__twNet = { pend: 0, done: 0, total: 0 };
+  if (window.fetch) { const of = window.fetch; window.fetch = function () { NET.pend++; NET.total++; const end = () => { NET.pend--; NET.done++; }; let r; try { r = of.apply(this, arguments); } catch (e) { end(); throw e; } r.then(end, end); return r; }; }
   const fx = document.createElement("canvas");
   fx.id = "fx"; fx.setAttribute("aria-hidden", "true");
   document.body.appendChild(fx);
@@ -147,13 +150,27 @@
     const onKey = e => { if (e.key === "Escape" || e.key === "Enter" || e.key === " ") reveal(); };
     el.addEventListener("click", reveal);
     document.addEventListener("keydown", onKey);
-    /* the intro is a real stage: the site only opens once its first data has arrived (and the show has played), or after 9 s at most */
-    let ready = false, played = false;
-    const st = document.createElement("div"); st.className = "sk ld"; st.style.bottom = "84px"; st.textContent = "載入資料中…"; el.appendChild(st);
-    const go = () => { if (ready && played) { st.remove(); reveal(); } };
-    document.addEventListener("twdash:list", () => { ready = true; go(); }, { once: true });
-    setTimeout(() => { played = true; go(); }, 3100);
-    setTimeout(() => { ready = true; go(); }, 9000);
+    /* the intro is a real stage: the site opens once the show has played AND everything it reads has arrived (first list, every request settled for a moment, fonts), so nothing hitches afterwards.
+       After 9 s it opens whatever is still missing; those parts say "讀取中…" or "讀不到" themselves. If the show ends before the data does, the status line and a progress bar carry the wait. */
+    let listIn = false, played = false, fontsIn = false, idleSince = 0;
+    const st = document.createElement("div"); st.className = "sk ld"; st.style.bottom = "84px"; el.appendChild(st);
+    const bar = document.createElement("div"); bar.style.cssText = "position:absolute;left:50%;bottom:64px;width:min(240px,60vw);height:3px;margin-left:calc(min(240px,60vw) / -2);border-radius:3px;background:rgba(127,127,127,.25);overflow:hidden";
+    const fill = document.createElement("i"); fill.style.cssText = "display:block;height:100%;width:0;background:var(--color-accent);border-radius:3px;transition:width .3s ease"; bar.appendChild(fill); el.appendChild(bar);
+    document.addEventListener("twdash:list", () => { listIn = true; }, { once: true });
+    try { document.fonts.ready.then(() => { fontsIn = true; }); } catch (e) { fontsIn = true; }
+    setTimeout(() => { played = true; }, 3100);
+    const T_START = performance.now();
+    (function wait() {
+      if (closed) return;
+      const net = window.__twNet || { pend: 0, done: 0, total: 0 }, now = performance.now();
+      if (net.pend === 0 && listIn) { if (!idleSince) idleSince = now; } else idleSince = 0;
+      const settled = idleSince && now - idleSince > 700 && fontsIn;
+      const prog = Math.max(Math.min((now - T_START) / 9000, 1) * .35, net.total ? net.done / net.total : 0);
+      fill.style.width = (settled ? 100 : Math.min(prog, .96) * 100).toFixed(0) + "%";
+      st.textContent = "載入資料中… " + net.done + "/" + net.total;
+      if (played && (settled || now - T_START > 9000)) { st.remove(); bar.remove(); reveal(); return; }
+      requestAnimationFrame(wait);
+    })();
   }
 
   playIntro();
