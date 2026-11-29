@@ -151,13 +151,14 @@
     el.addEventListener("click", reveal);
     document.addEventListener("keydown", onKey);
     /* the intro is a real stage: the site opens once the show has played AND everything it reads has arrived (first list, every request settled for a moment, fonts), so nothing hitches afterwards.
-       After 9 s it opens whatever is still missing; those parts say "讀取中…" or "讀不到" themselves. If the show ends before the data does, the status line and a progress bar carry the wait. */
+       After 20 s it opens whatever is still missing; those parts say "讀取中…" or "讀不到" themselves. If the show ends before the data does, the status line and a progress bar carry the wait. */
     let listIn = false, played = false, fontsIn = false, idleSince = 0;
     const st = document.createElement("div"); st.className = "sk ld"; st.style.bottom = "84px"; el.appendChild(st);
     const bar = document.createElement("div"); bar.style.cssText = "position:absolute;left:50%;bottom:64px;width:min(240px,60vw);height:3px;margin-left:calc(min(240px,60vw) / -2);border-radius:3px;background:rgba(127,127,127,.25);overflow:hidden";
     const fill = document.createElement("i"); fill.style.cssText = "display:block;height:100%;width:0;background:var(--color-accent);border-radius:3px;transition:width .3s ease"; bar.appendChild(fill); el.appendChild(bar);
     let preDone = false;
-    document.addEventListener("twdash:list", () => { listIn = true; Promise.resolve(window.twPreStocks && window.twPreStocks()).catch(() => {}).then(() => { preDone = true; }); }, { once: true });
+    let coreIn = false, preStarted = false;
+    document.addEventListener("twdash:list", () => { listIn = true; }, { once: true });
     try { document.fonts.ready.then(() => { fontsIn = true; }); } catch (e) { fontsIn = true; }
     setTimeout(() => { played = true; }, 3100);
     const T_START = performance.now(); let shown = 0;
@@ -165,12 +166,15 @@
       if (closed) return;
       const net = window.__twNet || { pend: 0, done: 0, total: 0 }, now = performance.now();
       if (net.pend === 0 && listIn) { if (!idleSince) idleSince = now; } else idleSince = 0;
-      const settled = idleSince && now - idleSince > 700 && fontsIn && preDone;
-      const prog = Math.max(Math.min((now - T_START) / 9000, 1) * .35, net.total ? net.done / net.total : 0);
+      /* two stages: first everything the pages need (up to 20 s, slow phones included), then the stocks\' data cards, which may use whatever is left of the first 9 s */
+      if (!coreIn && idleSince && now - idleSince > 700 && fontsIn) coreIn = true;
+      if (coreIn && !preStarted) { preStarted = true; Promise.resolve(window.twPreStocks && window.twPreStocks()).catch(() => {}).then(() => { preDone = true; }); }
+      const settled = coreIn && (preDone || now - T_START > 9000);
+      const prog = Math.max(Math.min((now - T_START) / 20000, 1) * .35, net.total ? net.done / net.total : 0);
       shown = Math.max(shown, settled ? 1 : Math.min(prog, .96));   /* never moves backwards when more requests turn up */
       fill.style.width = (shown * 100).toFixed(0) + "%";
       st.textContent = "載入資料中…";
-      if (played && (settled || now - T_START > 9000)) { st.remove(); bar.remove(); reveal(); return; }
+      if (played && (settled || now - T_START > 20000)) { st.remove(); bar.remove(); reveal(); return; }
       requestAnimationFrame(wait);
     })();
   }
