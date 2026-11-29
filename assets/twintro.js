@@ -91,7 +91,7 @@
       '<div class="vig"></div>' +
       '<div class="tape t">' + tape(0) + '</div><div class="tape b">' + tape(1) + '</div>' +
       '<div class="center"><div class="mk">TW</div><div class="ti"><span class="tx"></span><i class="cur"></i></div><div class="sub">台股研究</div></div>' +
-      '<div class="sk">點一下跳過</div>';
+      '';
     document.body.appendChild(el);
 
     /* candles grow one after another */
@@ -116,13 +116,12 @@
     })(T0);
 
     /* the mark pops, the name types itself out */
-    const mk = el.querySelector(".mk"), tx = el.querySelector(".tx"), sub = el.querySelector(".sub"), sk = el.querySelector(".sk"), C = el.querySelector(".center");
+    const mk = el.querySelector(".mk"), tx = el.querySelector(".tx"), sub = el.querySelector(".sub"), C = el.querySelector(".center");
     mk.animate([{ transform: "scale(.3)", opacity: 0 }, { transform: "scale(1.18)", opacity: 1, offset: .6 }, { transform: "scale(1)", opacity: 1 }],
       { duration: 620, delay: 1000, easing: "cubic-bezier(.3,1.3,.5,1)", fill: "both" });
     setTimeout(() => { if (!closed) { const [mx, my] = rectCenter(mk); spawn(mx, my, 46, Object.assign({ v0: 80, v1: 360, l0: .5, l1: 1, s0: 1.2, s1: 3, c: GREENS, drag: .93, force: "dark" }, FULL)); } }, 1150);
     "TWstock".split("").forEach((ch, i) => setTimeout(() => { if (!closed) tx.textContent += ch; }, 1550 + i * 85));
     sub.animate([{ opacity: 0, letterSpacing: "1.3em" }, { opacity: 1, letterSpacing: ".5em" }], { duration: 700, delay: 2200, easing: "ease-out", fill: "both" });
-    sk.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 600, delay: 500, fill: "both" });
 
     /* the way out: a circle opens from the middle and the site shows through it */
     const ring = document.createElement("div");
@@ -131,9 +130,7 @@
     function reveal() {
       if (closed) return;
       closed = true;
-      document.removeEventListener("keydown", onKey);
       C.animate([{ transform: "none", opacity: 1 }, { transform: "scale(1.5)", opacity: 0 }], { duration: 520, easing: "cubic-bezier(.23,1,.32,1)", fill: "forwards" });
-      sk.remove();
       const R = Math.hypot(W, H) / 2 + 30, t0 = performance.now(), D = 1000;
       ring.style.opacity = "1";
       setTimeout(() => { if (window.twReplayPage) window.twReplayPage(); }, 120);
@@ -147,9 +144,6 @@
         else { el.remove(); ring.remove(); fx.remove(); }
       })(t0);
     }
-    const onKey = e => { if (e.key === "Escape" || e.key === "Enter" || e.key === " ") reveal(); };
-    el.addEventListener("click", reveal);
-    document.addEventListener("keydown", onKey);
     /* the intro is a real stage: the site opens once the show has played AND everything it reads has arrived (first list, every request settled for a moment, fonts), so nothing hitches afterwards.
        After 20 s it opens whatever is still missing; those parts say "讀取中…" or "讀不到" themselves. If the show ends before the data does, the status line and a progress bar carry the wait. */
     let listIn = false, played = false, fontsIn = false, idleSince = 0;
