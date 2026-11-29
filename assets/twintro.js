@@ -160,15 +160,16 @@
     document.addEventListener("twdash:list", () => { listIn = true; Promise.resolve(window.twPreStocks && window.twPreStocks()).catch(() => {}).then(() => { preDone = true; }); }, { once: true });
     try { document.fonts.ready.then(() => { fontsIn = true; }); } catch (e) { fontsIn = true; }
     setTimeout(() => { played = true; }, 3100);
-    const T_START = performance.now();
+    const T_START = performance.now(); let shown = 0;
     (function wait() {
       if (closed) return;
       const net = window.__twNet || { pend: 0, done: 0, total: 0 }, now = performance.now();
       if (net.pend === 0 && listIn) { if (!idleSince) idleSince = now; } else idleSince = 0;
       const settled = idleSince && now - idleSince > 700 && fontsIn && preDone;
       const prog = Math.max(Math.min((now - T_START) / 9000, 1) * .35, net.total ? net.done / net.total : 0);
-      fill.style.width = (settled ? 100 : Math.min(prog, .96) * 100).toFixed(0) + "%";
-      st.textContent = "載入資料中… " + net.done + "/" + net.total;
+      shown = Math.max(shown, settled ? 1 : Math.min(prog, .96));   /* never moves backwards when more requests turn up */
+      fill.style.width = (shown * 100).toFixed(0) + "%";
+      st.textContent = "載入資料中…";
       if (played && (settled || now - T_START > 9000)) { st.remove(); bar.remove(); reveal(); return; }
       requestAnimationFrame(wait);
     })();
