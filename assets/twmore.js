@@ -604,7 +604,7 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
   const seen = new WeakSet();
   const io = new IntersectionObserver(es => es.forEach(en => {
     const c = en.target;
-    if (en.isIntersecting) { const was = out.get(c); if (!seen.has(c) || (was && performance.now() - was > 400)) { seen.add(c); setTimeout(() => grow(c), 30); } out.delete(c); }
+    if (en.isIntersecting) { const was = out.get(c); if (!seen.has(c) || (was && performance.now() - was > 100)) { seen.add(c); setTimeout(() => grow(c), 30); } out.delete(c); }
     else out.set(c, performance.now());
   }), { threshold: 0.05 });
   /* opening a tab: every bar in it grows again, however recently it was seen */

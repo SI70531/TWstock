@@ -223,7 +223,7 @@
         const was = out.get(c); out.delete(c);
         const first = !seen.has(c); seen.add(c);
         if (first && performance.now() < T0 + 3000) return;               /* in view from the start: its own entrance has just played */
-        if (first || (was && performance.now() - was > 400)) {
+        if (first || (was && performance.now() - was > 100)) {
           window.twNumIn(c);
           const svg = c.querySelector(".cbox svg.kchart");
           if (svg && svg.animate) svg.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 750, easing: "cubic-bezier(.3,.7,.3,1)" });
