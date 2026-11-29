@@ -469,3 +469,6 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
 .dcard.pm > .aihead, .dcard.wk > .aihead { display: flex; align-items: center; }
 .dcard.pm > .aihead .pmgo, .dcard.pm > .aihead .mdgo, .dcard.wk > .aihead .wkgo { margin-left: auto; order: 3; }
 .dcard.pm > .aihead .mdclosed { margin-left: auto; margin-right: 0; order: 2; text-align: right; }
+
+/* 成交量前 10 is a fixed ten rows: the card ends after them instead of stretching to the height of the card beside it */
+.bd-vol { align-self: start; }
