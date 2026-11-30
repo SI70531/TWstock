@@ -493,3 +493,12 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
 /* the rolling digit: a clipped inline box sits its baseline on its bottom edge, which lifted the changed digits above their neighbours (and dropped them back when the roll ended). Top-aligned to the line, it stays level all the way through. */
 .odo { vertical-align: top; height: var(--odh, 1lh); line-height: var(--odh, 1lh); }
 .odo i { height: var(--odh, 1lh); line-height: var(--odh, 1lh); }
+
+/* 國際行情: a month of closes under each number (single blue line, dashed base); the line draws in once, not on every refresh */
+.wdcell { position: relative; }
+.wdcell .wdsp { display: block; width: 100%; height: 40px; margin-top: auto; overflow: visible; }
+.wdcell .wdsp path { fill: none; stroke: #3b82c4; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.wdcell .wdsp .spbase { vector-effect: non-scaling-stroke; }
+.wdcell .wdnone { margin-top: auto; font-size: var(--text-xs); color: var(--color-muted); }
+.wdgrid.wdin .wdsp path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: wddraw 1.5s var(--ease-out, ease-out) forwards; }
+@keyframes wddraw { to { stroke-dashoffset: 0; } }

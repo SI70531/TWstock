@@ -1261,6 +1261,15 @@
     });
     paintIdx(); paintSparks();
   }
+  /* the daily closes of the last month under each 國際行情 cell; the day before the last close is the dashed base line */
+  function wdSpark(r) {
+    const h = Array.isArray(r.hist) ? r.hist.map(x => x[1]).filter(v => ok(v)) : [];
+    if (h.length < 3) return '<small class="wdnone">讀不到走勢</small>';
+    const lo = Math.min(...h), hi = Math.max(...h), span = hi - lo || 1, n = h.length - 1, Y = v => (36 - (v - lo) / span * 32).toFixed(1);
+    const d = h.map((v, k) => (k ? "L" : "M") + (k / n * 120).toFixed(1) + " " + Y(v)).join(""), base = Y(h[n - 1 >= 0 ? n - 1 : 0]);
+    return `<svg class="wdsp" viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true"><line class="spbase" x1="0" x2="120" y1="${base}" y2="${base}"/><path d="${d}" pathLength="1"/></svg>`;
+  }
+  let wdDrawn = false;
   async function wdLoad() {
     const el = $("#dpOverview .wdout"); if (!el) return;
     try {
@@ -1268,7 +1277,8 @@
       if (!rows.length) throw 0;
       usPaint(rows);
       const dg = r => (/殖利率/.test(r.name) ? 3 : r.last >= 1000 ? 0 : 2);
-      el.innerHTML = `<div class="wdgrid">${rows.filter(r => !/^(S&P 500|Nasdaq|道瓊|費城半導體|加權指數)$/.test(r.name) && !/^\^(GSPC|IXIC|DJI|SOX|TWII)$/.test(r.symbol || "")).map(r => `<div class="wdcell"><span>${esc(r.name)}</span><b>${fmt(r.last, dg(r))}</b><i class="${/VIX/.test(r.name) ? tone(-r.changePct) : tone(r.changePct)}">${r.changePct == null ? "—" : pct(r.changePct)}</i></div>`).join("")}</div>`;
+      el.innerHTML = `<div class="wdgrid${wdDrawn ? "" : " wdin"}">${rows.filter(r => !/^(S&P 500|Nasdaq|道瓊|費城半導體|加權指數)$/.test(r.name) && !/^\^(GSPC|IXIC|DJI|SOX|TWII)$/.test(r.symbol || "")).map(r => `<div class="wdcell"><span>${esc(r.name)}</span><b>${fmt(r.last, dg(r))}</b><i class="${/VIX/.test(r.name) ? tone(-r.changePct) : tone(r.changePct)}">${r.changePct == null ? "—" : pct(r.changePct)}</i>${wdSpark(r)}</div>`).join("")}</div>`;
+      wdDrawn = true;
       const t = rows.map(r => r.asOfTaipei).filter(Boolean).sort().pop(); $("#dpOverview .wdn").textContent = t ? t.slice(5).replace("-", "/") + " 更新" : "";
     } catch (e) { const why = e === 0 ? "Worker 沒有回傳美股資料" : whyOf(e); IDX.filter(i => i.us).forEach(i => Object.assign(i, { why, z: NaN, y: NaN, h: NaN, l: NaN, src: "", rt: false, hist: null })); try { paintIdx(); } catch (er) {} el.innerHTML = `<p class="sub">讀不到資料（${why}）。</p>`; }
   }
