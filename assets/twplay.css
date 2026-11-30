@@ -543,3 +543,6 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
 /* 期現貨價差 range chips: small, like the other chip rows */
 .bsr { display: inline-flex; align-items: center; gap: 6px; }
 .bsr .chip { padding: 3px 12px; min-height: 0; font-size: var(--text-xs); line-height: 1.3; }
+
+/* 期現貨價差 and 國際行情 keep one fixed size while loading and once loaded */
+@media (min-width: 901px) { .board3 > .dcard.bs, .board3 > .dcard.wd { min-height: 880px; } }
