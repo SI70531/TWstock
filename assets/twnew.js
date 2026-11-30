@@ -205,6 +205,15 @@
     const day = new Date().toDateString(); if (bsDay === day) return; bsDay = day; bsPts = [];
     try { const o = JSON.parse(localStorage.getItem("twbs") || "null"); if (o && o.day === day && Array.isArray(o.p)) bsPts = o.p.filter(x => x && x.t > 0 && Number.isFinite(x.v)); } catch (e) {}
   }
+  /* fill the day from the two intraday charts (台指期 and 加權指數), so minutes the page was not open for are still drawn; only real trading gaps stay open */
+  function bsBackfill() {
+    bsLoad(); const f = A.tick("fut"), s = A.tick("t00"); if (!f || !s || !f.pts || !s.pts || !f.pts.length || !s.pts.length) return;
+    const d0 = new Date(); d0.setHours(0, 0, 0, 0); const t0 = d0.getTime(), sp = s.pts.map(p => [p[0] * 1000, p[1]]).filter(p => p[1] > 0).sort((a, b) => a[0] - b[0]);
+    if (!sp.length) return; const seen = new Set(bsPts.map(p => Math.floor(p.t / 60000))), add = []; let j = 0;
+    f.pts.forEach(p => { const t = p[0] * 1000, fv = p[1]; if (!(fv > 0) || t < t0 || t > Date.now() || seen.has(Math.floor(t / 60000))) return; while (j + 1 < sp.length && sp[j + 1][0] <= t) j++; if (sp[j][0] > t + 60000) return; seen.add(Math.floor(t / 60000)); add.push({ t, v: Math.round((fv - sp[j][1]) * 100) / 100 }); });
+    if (!add.length) return; bsPts = bsPts.concat(add).sort((a, b) => a.t - b.t); if (bsPts.length > 3000) bsPts = bsPts.slice(-3000);
+    try { localStorage.setItem("twbs", JSON.stringify({ day: bsDay, p: bsPts })); } catch (e) {}
+  }
   function bsRecord(v) {
     bsLoad(); v = Math.round(v * 100) / 100; const now = Date.now(), L = bsPts[bsPts.length - 1];
     if (L && L.v === v && now - L.t < 30000) return;
@@ -287,7 +296,7 @@
       <div class="bsbar"><i class="${cls}" style="${d >= 0 ? "left:50%" : "right:50%"};width:${w.toFixed(1)}%"></i></div>
       <div class="bskv">${[["台指期 今日", fut], ["加權指數 今日", spot]].map(([t, x]) => { const c = x.z > 0 && x.y > 0 ? x.z - x.y : NaN; return `<div><span>${t}</span><b class="${A.tone(c)}">${Number.isFinite(c) ? (c > 0 ? "+" : "") + A.fmt(c, 2) + "（" + A.pct(c / x.y * 100) + "）" : "讀不到"}</b><i>${x.h > 0 && x.l > 0 ? `高 ${A.fmt(x.h, 2)}・低 ${A.fmt(x.l, 2)}` : "高低讀不到"}</i></div>`; }).join("")}</div>
       <p class="sub bsnote">${d > 0 ? "正價差：期貨比現貨貴，通常代表市場偏多、願意付溢價。" : d < 0 ? "逆價差：期貨比現貨便宜，通常代表市場偏保守或避險需求多。" : "期貨與現貨幾乎一樣。"}</p>`;
-    bsRecord(d);
+    bsBackfill(); bsRecord(d);
     /* the numbers are rewritten when they change; the chart under them keeps its own zoom and position */
     let first = false;
     if (el.dataset.m !== "1") { first = true; el.dataset.m = "1"; el.dataset.h = ""; BC.host = null; el.innerHTML = `<div class="bstop"></div><div class="bschart"></div>`; }
