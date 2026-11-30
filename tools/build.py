@@ -7,8 +7,8 @@ Run `python3 tools/build.py` after changing any source file (tests/smoke.py fail
 import hashlib, os, re, shutil, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 A = os.path.join(ROOT, "assets")
-CSS = "tokens base twconsole twui twpulse twplay twextra twnew twfx twfx2 twfx3 twds".split()
-JS = "twlab twmain twapp twui twplay twmore twextra twnew twnew2 twfx twfx2 twfx3 twds twmotion".split()
+CSS = "tokens base twconsole twui twpulse twplay twextra twnew twfx twfx2 twfx3 twds twglobe".split()
+JS = "twlab twmain twapp twui twplay twmore twextra twnew twnew2 twfx twfx2 twfx3 twds twmotion twglobe".split()
 
 
 def rd(p):

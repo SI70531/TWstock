@@ -1,6 +1,6 @@
 import { health, twAnalyze, twAsk } from "./worker/ai.js";
 import { ALLOWED, CTX, MAX_BODY, PM_DAY, PM_HOUR } from "./worker/core.js";
-import { ALERT_OPTS, CLOSE_CRON, MID_CRON, WEEK_CRON, twChart, twDayTrade, twFutChip, twHist, twHolders, twInstRank, twLending, twMargin, twMarginTop, twMis, twNewsRoute, twOpen, twOtc, twPe, twQfii, twRt, twSectorHist, twWorldRoute } from "./worker/data.js";
+import { ALERT_OPTS, CLOSE_CRON, MID_CRON, WEEK_CRON, twChart, twDayTrade, twGlobe, twFutChip, twHist, twHolders, twInstRank, twLending, twMargin, twMarginTop, twMis, twNewsRoute, twOpen, twOtc, twPe, twQfii, twRt, twSectorHist, twWorldRoute } from "./worker/data.js";
 import { guard, pmStore } from "./worker/do.js";
 import { bellNotice, closeNote, closeRetry, premarket, reviewRows, spreadTick, tgSend, watchTick, weekNote } from "./worker/notes.js";
 export { AsiaRelay, GeminiRelay, Guard, ErrLog, Daily } from "./worker/do.js";
@@ -44,6 +44,7 @@ export default {
     /* public market data */
     if (url.pathname === "/tw/rt" && req.method === "GET") return twRt(url, json);
     if (url.pathname === "/tw/news" && req.method === "GET") return twNewsRoute(url, json, fail, env);
+    if (url.pathname === "/tw/globe" && req.method === "GET") return twGlobe(url, json, fail);
     if (url.pathname === "/tw/chart" && req.method === "GET") return twChart(url, json, fail);
     if (url.pathname === "/tw/otc" && req.method === "GET") return twOtc(json, fail);
     if (url.pathname === "/tw/hist" && req.method === "GET") return twHist(url, json, fail);

@@ -40,12 +40,21 @@ await t("close summary route answers", async () => { const r = await call("/tw/c
 await t("every data route says plainly why when its source is down (no fake data, no crash)", async () => {
   const real = globalThis.fetch; globalThis.fetch = async () => { throw new Error("network down"); };
   try {
-    for (const p of ["/tw/world", "/tw/instrank", "/tw/daytrade", "/tw/lending", "/tw/qfii", "/tw/futchip", "/tw/holders?c=2330", "/tw/sectorhist", "/tw/margintop", "/tw/hist?c=2330", "/tw/chart?k=t00&r=tick"]) {
+    for (const p of ["/tw/world", "/tw/instrank", "/tw/daytrade", "/tw/lending", "/tw/qfii", "/tw/futchip", "/tw/holders?c=2330", "/tw/sectorhist", "/tw/margintop", "/tw/hist?c=2330", "/tw/chart?k=t00&r=tick", "/tw/globe?c=jp"]) {
       const r = await call(p), j = await r.json();
       if (r.status < 400 || !j.error || !j.error.message) throw new Error(p + " -> " + r.status + " " + JSON.stringify(j).slice(0, 80));
     }
     const rt = await (await call("/tw/rt?c=2330")).json();
     if (rt.q.length || !rt.err) throw new Error("rt invented quotes or hid the reason");
+  } finally { globalThis.fetch = real; }
+});
+await t("他國股市: quotes, day change and lines from Yahoo; a symbol Yahoo lacks is marked, not invented", async () => {
+  const real = globalThis.fetch, now = Math.floor(Date.now() / 1000);
+  globalThis.fetch = async u => { const syms = decodeURIComponent(String(u).split("symbols=")[1]).split(","); return new Response(JSON.stringify({ spark: { result: syms.filter(s => s !== "^TOPX").map(s => ({ symbol: s, response: [{ meta: { regularMarketPrice: 110, previousClose: 100, regularMarketTime: now, currency: "JPY", currentTradingPeriod: { regular: { start: now - 3600, end: now + 3600 } } }, timestamp: [now - 600, now - 300, now], indicators: { quote: [{ close: [105, 108, 110] }] } }] })) } })); };
+  try {
+    const j = await (await call("/tw/globe?c=jp")).json(), rows = j.groups.flatMap(g => g.rows), n = rows.find(r => r.s === "^N225"), tp = rows.find(r => r.s === "^TOPX");
+    eq([j.n, j.open, n.pct, n.pts.length, !!tp.miss, tp.last], ["日本", true, 10, 3, true, undefined]);
+    eq((await call("/tw/globe?c=xx")).status, 400);
   } finally { globalThis.fetch = real; }
 });
 console.log(fail ? `${fail} failed` : "all passed"); process.exit(fail ? 1 : 0);
