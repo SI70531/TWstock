@@ -637,6 +637,7 @@
       /* the first time a card shows its number, its line must be ready too, so the count-up and the line draw start together and end together (give up waiting after 6 s) */
       if (ok(i.z) && !c.dataset.shown) { const sp = $(".spark path", c); if (!(sp && sp.getAttribute("d")) && Date.now() - T_START < 6000) { c.classList.add("ixwait"); return; } c.dataset.shown = "1"; }
       const d = ok(i.z) && ok(i.y) ? i.z - i.y : NaN, t = tone(d), big = $(".big", c);
+      { const lv = ok(i.z) && sessOpen(i.k); c.classList.toggle("ixlive", lv); c.classList.toggle("ixlive-up", lv && d > 0); c.classList.toggle("ixlive-down", lv && d < 0); }   /* framed while its own session is open, the time its number moves live */
       if (i.label) { const sub = i.label.replace(/^[臺台]指期\s*/, "").trim(); const ix = $(".ixn", c), tt = sub ? i.name + " (" + sub + ")" : i.name; if (ix.dataset.t !== tt) { ix.dataset.t = tt; ix.innerHTML = esc(tt) + `<em class="ixen">${i.en}</em>`; } }
       $(".ixsrc", c).textContent = twStamp(i);
       const bt = ok(i.z) ? fmt(i.z, 2) : "—";

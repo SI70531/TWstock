@@ -319,7 +319,7 @@
       const m = el.textContent.replace(/,/g, "").match(/([+-−]?\d+(?:\.\d+)?)%/); if (!m) return;
       const p = parseFloat(m[1].replace("−", "-")), idx = el.classList.contains("ixcard"), th = idx ? 1.5 : 4;
       const dn = /▼/.test(el.textContent) || p < 0, v = dn ? -Math.abs(p) : p;
-      el.classList.toggle("hot-up", v >= th); el.classList.toggle("hot-down", v <= -th);
+      if (idx) { el.classList.remove("hot-up", "hot-down"); } else { el.classList.toggle("hot-up", v >= th); el.classList.toggle("hot-down", v <= -th); }   /* index cards are framed while their session is open (twmain paintIdx), not by size of move */
       el.classList.toggle("limit", !idx && Math.abs(v) >= 9.4);
       el.style.color = ""; if (!idx && Math.abs(v) >= 9.4) el.style.setProperty("color", v > 0 ? "var(--color-up)" : "var(--color-down)");
     });
