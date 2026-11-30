@@ -86,13 +86,15 @@ export default {
     /* the owner's own data (holdings, cash, trades, events, alerts, watchlists) shared by every device: last write per key wins. No login: anyone who calls this can read and change it. */
     if (url.pathname === "/tw/sync" && req.method === "POST") {
       let b; try { b = JSON.parse(bodyText); } catch (e) { return fail(400, "BAD_JSON", "Body is not JSON"); }
-      const ALLOW = { has: k => /^tw[\w.:-]{1,40}$/.test(k) && !/^(twh:|twinst-|twdash-m-|twlog-|twstock-device|tw-sync)/.test(k) };
+      const ALLOW = { has: k => /^tw[\w.:-]{1,40}$/.test(k) && !/^(twh:|twinst-|twdash-m-|twlog-|twstock-device|tw-sync|twres|twbs$|twarch-close|twintro)/.test(k) };
       const cur = ((await pmStore(env, "kv", { k: "sync" })).v) || {}; let ch = false;
       if (req.headers.get("X-TW") !== "1") return fail(403, "PERMISSION_DENIED", "Missing header");
       const prevs = ((await pmStore(env, "kv", { k: "syncprev" })).v) || {};
       for (const [k, x] of Object.entries(b.set || {})) { if (!ALLOW.has(k) || !x || typeof x.t !== "number" || x.v === undefined) continue; if (!cur[k] || x.t > cur[k].t) { if (cur[k] && JSON.stringify(cur[k].v) !== JSON.stringify(x.v)) { prevs[k] = (prevs[k] || []).concat([cur[k]]).slice(-3); } cur[k] = { v: x.v, t: x.t }; ch = true; } }
       if (b.undo) { for (const k of Object.keys(prevs)) { const last = (prevs[k] || []).pop(); if (last && ALLOW.has(k)) { cur[k] = { v: last.v, t: Date.now() }; ch = true; } } await pmStore(env, "kv", { k: "syncprev", set: prevs }); }
       else if (ch) await pmStore(env, "kv", { k: "syncprev", set: prevs });
+      /* caches and large browser-only records are not synced: drop any that an older page stored here, so they cannot fill the space */
+      for (const k of Object.keys(cur)) if (!ALLOW.has(k)) { delete cur[k]; ch = true; }
       if (ch) { if (JSON.stringify(cur).length > 400000) return fail(413, "TOO_BIG", "Too much data to sync"); await pmStore(env, "kv", { k: "sync", set: cur }); }
       return json({ data: cur }, 200, { "Cache-Control": "no-store" });
     }

@@ -554,7 +554,7 @@
   const taxAmt = (code, v) => Math.round(v * taxRate(code));
   function buildSim() {
     simBox().innerHTML = `
-      <div class="dcard"><h3>模擬帳戶（虛擬資金，不會送出任何真實委託）</h3><div class="simsum"></div></div>
+      <div class="dcard"><h3>模擬帳戶（虛擬資金，不會送出任何真實委託）</h3><div class="simsum"></div><p class="sub simsync"></p></div>
       <div class="dcard"><h3>下單</h3>
         <div class="lform"><label>股票 <input class="in" name="code" list="twstocks" autocomplete="off" placeholder="代號或名稱"></label>
           <label>股數（1 張＝1000）<input class="in" name="qty" inputmode="numeric" value="1000"></label>
@@ -616,6 +616,7 @@
   }
   function paintSim() {
     const el = simBox(), a = account(), F = A.fmt;
+    setTimeout(() => { try { paintSyncState(); } catch (e) {} }, 0);
     const rows = a.pos.map(p => { const s = A.DB.by.get(p.code), px = s && s.price > 0 ? s.price : NaN, mv = px * p.qty; return Object.assign({ px, mv, pnl: mv - p.cost }, p); });
     const unknown = rows.some(r => !ok(r.mv)), mv = rows.reduce((t, r) => t + (ok(r.mv) ? r.mv : r.cost), 0), eq = a.cash + mv;
     const sells = a.log.filter(t => t.side === "sell"), realized = sells.reduce((t, x) => t + x.pnl, 0), wins = sells.filter(x => x.pnl > 0).length;
@@ -777,6 +778,8 @@
   document.addEventListener("twdash:alertsync", e => { tgState = e.detail; if (A) paintTg(); });
   /* holdings synced from another device, or changed on the page: the size and backup cards keep their own values */
   document.addEventListener("tw:synced", () => { if (A && simShown()) paintSim(); });
+  const paintSyncState = () => { const m = simBox() && simBox().querySelector(".simsync"); if (!m) return; const S = window.__twSync; const t = S && (S.ok ? "跨裝置同步：" + new Date(S.ok).toLocaleTimeString("zh-TW", { hour12: false, timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit" }) + " 已同步" : "跨裝置同步失敗：" + S.err); if (m.textContent !== (t || "")) m.textContent = t || ""; };
+  document.addEventListener("tw:syncstate", paintSyncState); document.addEventListener("tw:synced", () => setTimeout(paintSyncState, 0));
   /* this file loads after twmain.js, which has usually said "ready" already */
   if (window.TWDash && window.TWDash.api) init(); else document.addEventListener("twdash:ready", init, { once: true });
 })();
