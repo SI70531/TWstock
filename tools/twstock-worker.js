@@ -2,14 +2,14 @@ import { health, twAnalyze, twAsk } from "./worker/ai.js";
 import { ALLOWED, CTX, MAX_BODY, PM_DAY, PM_HOUR } from "./worker/core.js";
 import { ALERT_OPTS, CLOSE_CRON, MID_CRON, WEEK_CRON, twChart, twDayTrade, twFutChip, twHist, twHolders, twInstRank, twLending, twMargin, twMarginTop, twMis, twNewsRoute, twOpen, twOtc, twPe, twQfii, twRt, twSectorHist, twWorldRoute } from "./worker/data.js";
 import { guard, pmStore } from "./worker/do.js";
-import { bellNotice, closeNote, closeRetry, premarket, reviewRows, tgSend, watchTick, weekNote } from "./worker/notes.js";
+import { bellNotice, closeNote, closeRetry, premarket, reviewRows, spreadTick, tgSend, watchTick, weekNote } from "./worker/notes.js";
 export { AsiaRelay, GeminiRelay, Guard, ErrLog, Daily } from "./worker/do.js";
 
    /* the current request's bindings, so the data fetchers can reach the Asia relay */
 export default {
   async scheduled(event, env, ctx) {
     CTX.env = env;
-    if (event.cron === "* * * * *") ctx.waitUntil(Promise.all([watchTick(env, new Date(event.scheduledTime)).catch(() => {}), bellNotice(env, new Date(event.scheduledTime)).catch(() => {}), closeRetry(env, new Date(event.scheduledTime)).catch(() => {})]));
+    if (event.cron === "* * * * *") ctx.waitUntil(Promise.all([spreadTick(env, new Date(event.scheduledTime)).catch(() => {}), watchTick(env, new Date(event.scheduledTime)).catch(() => {}), bellNotice(env, new Date(event.scheduledTime)).catch(() => {}), closeRetry(env, new Date(event.scheduledTime)).catch(() => {})]));
     else if (event.cron === CLOSE_CRON) ctx.waitUntil(closeNote(env, true, false));
     else if (event.cron === WEEK_CRON) ctx.waitUntil(weekNote(env, true, false).catch(() => {}));
     else if (event.cron === MID_CRON) ctx.waitUntil((async () => {
@@ -60,6 +60,7 @@ export default {
     if (url.pathname === "/tw/daytrade" && req.method === "GET") return twDayTrade(json, fail);
     if (url.pathname === "/tw/lending" && req.method === "GET") return twLending(json, fail);
     if (url.pathname === "/tw/qfii" && req.method === "GET") return twQfii(json, fail);
+    if (url.pathname === "/tw/spread" && req.method === "GET") return json(await pmStore(env, "bs", {}), 200, { "Cache-Control": "no-store" });
     if (url.pathname === "/tw/review" && req.method === "GET") return json({ rows: await reviewRows(env) }, 200, { "Cache-Control": "no-store" });
     if (url.pathname === "/tw/holders" && req.method === "GET") return twHolders(url, json, fail);
     if (url.pathname === "/tw/pe" && req.method === "GET") return twPe(url, json, fail);

@@ -206,6 +206,15 @@
     try { const o = JSON.parse(localStorage.getItem("twbs") || "null"), c = Date.now() - 864e5; if (o && Array.isArray(o.p)) bsPts = o.p.filter(x => x && x.t > c && Number.isFinite(x.v)); } catch (e) {}
   }
   /* fill the day from the two intraday charts (台指期 and 加權指數), so minutes the page was not open for are still drawn; only real trading gaps stay open */
+  let bsSrv = 0;
+  async function bsServer() {
+    if (Date.now() - bsSrv < 55000) return; bsSrv = Date.now();
+    try {
+      const j = await A.J(`${A.worker}/tw/spread`); if (!j || !Array.isArray(j.pts)) return; bsLoad();
+      const seen = new Set(bsPts.map(p => Math.floor(p.t / 60000))), add = j.pts.filter(x => x && x[0] > 0 && Number.isFinite(x[1]) && !seen.has(Math.floor(x[0] / 60000))).map(x => ({ t: x[0], v: x[1] }));
+      if (!add.length) return; bsPts = bsPts.concat(add).sort((a, b) => a.t - b.t); bsDraw(false);
+    } catch (e) {}
+  }
   function bsBackfill() {
     bsLoad(); const f = A.tick("fut"), s = A.tick("t00"); if (!f || !s || !f.pts || !s.pts || !f.pts.length || !s.pts.length) return;
     const t0 = Date.now() - 864e5, sp = s.pts.map(p => [p[0] * 1000, p[1]]).filter(p => p[1] > 0).sort((a, b) => a[0] - b[0]);
@@ -298,7 +307,7 @@
       <div class="bsbar"><i class="${cls}" style="${d >= 0 ? "left:50%" : "right:50%"};width:${w.toFixed(1)}%"></i></div>
       <div class="bskv">${[["台指期 今日", fut], ["加權指數 今日", spot]].map(([t, x]) => { const c = x.z > 0 && x.y > 0 ? x.z - x.y : NaN; return `<div><span>${t}</span><b class="${A.tone(c)}">${Number.isFinite(c) ? (c > 0 ? "+" : "") + A.fmt(c, 2) + "（" + A.pct(c / x.y * 100) + "）" : "讀不到"}</b><i>${x.h > 0 && x.l > 0 ? `高 ${A.fmt(x.h, 2)}・低 ${A.fmt(x.l, 2)}` : "高低讀不到"}</i></div>`; }).join("")}</div>
       <p class="sub bsnote">${d > 0 ? "正價差：期貨比現貨貴，通常代表市場偏多、願意付溢價。" : d < 0 ? "逆價差：期貨比現貨便宜，通常代表市場偏保守或避險需求多。" : "期貨與現貨幾乎一樣。"}</p>`;
-    bsBackfill(); bsRecord(d);
+    bsBackfill(); bsRecord(d); bsServer();
     /* the numbers are rewritten when they change; the chart under them keeps its own zoom and position */
     let first = false;
     if (el.dataset.m !== "1") { first = true; el.dataset.m = "1"; el.dataset.h = ""; BC.host = null; el.innerHTML = `<div class="bstop"></div><div class="bschart"></div>`; }

@@ -101,6 +101,12 @@ export class Daily {
     }
     if (op === "wl") return Response.json((await st.get("wl")) || { watch: [], hold: [] });
     if (op === "bell") { const k = "bell:" + b.kind, was = await st.get(k); if (was === b.day) return Response.json({ first: false }); await st.put(k, b.day); return Response.json({ first: true }); }
+    /* the day's futures-minus-cash spread, one point a minute, kept for 24 hours so the chart can show the previous session */
+    if (op === "bs") {
+      const c = Date.now() - 864e5; let L = ((await st.get("bs")) || []).filter(x => x[0] > c);
+      if (b.add && Number.isFinite(b.add[1]) && !(L.length && Math.floor(L[L.length - 1][0] / 60000) === Math.floor(b.add[0] / 60000))) { L.push(b.add); if (L.length > 1800) L = L.slice(-1800); await st.put("bs", L); }
+      return Response.json({ pts: L });
+    }
     if (op === "state") { if (b.set) await st.put("al", b.set); return Response.json((await st.get("al")) || {}); }
     const last = (await st.get("last:hist")) || ((await st.get("hist")) || [])[0] || null, list = (await st.get("list:hist")) || ((await st.get("hist")) || []).slice(1).map(x => ({ at: x.at, day: x.day, call: x.analysis && x.analysis.call }));
     return Response.json({ note: last, history: list.slice(0, 6) });

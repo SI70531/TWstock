@@ -525,3 +525,10 @@ export async function closeNote(env, notify, manual) {
   }
   return note;
 }
+/* every minute while a futures session is running: record the spread between the front-month future and the cash index */
+export async function spreadTick(env, now) {
+  if (!env.DAILY) return;
+  const f = await twFut().catch(() => null); if (!f || !(f.z > 0) || f.src === "eod") return;
+  const x = (await twMis(["tse_t00.tw"]).catch(() => [])).find(r => r.c === "t00"); if (!x || !(x.z > 0)) return;
+  await pmStore(env, "bs", { add: [now.getTime(), Math.round((f.z - x.z) * 100) / 100] });
+}
