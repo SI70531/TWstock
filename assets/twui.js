@@ -145,7 +145,7 @@
       const p = Number.isFinite(i.z) && Number.isFinite(i.y) ? (i.z / i.y - 1) * 100 : NaN;
       $$(`.sb-ix[data-k="${i.k}"] b`).forEach(el => {
         /* price and percentage are two spans, so each one rolls on its own and a running animation is left alone until it ends */
-        if (!Number.isFinite(i.z)) { if (el.textContent !== "—") el.textContent = "—"; } else {
+        if (!Number.isFinite(i.z)) { const t = i.why ? "讀不到" : "—"; if (el.textContent !== t) el.textContent = t; el.title = i.why || ""; } else {
           if (el.children.length !== 2) el.innerHTML = '<i class="ixp"></i><i class="ixc"></i>';
           [fmt(i.z, 2), sp(p)].forEach((t, n) => { const e = el.children[n]; if (!RUN.has(e) && e.textContent !== t) e.textContent = t; });
         }
