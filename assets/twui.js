@@ -181,17 +181,22 @@
     Object.assign(el, { __pt: pt, __pb: pb, __mt: mt, __mb: mb });
     const startH = busy ? el.__nat : el.getBoundingClientRect().height, t0 = performance.now(), span = Math.max(80, dur * Math.abs(target - p0));
     el.classList.add("twmoving"); el.style.overflow = "hidden"; el.style.boxSizing = "border-box";
+    /* the padding moves onto the first child as a margin while the panel moves, so the height really reaches 0 and the content never shifts */
+    const fc = el.firstElementChild;
+    if (!busy && fc) { fc.__mt0 = fc.style.marginTop; fc.style.marginTop = (parseFloat(getComputedStyle(fc).marginTop) || 0) + pt + "px"; el.__fc = fc; }
+    el.style.paddingTop = "0px"; el.style.paddingBottom = "0px";
     const fin = () => {
       window.__twShiftUntil = performance.now() + 900; el.__run = 0; el.__p = null; el.__pt = el.__pb = el.__mt = el.__mb = null;
       /* a closed panel is hidden or removed while it is still 0 high: the older fade-out and ghost-copy effects (which would draw it at full size again) skip it */
       if (!to) { el.__noClose = true; try { done && done(); } finally { el.__noClose = false; } }
-      el.classList.remove("twmoving"); ["overflow", "boxSizing", "height", "opacity"].forEach(k => { el.style[k] = ""; });
+      el.classList.remove("twmoving"); ["overflow", "boxSizing", "height", "opacity", "paddingTop", "paddingBottom"].forEach(k => { el.style[k] = ""; }); if (el.__fc) { el.__fc.style.marginTop = el.__fc.__mt0 || ""; el.__fc = null; }
       if (to && done) done();
     };
     const step = now => {
       const t = Math.min(1, (now - t0) / span), p = p0 + (target - p0) * ease(t);
       /* the natural height of the content right now (border added, padding is part of scrollHeight) */
-      const nat = to ? Math.max(el.scrollHeight + (el.offsetHeight - el.clientHeight), 1) : startH;
+      const f2 = el.firstElementChild; if (f2 && f2 !== el.__fc) { if (el.__fc && el.__fc.isConnected) el.__fc.style.marginTop = el.__fc.__mt0 || ""; f2.__mt0 = f2.style.marginTop; f2.style.marginTop = (parseFloat(getComputedStyle(f2).marginTop) || 0) + pt + "px"; el.__fc = f2; }
+      let nat = startH; if (to) { const h0 = el.style.height; el.style.height = "auto"; nat = el.getBoundingClientRect().height + pb; el.style.height = h0; }
       el.__p = p; el.__nat = nat;
       el.style.height = Math.max(0, nat * p) + "px"; el.style.opacity = Math.min(1, p * (to ? 1.6 : 1.4));
       if (t < 1) el.__run = requestAnimationFrame(step); else fin();
