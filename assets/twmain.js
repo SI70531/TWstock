@@ -2214,8 +2214,10 @@
   }
   function paintSparks() {
     IDX.forEach(i => {
-      const svg = $(`.ixcard[data-k="${i.k}"] .spark`), tk = CH[i.k + ":tick"], sd = CH[i.k + ":sday"], d = (tk && tk.pts && tk.pts.length > 1 ? tk : null) || (sd ? { pts: sd.pts.slice(-30).map(h => [h[0], h[1]]), prev: sd.pts[Math.max(0, sd.pts.length - 30)][1] } : null) || (i.hist && i.hist.length > 2 ? { pts: i.hist.map(h => [h[0], h[1]]), prev: i.hist[0][1] } : null); if (!svg || !d || d.pts.length < 2) return;
-      const sg = d.pts.length + ":" + d.pts[d.pts.length - 1][1] + ":" + d.prev + ":" + d.pts[0][0]; if (svg.dataset.sg === sg) return; svg.dataset.sg = sg;
+      let svg = $(`.ixcard[data-k="${i.k}"] .spark`), tk = CH[i.k + ":tick"], sd = CH[i.k + ":sday"], d = (tk && tk.pts && tk.pts.length > 1 ? tk : null) || (sd ? { pts: sd.pts.slice(-30).map(h => [h[0], h[1]]), prev: sd.pts[Math.max(0, sd.pts.length - 30)][1] } : null) || (i.hist && i.hist.length > 2 ? { pts: i.hist.map(h => [h[0], h[1]]), prev: i.hist[0][1] } : null); if (!svg || !d || d.pts.length < 2) return;
+      /* an open futures session whose last trade was a while ago: carry the last price on to now, so the line keeps running like the number does */
+      if (isFut(i.k) && sessOpen(i.k) && d === tk) { const nowS = Math.floor(Date.now() / 1000), L = d.pts[d.pts.length - 1]; if (nowS - L[0] > 120) d = { pts: d.pts.concat([[nowS, L[1]]]), prev: d.prev }; }
+      const sg = d.pts.length + ":" + d.pts[d.pts.length - 1][1] + ":" + d.prev + ":" + d.pts[0][0] + ":" + Math.floor(d.pts[d.pts.length - 1][0] / 60); if (svg.dataset.sg === sg) return; svg.dataset.sg = sg;
       { const card = svg.closest(".ixcard"); let ax = $(".spax", card); if (!ax) { ax = document.createElement("div"); ax.className = "spax"; ax.innerHTML = "<span></span><span></span>"; card.appendChild(ax); } const L = axLabels(d.pts); ax.children[0].textContent = L[0]; ax.children[1].textContent = L[1]; }
       const ys = d.pts.map(p => p[1]), base = ok(d.prev) ? d.prev : ys[0], lo = Math.min(base, ...ys), hi = Math.max(base, ...ys), span = hi - lo || 1, n = ys.length - 1;
       const Y = v => (26 - (v - lo) / span * 24).toFixed(1);

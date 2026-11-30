@@ -23,6 +23,8 @@ export async function twFut(cid = "TXF") {
      so Yahoo Taiwan and cnyes (both carry the front-month TAIEX future, night session included) are tried next */
   const t = new Date(Date.now() + 8 * 3600e3), m = t.getUTCHours() * 60 + t.getUTCMinutes();
   const night = m >= 15 * 60 || m < 5 * 60 + 5, day = m >= 8 * 60 + 45 && m < 13 * 60 + 45;
+  /* a thin contract (the electronics future at night) may not trade for an hour: its last trade still counts as live while it belongs to the session that is running now */
+  const base = Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()) - 8 * 3600e3, sessStart = night ? (m >= 15 * 60 ? base + 15 * 3600e3 : base - 9 * 3600e3) : base + (8 * 60 + 45) * 60e3;
   const tag = (o, live) => Object.assign(o, { src: live ? (night ? "night" : "rt") : "eod", sess: night || m < 8 * 60 + 45 ? "夜盤" : "日盤" });
   const why = [];   /* what each source said, so the page can show why there is no quote */
   for (const mt of night ? ["1"] : ["0", "1"]) {
@@ -50,7 +52,7 @@ export async function twFut(cid = "TXF") {
     if (x && raw("price") > 0 && raw("price") !== lu && raw("price") !== ld) {   /* a quote sitting exactly on the limit price is Yahoo's placeholder, not a trade */
       const at = Date.parse(x.regularMarketTime || ""), tm = at ? new Date(at + 8 * 3600e3).toISOString().slice(11, 19) : "";
       return tag({ n: nm + "近一", z: raw("price"), y: raw("regularMarketPreviousClose"), o: raw("regularMarketOpen"), h: raw("regularMarketDayHigh"), l: raw("regularMarketDayLow"), v: twNum(x.volume), tm, via: "yahoo" },
-        (night || day) && at && Date.now() - at < 20 * 60000);
+        (night || day) && at && at >= sessStart);
     }
     why.push("Yahoo 沒有有效報價（" + (x ? (raw("price") > 0 ? "價格停在漲跌停價" : "價格為空") : "查無商品") + "）");
   } catch (e) { why.push("Yahoo 連不上（" + twClip(e && e.message, 40) + "）"); }
@@ -60,7 +62,7 @@ export async function twFut(cid = "TXF") {
     if (x && twNum(x["6"]) > 0) {
       const at = (+x["200007"] || 0) * 1000, tm = at ? new Date(at + 8 * 3600e3).toISOString().slice(11, 19) : "";
       return tag({ n: nm, z: twNum(x["6"]), y: twNum(x["21"]), o: twNum(x["19"]), h: twNum(x["12"]), l: twNum(x["13"]), v: twNum(x["800001"]), tm, via: "cnyes" },
-        (night || day) && at && Date.now() - at < 20 * 60000);
+        (night || day) && at && at >= sessStart);
     }
     why.push("鉅亨網沒有報價");
   } catch (e) { why.push("鉅亨網連不上（" + twClip(e && e.message, 40) + "）"); }
