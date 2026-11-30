@@ -202,13 +202,13 @@
   /* the day's spread, one point whenever it changes (and every 30 s while it holds), kept in this browser for the day */
   let bsPts = [], bsDay = "";
   function bsLoad() {
-    const day = new Date().toDateString(); if (bsDay === day) return; bsDay = day; bsPts = [];
-    try { const o = JSON.parse(localStorage.getItem("twbs") || "null"); if (o && o.day === day && Array.isArray(o.p)) bsPts = o.p.filter(x => x && x.t > 0 && Number.isFinite(x.v)); } catch (e) {}
+    if (bsDay === "24h") return; bsDay = "24h"; bsPts = [];
+    try { const o = JSON.parse(localStorage.getItem("twbs") || "null"), c = Date.now() - 864e5; if (o && Array.isArray(o.p)) bsPts = o.p.filter(x => x && x.t > c && Number.isFinite(x.v)); } catch (e) {}
   }
   /* fill the day from the two intraday charts (台指期 and 加權指數), so minutes the page was not open for are still drawn; only real trading gaps stay open */
   function bsBackfill() {
     bsLoad(); const f = A.tick("fut"), s = A.tick("t00"); if (!f || !s || !f.pts || !s.pts || !f.pts.length || !s.pts.length) return;
-    const d0 = new Date(); d0.setHours(0, 0, 0, 0); const t0 = d0.getTime(), sp = s.pts.map(p => [p[0] * 1000, p[1]]).filter(p => p[1] > 0).sort((a, b) => a[0] - b[0]);
+    const t0 = Date.now() - 864e5, sp = s.pts.map(p => [p[0] * 1000, p[1]]).filter(p => p[1] > 0).sort((a, b) => a[0] - b[0]);
     if (!sp.length) return; const seen = new Set(bsPts.map(p => Math.floor(p.t / 60000))), add = []; let j = 0;
     f.pts.forEach(p => { const t = p[0] * 1000, fv = p[1]; if (!(fv > 0) || t < t0 || t > Date.now() || seen.has(Math.floor(t / 60000))) return; while (j + 1 < sp.length && sp[j + 1][0] <= t) j++; if (sp[j][0] > t + 60000) return; seen.add(Math.floor(t / 60000)); add.push({ t, v: Math.round((fv - sp[j][1]) * 100) / 100 }); });
     if (!add.length) return; bsPts = bsPts.concat(add).sort((a, b) => a.t - b.t); if (bsPts.length > 3000) bsPts = bsPts.slice(-3000);
@@ -217,7 +217,7 @@
   function bsRecord(v) {
     bsLoad(); v = Math.round(v * 100) / 100; const now = Date.now(), L = bsPts[bsPts.length - 1];
     if (L && L.v === v && now - L.t < 30000) return;
-    bsPts.push({ t: now, v }); if (bsPts.length > 3000) bsPts.shift();
+    bsPts.push({ t: now, v }); { const c = now - 864e5; while (bsPts.length && bsPts[0].t < c) bsPts.shift(); } if (bsPts.length > 3000) bsPts.shift();
     try { localStorage.setItem("twbs", JSON.stringify({ day: bsDay, p: bsPts })); } catch (e) {}
   }
   const bsTime = (t, sec) => new Date(t).toLocaleTimeString("zh-TW", { hour12: false, timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit", second: sec ? "2-digit" : undefined });
@@ -225,14 +225,15 @@
   /* an interactive line: wheel / buttons / pinch to zoom the time axis, drag to move along it, double-click for the whole day; the value axis always fits what is on screen, so the trend fills the chart */
   const BC = { host: null, a: null, b: null, w: 0, h: 236, pl: 46, pr: 12, pt: 14, pb: 26, cls: "", drag: null, ptr: new Map(), at: 0 };
   const bsFull = () => { const t0 = bsPts[0].t, t1 = Math.max(bsPts[bsPts.length - 1].t, Date.now()); return [t0, Math.max(t1, t0 + 120000)]; };
-  const bsView = () => { const [f0, f1] = bsFull(); if (BC.a == null) return [f0, f1]; const sp = Math.min(BC.b - BC.a, f1 - f0); let a = Math.max(f0, Math.min(BC.a, f1 - sp)); return [a, a + sp]; };
+  const bsDef = () => { let i = bsPts.length - 1; while (i > 0 && bsPts[i].t - bsPts[i - 1].t <= 1800000) i--; return Math.min(bsPts[i].t, bsFull()[1] - 120000); };
+  const bsView = () => { const [f0, f1] = bsFull(); if (BC.a == null) return [Math.max(f0, bsDef()), f1]; const sp = Math.min(BC.b - BC.a, f1 - f0); let a = Math.max(f0, Math.min(BC.a, f1 - sp)); return [a, a + sp]; };
   function bsMount(host) {
     if (BC.host === host) return;
     BC.host = host; BC.w = 0;
-    host.innerHTML = `<div class="bsch"><span class="sub">今日價差走勢</span></div><div class="bscw"><svg class="bsc" aria-hidden="true"></svg><div class="bstip" hidden></div></div><div class="bsrng"></div>`;
+    host.innerHTML = `<div class="bsch"><span class="sub">價差走勢</span><span class="chips bsr"><span class="clab">區間</span><button type="button" class="chip" data-r="s">本盤</button><button type="button" class="chip" data-r="d">一天</button></span></div><div class="bscw"><svg class="bsc" aria-hidden="true"></svg><div class="bstip" hidden></div></div><div class="bsrng"></div>`;
     const wrap = host.querySelector(".bscw"), svg = host.querySelector("svg"), tip = host.querySelector(".bstip");
-    const zoom = (k, cx) => { if (bsPts.length < 2) return; const [va, vb] = bsView(), [f0, f1] = bsFull(), sp = vb - va, ns = Math.max(60000, Math.min(f1 - f0, sp * k)); if (ns === sp) return; const fr = Math.max(0, Math.min(1, cx == null ? .5 : cx)); const tc = va + sp * fr; BC.a = Math.max(f0, Math.min(tc - ns * fr, f1 - ns)); BC.b = BC.a + ns; if (ns >= f1 - f0 - 1) BC.a = BC.b = null; bsDraw(false); };
-    host.addEventListener("click", e => { const b = e.target.closest("[data-z]"); if (!b) return; if (b.dataset.z === "all") { BC.a = BC.b = null; bsDraw(true); } else zoom(b.dataset.z === "in" ? 1 / 1.6 : 1.6); });
+    const zoom = (k, cx) => { if (bsPts.length < 2) return; const [va, vb] = bsView(), [f0, f1] = bsFull(), sp = vb - va, ns = Math.max(60000, Math.min(f1 - f0, sp * k)); if (ns === sp) return; const fr = Math.max(0, Math.min(1, cx == null ? .5 : cx)); const tc = va + sp * fr; BC.a = Math.max(f0, Math.min(tc - ns * fr, f1 - ns)); BC.b = BC.a + ns; bsDraw(false); };
+    host.addEventListener("click", e => { const rb = e.target.closest("[data-r]"); if (rb) { if (bsPts.length < 2) return; const [f0, f1] = bsFull(); if (rb.dataset.r === "d") { BC.a = f0; BC.b = f1; } else BC.a = BC.b = null; bsDraw(true); return; } const b = e.target.closest("[data-z]"); if (!b) return; if (b.dataset.z === "all") { BC.a = BC.b = null; bsDraw(true); } else zoom(b.dataset.z === "in" ? 1 / 1.6 : 1.6); });
     const frac = e => { const r = svg.getBoundingClientRect(); return (e.clientX - r.left - BC.pl) / Math.max(1, r.width - BC.pl - BC.pr); };
     wrap.addEventListener("wheel", e => { if (!e.deltaY || bsPts.length < 2) return; e.preventDefault(); zoom(e.deltaY > 0 ? 1.2 : 1 / 1.2, frac(e)); }, { passive: false });
     wrap.addEventListener("dblclick", () => { BC.a = BC.b = null; bsDraw(true); });
@@ -244,7 +245,7 @@
       g.setAttribute("opacity", "1"); g.querySelector("line").setAttribute("x1", x); g.querySelector("line").setAttribute("x2", x); const c = g.querySelector("circle"); c.setAttribute("cx", x); c.setAttribute("cy", y);
       tip.hidden = false; tip.textContent = bsTime(p.t, true) + "　" + bsSigned(p.v, 2) + " 點"; const tw = tip.offsetWidth; tip.style.left = Math.max(4, Math.min(BC.w - tw - 4, x - tw / 2)) + "px";
     };
-    wrap.addEventListener("pointermove", e => { if (BC.ptr.has(e.pointerId)) BC.ptr.set(e.pointerId, e); if (BC.ptr.size === 2) { const [p, q] = [...BC.ptr.values()], d = Math.hypot(p.clientX - q.clientX, p.clientY - q.clientY); if (BC.pinch) { zoom(BC.pinch / d, frac({ clientX: (p.clientX + q.clientX) / 2 })); } BC.pinch = d; return; } if (BC.drag && e.pointerType !== "mouse" || (BC.drag && e.buttons)) { const [va, vb] = bsView(), [f0, f1] = bsFull(), dt = -(e.clientX - BC.drag.x) / Math.max(1, BC.w - BC.pl - BC.pr) * (vb - va); if (BC.a != null && Math.abs(e.clientX - BC.drag.x) > 2) { const sp = vb - va, a = Math.max(f0, Math.min(BC.drag.a + dt, f1 - sp)); BC.a = a; BC.b = a + sp; bsDraw(false); } } hover(e); });
+    wrap.addEventListener("pointermove", e => { if (BC.ptr.has(e.pointerId)) BC.ptr.set(e.pointerId, e); if (BC.ptr.size === 2) { const [p, q] = [...BC.ptr.values()], d = Math.hypot(p.clientX - q.clientX, p.clientY - q.clientY); if (BC.pinch) { zoom(BC.pinch / d, frac({ clientX: (p.clientX + q.clientX) / 2 })); } BC.pinch = d; return; } if (BC.drag && e.pointerType !== "mouse" || (BC.drag && e.buttons)) { const [va, vb] = bsView(), [f0, f1] = bsFull(), dt = -(e.clientX - BC.drag.x) / Math.max(1, BC.w - BC.pl - BC.pr) * (vb - va); if (Math.abs(e.clientX - BC.drag.x) > 2) { const sp = vb - va, a = Math.max(f0, Math.min(BC.drag.a + dt, f1 - sp)); BC.a = a; BC.b = a + sp; bsDraw(false); } } hover(e); });
     wrap.addEventListener("pointerdown", e => { BC.ptr.set(e.pointerId, e); BC.pinch = 0; const [va] = bsView(); BC.drag = { x: e.clientX, a: va }; try { wrap.setPointerCapture(e.pointerId); } catch (er) {} hover(e); });
     const up = e => { BC.ptr.delete(e.pointerId); BC.pinch = 0; BC.drag = null; if (e.pointerType !== "mouse") { const g = svg.querySelector(".bshv"); if (g) g.setAttribute("opacity", "0"); tip.hidden = true; } };
     wrap.addEventListener("pointerup", up); wrap.addEventListener("pointercancel", up);
@@ -257,6 +258,7 @@
     if (bsPts.length < 2) { svg.innerHTML = ""; svg.setAttribute("hidden", ""); let m = wrap.querySelector(".bswait"); if (!m) { m = document.createElement("p"); m.className = "sub bswait"; wrap.appendChild(m); } m.textContent = "記錄中：價差變動後會畫出走勢。"; rng.textContent = ""; return; }
     { const m = wrap.querySelector(".bswait"); if (m) m.remove(); svg.removeAttribute("hidden"); }
     const tp = wrap.querySelector(".bstip"); if (tp) tp.hidden = true;
+    { const [f0, f1] = bsFull(), [a, b] = bsView(), full = a <= f0 + 1000 && b >= f1 - 1000 && f0 < bsDef() - 60000, def = BC.a == null; host.querySelectorAll("[data-r]").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.r === "d" ? full : def))); }
     const W = wrap.clientWidth; if (!(W > 40)) return; BC.w = W; const H = BC.h, pl = BC.pl, pr = BC.pr, pt = BC.pt, pb = BC.pb, pw = W - pl - pr, ph = H - pt - pb;
     const [va, vb] = bsView(), sp = vb - va, X = t => pl + (t - va) / sp * pw;
     let vis = bsPts.filter(p => p.t >= va && p.t <= vb); if (!vis.length) { const k = bsPts.findIndex(p => p.t > vb); vis = [bsPts[Math.max(0, k < 0 ? bsPts.length - 1 : k)]]; }
