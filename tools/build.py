@@ -34,11 +34,11 @@ def build():
 
 
 def stamp(out):
-    """the ?v= on every local file in index.html and help.html = a short hash of what the app loads, so a changed file is never served from an old browser cache.
+    """the ?v= on every local file in index.html = a short hash of what the app loads, so a changed file is never served from an old browser cache.
     Returns [(path, current text, stamped text)]."""
     h = hashlib.sha1("".join(out.values()).encode("utf8") + rd("twset.js").encode("utf8") + rd("twintro.js").encode("utf8")).hexdigest()[:10]
     pages = []
-    for name in ("index.html", "help.html"):
+    for name in ("index.html",):
         p = os.path.join(ROOT, name)
         s = open(p, encoding="utf8").read()
         pages.append((p, s, re.sub(r"(\./assets/[\w.-]+\?v=)\w+", lambda m: m.group(1) + h, s)))

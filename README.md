@@ -21,7 +21,7 @@ The interface is in Traditional Chinese. For research and learning only; nothing
 
 ## Files
 
-- `index.html`, `help.html`, `sw.js`, `manifest.webmanifest`: page shell, help, offline and install.
+- `index.html`, `sw.js`, `manifest.webmanifest`: page shell, help, offline and install.
 - `assets/*.css|js`: source modules (design tokens, main app, research tools, extras, UI layer, effects, opening animation). `python3 tools/build.py` bundles them into `assets/app.js` and `app.css`.
 - `tools/`: the Worker, its `wrangler.toml`, the bundler and `otc_list.py` (TPEx list published to the `data` branch).
 - `tests/smoke.py`: smoke test.

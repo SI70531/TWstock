@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["index.html", "help.html", "assets/**", "sw.js", "tests/**", "tools/**", ".github/workflows/test.yml"]
+    paths: ["index.html", "assets/**", "sw.js", "tests/**", "tools/**", ".github/workflows/test.yml"]
   pull_request:
 jobs:
   smoke:
