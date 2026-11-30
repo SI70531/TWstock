@@ -52,7 +52,8 @@
   const resGet = k => { try { const o = JSON.parse(localStorage.getItem("twres:" + k) || "null"); if (o && Date.now() - o.t < RES_TTL) return o; localStorage.removeItem("twres:" + k); } catch (e) {} return null; };
   const resSet = (k, v) => { try { localStorage.setItem("twres:" + k, JSON.stringify({ t: Date.now(), v })); } catch (e) {} };
   try { Object.keys(localStorage).filter(k => k.startsWith("twres:")).forEach(k => resGet(k.slice(6))); } catch (e) {}   /* expired ones go at start-up */
-  const J = url => fetch(url, { cache: "no-store" }).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+  /* a request that never answers would leave "讀取中…" on screen for ever: give up after 12 seconds */
+  const J = url => { const ac = new AbortController(), t = setTimeout(() => ac.abort(), 12000); return fetch(url, { cache: "no-store", signal: ac.signal }).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).catch(e => { throw e && e.name === "AbortError" ? new Error("逾時（12 秒沒有回應）") : e; }).finally(() => clearTimeout(t)); };
   /* "115/11/03" (ROC year), "2026/11/03" and "1151103" all become "20261103" */
   const ymd = v => { const m = String(v).match(/(\d{2,4})\D?(\d{2})\D?(\d{2})/); if (!m) return ""; let y = +m[1]; if (y < 1911) y += 1911; return y + m[2] + m[3]; };
   const slash = ds => (ds ? `${ds.slice(0, 4)}/${ds.slice(4, 6)}/${ds.slice(6)}` : "");
@@ -152,7 +153,7 @@
     got.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.list.length - a.list.length));
     const best = got[0], names = new Map(best.list.map(s => [s.code, s]));
     got.slice(1).forEach(g => g.list.forEach(s => { if (!names.has(s.code)) names.set(s.code, Object.assign(s, { price: NaN, chg: 0, pct: NaN, vol: 0, stale: true })); }));
-    (await otc).forEach(s => { if (!names.has(s.code)) names.set(s.code, s); });
+    (await Promise.race([otc, wait(6000).then(() => [])])).forEach(s => { if (!names.has(s.code)) names.set(s.code, s); });
     setList([...names.values()].filter(s => s.code && s.name), true, best.date);
   }
   /* TAIEX at the close (used until the Worker supplies intraday values), from the index table of the same daily report as the stock list.
