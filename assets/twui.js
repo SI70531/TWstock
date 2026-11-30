@@ -181,7 +181,13 @@
     Object.assign(el, { __pt: pt, __pb: pb, __mt: mt, __mb: mb });
     const startH = busy ? el.__nat : el.getBoundingClientRect().height, t0 = performance.now(), span = Math.max(80, dur * Math.abs(target - p0));
     el.classList.add("twmoving"); el.style.overflow = "hidden"; el.style.boxSizing = "border-box";
-    const fin = () => { window.__twShiftUntil = performance.now() + 900; el.__run = 0; el.__p = null; el.__pt = el.__pb = el.__mt = el.__mb = null; el.classList.remove("twmoving"); ["overflow", "boxSizing", "height", "paddingTop", "paddingBottom", "marginTop", "marginBottom", "opacity"].forEach(k => { el.style[k] = ""; }); done && done(); };
+    const fin = () => {
+      window.__twShiftUntil = performance.now() + 900; el.__run = 0; el.__p = null; el.__pt = el.__pb = el.__mt = el.__mb = null;
+      /* a closed panel is hidden or removed while it is still 0 high: the older fade-out and ghost-copy effects (which would draw it at full size again) skip it */
+      if (!to) { el.__noClose = true; try { done && done(); } finally { el.__noClose = false; } }
+      el.classList.remove("twmoving"); ["overflow", "boxSizing", "height", "paddingTop", "paddingBottom", "marginTop", "marginBottom", "opacity"].forEach(k => { el.style[k] = ""; });
+      if (to && done) done();
+    };
     const step = now => {
       const t = Math.min(1, (now - t0) / span), p = p0 + (target - p0) * ease(t);
       /* the natural height of the content right now (border added, padding is part of scrollHeight) */

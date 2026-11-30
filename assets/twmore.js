@@ -185,7 +185,7 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
     Object.defineProperty(HTMLElement.prototype, "hidden", { configurable: true, enumerable: d.enumerable, get() { return pend.has(this) ? true : d.get.call(this); }, set(v) {
       const el = this;
       if (pend.has(el)) { if (v) return; try { pend.get(el).cancel(); } catch (e) {} pend.delete(el); }
-      if (v && !d.get.call(el) && el.matches(POP) && el.isConnected && el.getClientRects().length) {
+      if (v && !el.__noClose && !d.get.call(el) && el.matches(POP) && el.isConnected && el.getClientRects().length) {
         let a; try { a = el.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(10px) scale(.98)" }], { duration: 140, easing: "cubic-bezier(.23,1,.32,1)", fill: "forwards" }); } catch (e) { d.set.call(el, v); return; }
         pend.set(el, a);
         a.onfinish = () => { pend.delete(el); d.set.call(el, true); try { a.cancel(); } catch (e) {} };
@@ -202,7 +202,7 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
     const rm = Element.prototype.remove, rc = Node.prototype.removeChild;
     const ghost = el => {
       try {
-        if (Date.now() - at > 1200 || !(el instanceof HTMLElement) || !el.isConnected || !el.closest(".app") || el.closest(".side, .topbar, .sbtog, svg, .ixdetail, .xghost") || /^(SCRIPT|STYLE|TR|TD|TH|OPTION)$/.test(el.tagName)) return;
+        if (el.__noClose || Date.now() - at > 1200 || !(el instanceof HTMLElement) || !el.isConnected || !el.closest(".app") || el.closest(".side, .topbar, .sbtog, svg, .ixdetail, .xghost") || /^(SCRIPT|STYLE|TR|TD|TH|OPTION)$/.test(el.tagName)) return;
         const r = el.getBoundingClientRect(); if (r.height < 24 || r.width < 40 || !el.parentNode) return;
         const g = el.cloneNode(true); g.removeAttribute("id"); g.querySelectorAll("[id]").forEach(x => x.removeAttribute("id")); g.classList.add("xghost"); g.setAttribute("aria-hidden", "true"); g.style.cssText += `;pointer-events:none;overflow:hidden;box-sizing:border-box;height:${r.height}px`;
         el.parentNode.insertBefore(g, el);
