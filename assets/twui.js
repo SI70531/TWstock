@@ -112,7 +112,7 @@
     const [fk, fl] = futSess();
     $$(".statuschip:not(.futchip):not(.uschip)").forEach(c => {
       let f = c.nextElementSibling && c.nextElementSibling.classList.contains("futchip") ? c.nextElementSibling : null;
-      if (!fk || fk === "closed") { if (f) f.remove(); return; }
+      if (!fk || fk === "closed" || s === "night") { if (f) f.remove(); return; }   /* at night the main chip already says 期貨夜盤, so the futures chip would only repeat it */
       if (!f) { f = document.createElement("span"); f.className = "statuschip futchip"; f.innerHTML = "<i></i><span class=\"ss\"></span>"; c.after(f); }
       const ss = $(".ss", f), tx = "台指期" + fl; f.dataset.s = fk; if (ss.textContent !== tx) ss.textContent = tx;
     });
