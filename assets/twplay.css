@@ -489,3 +489,7 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
   #dpOverview .bd-lim { contain: size; align-self: stretch; }
   #dpOverview .bd-lim .bd-list { flex: 1; min-height: 0; max-height: none; overflow: auto; }
 }
+
+/* the rolling digit: a clipped inline box sits its baseline on its bottom edge, which lifted the changed digits above their neighbours (and dropped them back when the roll ended). Top-aligned to the line, it stays level all the way through. */
+.odo { vertical-align: top; height: var(--odh, 1lh); line-height: var(--odh, 1lh); }
+.odo i { height: var(--odh, 1lh); line-height: var(--odh, 1lh); }

@@ -273,11 +273,8 @@ async def main():
         sim = await pg.evaluate('[location.hash, (document.querySelector(\'[data-xview="sim"]\')||{getAttribute:()=>null}).getAttribute("aria-pressed")]')
         check(h == "#/dpList/rk" and sim == ["#/dpHold/sim", "true"], f"sub-tabs in the address ({h}, {sim})")
 
-        # the pause button holds the ticker and the backdrop
-        await pg.click(".tape-pause")
-        got = await pg.evaluate('[getComputedStyle(document.querySelector(".tape-track")).animationPlayState, getComputedStyle(document.querySelector(".aurora .a1")).animationPlayState]')
-        await pg.click(".tape-pause")
-        check(got == ["paused", "paused"], f"pause button stops the motion ({got})")
+        # the ticker has no pause button any more
+        check(await pg.evaluate('!document.querySelector(".tape-pause")'), "ticker has no pause button")
         await pg.evaluate('window.TWDash.api.openTab("dpList")')
         await pg.wait_for_timeout(600)
         await pg.click(".lsub [data-sub=ls]")

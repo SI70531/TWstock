@@ -2424,13 +2424,9 @@
   /* ---------------- the tape: the indices and 自選1, scrolling across the top of every tab ---------------- */
   const tape = document.createElement("div");
   tape.className = "tape"; tape.setAttribute("aria-label", "自選1 行情"); tape.hidden = true;
-  tape.innerHTML = `<div class="tape-track"></div><button type="button" class="tape-pause"></button>`;
+  tape.innerHTML = `<div class="tape-track"></div>`;
   const STILL = "twmain-still";
-  const stillPaint = on => {
-    if (on) document.documentElement.dataset.motion = "off"; else delete document.documentElement.dataset.motion;
-    const b = $(".tape-pause", tape); b.textContent = on ? "播放" : "暫停"; b.setAttribute("aria-label", (on ? "播放" : "暫停") + "跑馬燈與背景動畫");
-  };
-  stillPaint((() => { try { return localStorage.getItem(STILL) === "1"; } catch (e) { return false; } })());
+  try { localStorage.removeItem(STILL); } catch (e) {}   /* the 暫停 button is gone: nobody stays paused by an old choice */
   /* the tape slows down and speeds up smoothly (playbackRate eased over 0.8 s) instead of stopping dead: 暫停 / 播放, a mouse resting on it, a focused quote */
   const TP = { hover: false, focus: false, raf: 0, rate: 1 };
   const tapeAnim = () => { const t = $(".tape-track", tape); return t && t.getAnimations().find(a => a.animationName === "tape"); };
@@ -2449,12 +2445,6 @@
   tape.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") { TP.hover = false; tapeRamp(); } });
   tape.addEventListener("focusin", e => { TP.focus = !!e.target.closest(".tp"); tapeRamp(); });
   tape.addEventListener("focusout", () => { TP.focus = false; tapeRamp(); });
-  $(".tape-pause", tape).addEventListener("pointerenter", () => { TP.hover = false; tapeRamp(); });
-  $(".tape-pause", tape).addEventListener("click", () => {
-    const on = document.documentElement.dataset.motion !== "off";
-    stillPaint(on); try { localStorage.setItem(STILL, on ? "1" : "0"); } catch (e) {}
-    TP.hover = false; tapeRamp();
-  });
   let tapeSig = "";
   { const note = $(".dash-note"); if (note) { note.after(tape); tape.hidden = false; tape.classList.add("wait"); } }   /* holds its height from the start, so the page below does not jump when the quotes arrive */
   function paintTape() {
