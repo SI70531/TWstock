@@ -240,10 +240,11 @@ async def main():
         before = await pg.evaluate(codes)
         await pg.focus("#dpList .mktab tbody tr:first-child .dgrip")
         await pg.keyboard.press("ArrowDown")
-        await pg.wait_for_timeout(500)
+        await pg.wait_for_timeout(1800)   # the moved row animates for 1.5 s; clicking while it slides misses the grip
         after = await pg.evaluate(codes)
         check(after.split(",")[:2] == before.split(",")[:2][::-1], f"arrow keys move a stock ({before} -> {after})")
         await pg.click("#dpList .mktab tbody tr:nth-child(2) .dgrip")
+        await pg.wait_for_selector('.mvmenu button:has-text("上移")', timeout=8000)
         await pg.wait_for_timeout(500)
         await pg.click('.mvmenu button:has-text("上移")')
         await pg.wait_for_timeout(500)
@@ -388,7 +389,10 @@ async def main():
         check(sh is not None, "stock page has the share button")
         if sh:
             await pg.evaluate("document.querySelector(\"#dpStock .fxshare\").click()")
-            await pg.wait_for_timeout(1500)
+            try:
+                await pg.wait_for_function('(()=>{const i=document.querySelector(".fxshare-box img");return !!(i&&i.src.startsWith("data:image")&&i.naturalWidth>200)})()', timeout=8000)
+            except Exception:
+                pass
             ok_img = await pg.evaluate('(()=>{const i=document.querySelector(".fxshare-box img");return !!(i&&i.src.startsWith("data:image")&&i.naturalWidth>200)})()')
             check(ok_img, "share image renders")
 
