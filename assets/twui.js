@@ -143,7 +143,11 @@
     A.IDX.slice(0, 2).forEach(i => {
       const p = Number.isFinite(i.z) && Number.isFinite(i.y) ? (i.z / i.y - 1) * 100 : NaN;
       $$(`.sb-ix[data-k="${i.k}"] b`).forEach(el => {
-        el.textContent = Number.isFinite(i.z) ? `${fmt(i.z, 2)}  ${sp(p)}` : "—";
+        /* price and percentage are two spans, so each one rolls on its own and a running animation is left alone until it ends */
+        if (!Number.isFinite(i.z)) { if (el.textContent !== "—") el.textContent = "—"; } else {
+          if (el.children.length !== 2) el.innerHTML = "<i></i><i></i>";
+          [fmt(i.z, 2), sp(p)].forEach((t, n) => { const e = el.children[n]; if (!RUN.has(e) && e.textContent !== t) e.textContent = t; });
+        }
         el.className = p > 0 ? "up" : p < 0 ? "down" : "";
       });
     });
@@ -230,7 +234,7 @@
     setInterval(scan, 1500); setTimeout(scan, 600);
   }
   function scanNumbers() {
-    $$(".dash .big, .side .sb-ix b").forEach((el, i) => {
+    $$(".dash .big, .side .sb-ix b i").forEach((el, i) => {
       if (RUN.has(el)) return;
       /* who: the stock now shown on the 個股分析 page; switching to another stock counts up from 0 */
       const text = el.textContent, v = num(text), k = keyOf(el, i), who = el.closest("#dpStock") && A && A.code ? A.code() : el.closest(".ixdetail") && A && A.ixk ? A.ixk() : "", prev = LAST.get(k);

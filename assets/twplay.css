@@ -536,3 +536,6 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
 
 /* 期現貨價差: a little air between the spread bar and the two tiles under it */
 .bsbar { margin-bottom: 12px; }
+
+/* sidebar index numbers: price and percentage are separate spans */
+.sb-ix b > i { font-style: normal; display: inline-block; } .sb-ix b > i + i { margin-left: .6em; }
