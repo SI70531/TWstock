@@ -2,7 +2,7 @@
    pull the stock page down to go back), limit-up / new-high effects. Everything is layered on window.TWDash.api. */
 (function () {
   "use strict";
-  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const $ = (s, r = document) => (r ? r.querySelector(s) : null), $$ = (s, r = document) => (r ? Array.from(r.querySelectorAll(s)) : []);
   let A = null, prevTab = null;
   const buzz = n => { try { navigator.vibrate && navigator.vibrate(n); } catch (e) {} };
   const tabIds = () => $$(".dtabs [data-p]").map(b => b.dataset.p).filter(p => p !== "dpStock");

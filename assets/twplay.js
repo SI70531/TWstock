@@ -8,7 +8,7 @@
    Reads the dashboard through window.TWDash.api and drives it only by clicking its own controls. */
 (function () {
   "use strict";
-  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const $ = (s, r = document) => (r ? r.querySelector(s) : null), $$ = (s, r = document) => (r ? Array.from(r.querySelectorAll(s)) : []);
   const touchy = matchMedia("(hover: none), (pointer: coarse)").matches;
   let A = null;
   const buzz = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };

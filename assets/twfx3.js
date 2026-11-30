@@ -1,7 +1,7 @@
 /* TWstock layer 3: price-alert lines on the K-line chart, share as an image card, install as an app (PWA). */
 (function () {
   "use strict";
-  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const $ = (s, r = document) => (r ? r.querySelector(s) : null), $$ = (s, r = document) => (r ? Array.from(r.querySelectorAll(s)) : []);
   const NS = "http://www.w3.org/2000/svg", esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   let A = null, alertMode = false;
   const buzz = n => { try { navigator.vibrate && navigator.vibrate(n); } catch (e) {} };

@@ -16,8 +16,8 @@
   "use strict";
   let A = null;                                       /* twmain's shared helpers, set on twdash:ready */
   const box = () => document.getElementById("dpLab");
-  const $ = (s, r = box()) => r.querySelector(s);
-  const $$ = (s, r = box()) => Array.from(r.querySelectorAll(s));
+  const $ = (s, r = box()) => (r ? r.querySelector(s) : null);
+  const $$ = (s, r = box()) => (r ? Array.from(r.querySelectorAll(s)) : []);
   const ok = Number.isFinite;
   const r2 = v => (ok(v) ? Math.round(v * 100) / 100 : null);
   const mean = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN);

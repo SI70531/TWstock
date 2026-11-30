@@ -3,7 +3,7 @@
    Reads the dashboard through window.TWDash.api (twmain.js) and never changes its data. */
 (function () {
   "use strict";
-  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const $ = (s, r = document) => (r ? r.querySelector(s) : null), $$ = (s, r = document) => (r ? Array.from(r.querySelectorAll(s)) : []);
   const root = document.documentElement;
   const ICONS = {
     dpOverview: '<path d="M3 13h4l3-8 4 14 3-6h4"/>',
