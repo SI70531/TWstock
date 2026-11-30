@@ -97,6 +97,13 @@ async def two_devices(p, kw):
     check(got == ["2454"], f"the later edit wins on the other device ({got})")
 
 
+async def ready(pg):
+    """the page has its data: slow engines (WebKit on CI) need longer than a fixed wait after a reload"""
+    try: await pg.wait_for_function("window.TWDash && window.TWDash.api && window.TWDash.api.DB && window.TWDash.api.DB.list.length > 0", timeout=25000)
+    except Exception: pass
+    await pg.wait_for_timeout(1500)
+
+
 async def main():
     check_build()
     serve()
@@ -273,7 +280,9 @@ async def main():
         h = await pg.evaluate("location.hash")
         await pg.goto(url + "#/dpHold/sim")
         await pg.reload()
-        await pg.wait_for_timeout(3500)
+        try: await pg.wait_for_selector('[data-xview="sim"]', state="attached", timeout=20000)
+        except Exception: pass
+        await pg.wait_for_timeout(1500)
         sim = await pg.evaluate('[location.hash, (document.querySelector(\'[data-xview="sim"]\')||{getAttribute:()=>null}).getAttribute("aria-pressed")]')
         check(h == "#/dpList/rk" and sim == ["#/dpHold/sim", "true"], f"sub-tabs in the address ({h}, {sim})")
 
@@ -308,7 +317,7 @@ async def main():
             await pg.click(f".lsub [data-sub={k}]")
             await pg.wait_for_timeout(500)
             await pg.reload()
-            await pg.wait_for_timeout(3500)
+            await ready(pg)
             vis = await pg.evaluate('[...document.querySelectorAll("#dpList > .dcard[data-sub]")].filter(c=>!c.hidden).map(c=>c.dataset.sub).join()')
             check(vis == k, f"reload keeps sub-tab {k} (showing [{vis}])")
 
