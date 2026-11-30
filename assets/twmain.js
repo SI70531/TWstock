@@ -2247,10 +2247,11 @@
   function ixOpen(k) {
     const panel = $("#dpOverview .ixdetail");
     $$(".ixcard").forEach(c => c.setAttribute("aria-expanded", "false"));
-    if (IXV.k === k && !panel.hidden) { panel.hidden = true; IXV.k = null; return; }
-    IXV.k = k; IXV.r = (IDX.find(i => i.k === k) || {}).us ? "3mo" : "tick"; ixPlace(panel, k); panel.hidden = false;
+    if (IXV.k === k && !panel.hidden) { IXV.k = null; window.twCollapse ? window.twCollapse(panel, () => { if (!IXV.k) panel.hidden = true; }) : (panel.hidden = true); return; }
+    const wasHidden = panel.hidden; IXV.k = k; IXV.r = (IDX.find(i => i.k === k) || {}).us ? "3mo" : "tick"; ixPlace(panel, k); panel.hidden = false;
     $(`.ixcard[data-k="${k}"]`).setAttribute("aria-expanded", "true");
     ixPaint(true);
+    if (wasHidden && window.twExpand) window.twExpand(panel);
     panel.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
   /* warm the chart data as soon as the pointer reaches a card, so the panel has something to draw the moment it opens */

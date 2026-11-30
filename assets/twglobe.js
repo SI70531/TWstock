@@ -208,15 +208,16 @@
   function openDet(cell, r, kind, animate) {
     /* the panel is its own block under the card (or the pair of cards side by side), so no neighbour is stretched */
     const scope = kind === "wd" ? $("#dpOverview") : $("#dpGlobe .gbbody"), old = $(".gbdet", scope), same = old && old.dataset.s === r.s;
-    if (old) old.remove(); $$(".gbcell[aria-expanded=true], .wdcell[aria-expanded=true]").forEach(c => c.setAttribute("aria-expanded", "false"));
-    if (same && animate) { if (kind === "wd") WD = ""; return null; }
+    $$(".gbcell[aria-expanded=true], .wdcell[aria-expanded=true]").forEach(c => c.setAttribute("aria-expanded", "false"));
+    if (same && animate) { if (kind === "wd") WD = ""; window.twCollapse(old, () => old.remove()); return null; }
+    if (old) old.remove();
     let after = cell.closest(kind === "wd" ? ".dcard" : ".gbg");
     if (after && after.classList.contains("gbhalf")) { const nx = after.nextElementSibling; if (nx && nx.classList.contains("gbhalf")) after = nx; }
     const det = document.createElement("div"); det.className = "gbdet"; det.dataset.s = r.s; det.innerHTML = detHTML(r, kind);
-    det.addEventListener("click", e => { if (e.target.closest(".gbx")) { det.remove(); cell.setAttribute("aria-expanded", "false"); if (kind === "wd") WD = ""; } });
+    det.addEventListener("click", e => { if (e.target.closest(".gbx")) { cell.setAttribute("aria-expanded", "false"); if (kind === "wd") WD = ""; window.twCollapse(det, () => det.remove()); } });
     after.after(det); cell.setAttribute("aria-expanded", "true");
     const w = $(".gbbig", det); w.__r = r; w.__base = kind === "wd" ? r.prev : (G.r === "1d" ? r.prev : (r.pts[0] || [])[1]);
-    if (animate && !(window.TWSet && window.TWSet.calm())) { det.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: EASE }); }
+    if (animate) window.twExpand(det);
     chart(w, animate);
     if (animate) det.scrollIntoView({ block: "nearest", behavior: "smooth" });
     return det;

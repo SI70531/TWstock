@@ -165,6 +165,25 @@
     root.style.setProperty("--mood", Math.max(0, Math.min(1, Math.abs(p) / 2.5)).toFixed(3));
   }
 
+  /* ---------- opening and closing a panel: its height grows from 0 (and shrinks back), together with a fade ---------- */
+  const SIDES = ["height", "paddingTop", "paddingBottom", "marginTop", "marginBottom"];
+  function boxFrames(el, to) {
+    const cs = getComputedStyle(el), full = { height: el.getBoundingClientRect().height + "px", paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, marginTop: cs.marginTop, marginBottom: cs.marginBottom, opacity: 1 };
+    const zero = { height: "0px", paddingTop: "0px", paddingBottom: "0px", marginTop: "0px", marginBottom: "0px", opacity: 0 };
+    return to ? [zero, full] : [full, zero];
+  }
+  window.twExpand = function (el) {
+    if (!el || !el.animate || (window.TWSet && window.TWSet.calm())) return;
+    const a = el.animate(boxFrames(el, true), { duration: 460 * ((window.TWSet && window.TWSet.k()) || 1), easing: "cubic-bezier(.16,1,.3,1)" });
+    el.style.overflow = "hidden"; const end = () => { el.style.overflow = ""; }; a.onfinish = end; a.oncancel = end;
+  };
+  window.twCollapse = function (el, done) {
+    if (!el || !el.animate || (window.TWSet && window.TWSet.calm())) { done && done(); return; }
+    if (el.__col) return; el.__col = true; el.style.overflow = "hidden";
+    const a = el.animate(boxFrames(el, false), { duration: 340 * ((window.TWSet && window.TWSet.k()) || 1), easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
+    a.onfinish = () => { el.__col = false; el.style.overflow = ""; done && done(); try { a.cancel(); } catch (e) {} };
+  };
+
   /* ---------- numbers: count from the old value to the new one, then flash in the market colour ---------- */
   const LAST = new Map(), RUN = new WeakSet();
   const num = s => { const m = String(s).replace(/,/g, "").match(/-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : NaN; };
