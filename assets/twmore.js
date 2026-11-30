@@ -242,8 +242,8 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
         if (!r0 || !r0.data) { window.__twSync = { err: (r0 && r0.error && (r0.error.message || r0.error.code)) || "Worker 沒有回應", t: Date.now() }; document.dispatchEvent(new Event("tw:syncstate")); busy = false; return; }
         new Set([...Object.keys(rem), ...Object.keys(t)]).forEach(k => {
           if (!mine(k)) return; const r = rem[k], lt = t[k] || 0, lv = localStorage.getItem(k);
-          if (r && r.t > lt) { const txt = JSON.stringify(r.v); try { localStorage.setItem(k, txt); } catch (e) {} t[k] = r.t; seen[k] = txt; applied.push(k); }
-          else if (lv != null && lv.length < 60000 && (!r || lt > r.t)) { let v; try { v = JSON.parse(lv); } catch (e) { v = lv; } push[k] = { v, t: lt || Date.now() }; }
+          if (r && r.t > lt && !(lt === 0 && lv != null && lv.length < 60000 && lv.length > JSON.stringify(r.v).length)) { const txt = JSON.stringify(r.v); try { localStorage.setItem(k, txt); } catch (e) {} t[k] = r.t; seen[k] = txt; applied.push(k); }
+          else if (lv != null && lv.length < 60000 && (!r || lt > r.t || lt === 0)) { let v; try { v = JSON.parse(lv); } catch (e) { v = lv; } push[k] = { v, t: lt || Date.now() }; t[k] = push[k].t; }
         });
         wr(TK, t); wr(SK, seen);
         if (Object.keys(push).length) { const r1 = await post({ set: push }); if (r1 && r1.error) { window.__twSync = { err: r1.error.message || r1.error.code || "上傳失敗", t: Date.now() }; document.dispatchEvent(new Event("tw:syncstate")); busy = false; return; } }
