@@ -185,7 +185,7 @@
       window.__twShiftUntil = performance.now() + 900; el.__run = 0; el.__p = null; el.__pt = el.__pb = el.__mt = el.__mb = null;
       /* a closed panel is hidden or removed while it is still 0 high: the older fade-out and ghost-copy effects (which would draw it at full size again) skip it */
       if (!to) { el.__noClose = true; try { done && done(); } finally { el.__noClose = false; } }
-      el.classList.remove("twmoving"); ["overflow", "boxSizing", "height", "paddingTop", "paddingBottom", "marginTop", "marginBottom", "opacity"].forEach(k => { el.style[k] = ""; });
+      el.classList.remove("twmoving"); ["overflow", "boxSizing", "height", "opacity"].forEach(k => { el.style[k] = ""; });
       if (to && done) done();
     };
     const step = now => {
