@@ -194,7 +194,6 @@
   const bindMain = () => { const w = $("#dpGlobe .gbmainc"), j = G.data; if (!w || !j) return; const r = j.groups.flatMap(g => g.rows).find(x => x.s === j.main && !x.miss); w.__r = r; w.__base = G.r === "1d" ? r.prev : r.pts[0][1]; };
 
   /* ---------- a card opens into a panel right under its row: chart, the day's numbers and what the gauge is ---------- */
-  const COLS = el => Math.max(1, getComputedStyle(el).gridTemplateColumns.split(" ").length);
   function detHTML(r, kind) {
     const p = r.pts || [], ys = p.map(x => x[1]), d = r.d != null ? r.d : dg(r), base = kind === "wd" ? r.prev : (G.r === "1d" ? r.prev : (p[0] || [])[1]);
     const hi = ys.length ? Math.max(...ys) : NaN, lo = ys.length ? Math.min(...ys) : NaN, span = kind === "wd" ? "近一個月" : G.r === "1d" ? "當日" : R.find(x => x[0] === G.r)[1];
@@ -207,13 +206,15 @@
       <div class="gbdd"><p><b>這是什麼</b>${esc(what)}</p>${how ? `<p><b>怎麼看</b>${esc(how)}</p>` : ""}</div>`;
   }
   function openDet(cell, r, kind, animate) {
-    const grid = cell.parentElement, old = $(".gbdet", grid), same = old && old.dataset.s === r.s;
+    /* the panel is its own block under the card (or the pair of cards side by side), so no neighbour is stretched */
+    const scope = kind === "wd" ? $("#dpOverview") : $("#dpGlobe .gbbody"), old = $(".gbdet", scope), same = old && old.dataset.s === r.s;
     if (old) old.remove(); $$(".gbcell[aria-expanded=true], .wdcell[aria-expanded=true]").forEach(c => c.setAttribute("aria-expanded", "false"));
     if (same && animate) { if (kind === "wd") WD = ""; return null; }
-    const cells = $$(":scope > .gbcell, :scope > .wdcell", grid), i = cells.indexOf(cell), cols = COLS(grid), last = Math.min(cells.length - 1, (Math.floor(i / cols) + 1) * cols - 1);
+    let after = cell.closest(kind === "wd" ? ".dcard" : ".gbg");
+    if (after && after.classList.contains("gbhalf")) { const nx = after.nextElementSibling; if (nx && nx.classList.contains("gbhalf")) after = nx; }
     const det = document.createElement("div"); det.className = "gbdet"; det.dataset.s = r.s; det.innerHTML = detHTML(r, kind);
     det.addEventListener("click", e => { if (e.target.closest(".gbx")) { det.remove(); cell.setAttribute("aria-expanded", "false"); if (kind === "wd") WD = ""; } });
-    cells[last].after(det); cell.setAttribute("aria-expanded", "true");
+    after.after(det); cell.setAttribute("aria-expanded", "true");
     const w = $(".gbbig", det); w.__r = r; w.__base = kind === "wd" ? r.prev : (G.r === "1d" ? r.prev : (r.pts[0] || [])[1]);
     if (animate && !(window.TWSet && window.TWSet.calm())) { det.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: EASE }); }
     chart(w, animate);
