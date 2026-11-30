@@ -210,3 +210,22 @@
 .bstr { flex: none; min-height: 0; }
 .bstr svg { flex: none; height: 110px; min-height: 0; max-height: 110px; }
 .bs .bsout { flex: none; }
+
+/* 期現貨價差 trend chart: time axis, fitted value axis, zoom and pan */
+.bschart { display: flex; flex-direction: column; gap: 8px; margin-top: auto; padding-top: 10px; min-width: 0; }
+.bsch { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bscbtn { display: inline-flex; gap: 6px; }
+.bscbtn button { min-width: 36px; min-height: 30px; padding: 0 10px; border-radius: var(--r-pill); border: 1px solid var(--glass-line); background: var(--glass-2); color: inherit; font: inherit; font-size: var(--text-sm); cursor: pointer; }
+.bscw { position: relative; touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; min-width: 0; }
+.bsc { display: block; width: 100%; height: auto; overflow: visible; }
+.bsc .gl { stroke: currentColor; opacity: .12; } .bsc .gl.v { opacity: .07; }
+.bsc .gz { stroke: currentColor; opacity: .45; stroke-dasharray: 4 4; }
+.bsc .gt { fill: currentColor; opacity: .65; font-size: 11px; font-family: var(--font-mono, ui-monospace, monospace); }
+.bsc .ln { fill: none; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.bsc .ln.up, .bsc .dt.up, .bsc .bshv circle.up { stroke: var(--color-up); } .bsc .ln.down, .bsc .dt.down, .bsc .bshv circle.down { stroke: var(--color-down); }
+.bsc .dt { stroke-width: 0; } .bsc .dt.up { fill: var(--color-up); stroke: none; } .bsc .dt.down { fill: var(--color-down); stroke: none; }
+.bsc .ar { stroke: none; opacity: .16; } .bsc .ar.up { fill: var(--color-up); } .bsc .ar.down { fill: var(--color-down); }
+.bsc .bshv line { stroke: currentColor; opacity: .4; stroke-dasharray: 3 3; }
+.bsc .bshv circle { fill: var(--glass-solid, #fff); stroke-width: 2.5; }
+.bstip { position: absolute; top: 4px; padding: 4px 9px; border-radius: var(--r-sm); background: color-mix(in oklch, var(--color-ink) 86%, transparent); color: var(--color-bg, #fff); font-size: var(--text-xs); white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
+.bswait { margin: 18px 0; text-align: center; }

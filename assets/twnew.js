@@ -197,27 +197,84 @@
     paintBasis();
     document.addEventListener("twdash:live", paintBasis);
     ["twdash:live", "twdash:tab"].forEach(n => document.addEventListener(n, () => setTimeout(paintBasis, 0)));
+    document.addEventListener("twdash:tab", e => { if (e.detail === "dpOverview") setTimeout(() => bsDraw(true), 200); });
   }
-  let basisHist = [], bsFirst = true;
-  /* the day's spread so far: one point per change, kept for the session so a reload keeps the line */
-  function bsTrail(d, ref) {
-    window.__bsRef = ref;
-    const day = new Date().toDateString();
-    if (!Array.isArray(basisHist) || basisHist.day !== day) { basisHist = []; basisHist.day = day; }
-    if (!basisHist.length || basisHist[basisHist.length - 1] !== d) basisHist.push(d);
-    if (basisHist.length > 240) basisHist.shift();
-    const H = basisHist, W = 400, T = 120, hi = Math.max(...H), lo = Math.min(...H);
-    /* the line is scaled to the day's own range so small moves show; a lone value sits in the middle */
-    const pad = Math.max((hi - lo) * .15, 1), a0 = lo - pad, a1 = hi + pad, y = v => (hi === lo ? T / 2 : 10 + (a1 - v) / (a1 - a0) * (T - 20)).toFixed(1);
-    const mid = (a0 < 0 && a1 > 0) ? y(0) : null;
-    const pts = H.length > 1 ? H.map((v, i) => `${(i / (H.length - 1) * W).toFixed(1)},${y(v)}`).join(" ") : `0,${y(H[0])} ${W},${y(H[0])}`;
-    return `<svg viewBox="0 0 ${W} ${T}" preserveAspectRatio="none" aria-hidden="true">${mid !== null ? `<line x1="0" x2="${W}" y1="${mid}" y2="${mid}" class="bz"/>` : ""}<polyline points="${pts}" class="bl ${d < 0 ? "down" : "up"}${bsFirst ? " in" : ""}" vector-effect="non-scaling-stroke"/></svg><div class="bsrng"><span>最低 <b>${sg(Math.round(lo * 100) / 100)}</b></span><span>最高 <b>${sg(Math.round(hi * 100) / 100)}</b></span></div>`;
+  /* the day's spread, one point whenever it changes (and every 30 s while it holds), kept in this browser for the day */
+  let bsPts = [], bsDay = "";
+  function bsLoad() {
+    const day = new Date().toDateString(); if (bsDay === day) return; bsDay = day; bsPts = [];
+    try { const o = JSON.parse(localStorage.getItem("twbs") || "null"); if (o && o.day === day && Array.isArray(o.p)) bsPts = o.p.filter(x => x && x.t > 0 && Number.isFinite(x.v)); } catch (e) {}
+  }
+  function bsRecord(v) {
+    bsLoad(); v = Math.round(v * 100) / 100; const now = Date.now(), L = bsPts[bsPts.length - 1];
+    if (L && L.v === v && now - L.t < 30000) return;
+    bsPts.push({ t: now, v }); if (bsPts.length > 3000) bsPts.shift();
+    try { localStorage.setItem("twbs", JSON.stringify({ day: bsDay, p: bsPts })); } catch (e) {}
+  }
+  const bsTime = (t, sec) => new Date(t).toLocaleTimeString("zh-TW", { hour12: false, timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit", second: sec ? "2-digit" : undefined });
+  const bsSigned = (v, dp) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(dp);
+  /* an interactive line: wheel / buttons / pinch to zoom the time axis, drag to move along it, double-click for the whole day; the value axis always fits what is on screen, so the trend fills the chart */
+  const BC = { host: null, a: null, b: null, w: 0, h: 236, pl: 46, pr: 12, pt: 14, pb: 26, cls: "", drag: null, ptr: new Map(), at: 0 };
+  const bsFull = () => { const t0 = bsPts[0].t, t1 = Math.max(bsPts[bsPts.length - 1].t, Date.now()); return [t0, Math.max(t1, t0 + 120000)]; };
+  const bsView = () => { const [f0, f1] = bsFull(); if (BC.a == null) return [f0, f1]; const sp = Math.min(BC.b - BC.a, f1 - f0); let a = Math.max(f0, Math.min(BC.a, f1 - sp)); return [a, a + sp]; };
+  function bsMount(host) {
+    if (BC.host === host) return;
+    BC.host = host; BC.w = 0;
+    host.innerHTML = `<div class="bsch"><span class="sub">今日價差走勢</span><span class="bscbtn"><button type="button" data-z="in" aria-label="放大">＋</button><button type="button" data-z="out" aria-label="縮小">－</button><button type="button" data-z="all">全部</button></span></div><div class="bscw"><svg class="bsc" aria-hidden="true"></svg><div class="bstip" hidden></div></div><div class="bsrng"></div>`;
+    const wrap = host.querySelector(".bscw"), svg = host.querySelector("svg"), tip = host.querySelector(".bstip");
+    const zoom = (k, cx) => { if (bsPts.length < 2) return; const [va, vb] = bsView(), [f0, f1] = bsFull(), sp = vb - va, ns = Math.max(60000, Math.min(f1 - f0, sp * k)); if (ns === sp) return; const fr = Math.max(0, Math.min(1, cx == null ? .5 : cx)); const tc = va + sp * fr; BC.a = Math.max(f0, Math.min(tc - ns * fr, f1 - ns)); BC.b = BC.a + ns; if (ns >= f1 - f0 - 1) BC.a = BC.b = null; bsDraw(false); };
+    host.addEventListener("click", e => { const b = e.target.closest("[data-z]"); if (!b) return; if (b.dataset.z === "all") { BC.a = BC.b = null; bsDraw(true); } else zoom(b.dataset.z === "in" ? 1 / 1.6 : 1.6); });
+    const frac = e => { const r = svg.getBoundingClientRect(); return (e.clientX - r.left - BC.pl) / Math.max(1, r.width - BC.pl - BC.pr); };
+    wrap.addEventListener("wheel", e => { if (!e.deltaY || bsPts.length < 2) return; e.preventDefault(); zoom(e.deltaY > 0 ? 1.2 : 1 / 1.2, frac(e)); }, { passive: false });
+    wrap.addEventListener("dblclick", () => { BC.a = BC.b = null; bsDraw(true); });
+    const hover = e => {
+      if (bsPts.length < 2 || BC.w <= 0) return; const [va, vb] = bsView(), f = Math.max(0, Math.min(1, frac(e))), t = va + (vb - va) * f;
+      let k = 0, best = 1e18; bsPts.forEach((p, i) => { const dd = Math.abs(p.t - t); if (dd < best) { best = dd; k = i; } });
+      const p = bsPts[k], x = BC.pl + (p.t - va) / (vb - va) * (BC.w - BC.pl - BC.pr), g = svg.querySelector(".bshv"); if (!g || p.t < va || p.t > vb) { if (g) g.setAttribute("opacity", "0"); tip.hidden = true; return; }
+      const yy = +g.dataset.y0 + 0, [lo, hi] = [+g.dataset.lo, +g.dataset.hi], y = BC.pt + (hi - p.v) / (hi - lo) * (BC.h - BC.pt - BC.pb);
+      g.setAttribute("opacity", "1"); g.querySelector("line").setAttribute("x1", x); g.querySelector("line").setAttribute("x2", x); const c = g.querySelector("circle"); c.setAttribute("cx", x); c.setAttribute("cy", y);
+      tip.hidden = false; tip.textContent = bsTime(p.t, true) + "　" + bsSigned(p.v, 2) + " 點"; const tw = tip.offsetWidth; tip.style.left = Math.max(4, Math.min(BC.w - tw - 4, x - tw / 2)) + "px";
+    };
+    wrap.addEventListener("pointermove", e => { if (BC.ptr.has(e.pointerId)) BC.ptr.set(e.pointerId, e); if (BC.ptr.size === 2) { const [p, q] = [...BC.ptr.values()], d = Math.hypot(p.clientX - q.clientX, p.clientY - q.clientY); if (BC.pinch) { zoom(BC.pinch / d, frac({ clientX: (p.clientX + q.clientX) / 2 })); } BC.pinch = d; return; } if (BC.drag && e.pointerType !== "mouse" || (BC.drag && e.buttons)) { const [va, vb] = bsView(), [f0, f1] = bsFull(), dt = -(e.clientX - BC.drag.x) / Math.max(1, BC.w - BC.pl - BC.pr) * (vb - va); if (BC.a != null && Math.abs(e.clientX - BC.drag.x) > 2) { const sp = vb - va, a = Math.max(f0, Math.min(BC.drag.a + dt, f1 - sp)); BC.a = a; BC.b = a + sp; bsDraw(false); } } hover(e); });
+    wrap.addEventListener("pointerdown", e => { BC.ptr.set(e.pointerId, e); BC.pinch = 0; const [va] = bsView(); BC.drag = { x: e.clientX, a: va }; try { wrap.setPointerCapture(e.pointerId); } catch (er) {} hover(e); });
+    const up = e => { BC.ptr.delete(e.pointerId); BC.pinch = 0; BC.drag = null; if (e.pointerType !== "mouse") { const g = svg.querySelector(".bshv"); if (g) g.setAttribute("opacity", "0"); tip.hidden = true; } };
+    wrap.addEventListener("pointerup", up); wrap.addEventListener("pointercancel", up);
+    wrap.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !BC.ptr.size) { const g = svg.querySelector(".bshv"); if (g) g.setAttribute("opacity", "0"); tip.hidden = true; } });
+    if (window.ResizeObserver) new ResizeObserver(() => { if (wrap.clientWidth !== BC.w) bsDraw(false); }).observe(wrap);
+    if (window.IntersectionObserver) { let out = 0; new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) out = performance.now(); else if (out && performance.now() - out > 100) { out = 0; bsDraw(true); } }), { threshold: 0.1 }).observe(host); }
+  }
+  function bsDraw(animate) {
+    const host = BC.host; if (!host || !host.isConnected) return; const wrap = host.querySelector(".bscw"), svg = host.querySelector("svg"), rng = host.querySelector(".bsrng");
+    if (bsPts.length < 2) { svg.innerHTML = ""; svg.setAttribute("hidden", ""); let m = wrap.querySelector(".bswait"); if (!m) { m = document.createElement("p"); m.className = "sub bswait"; wrap.appendChild(m); } m.textContent = "記錄中：價差變動後會畫出走勢。"; rng.textContent = ""; return; }
+    { const m = wrap.querySelector(".bswait"); if (m) m.remove(); svg.removeAttribute("hidden"); }
+    const tp = wrap.querySelector(".bstip"); if (tp) tp.hidden = true;
+    const W = wrap.clientWidth; if (!(W > 40)) return; BC.w = W; const H = BC.h, pl = BC.pl, pr = BC.pr, pt = BC.pt, pb = BC.pb, pw = W - pl - pr, ph = H - pt - pb;
+    const [va, vb] = bsView(), sp = vb - va, X = t => pl + (t - va) / sp * pw;
+    let vis = bsPts.filter(p => p.t >= va && p.t <= vb); if (!vis.length) { const k = bsPts.findIndex(p => p.t > vb); vis = [bsPts[Math.max(0, k < 0 ? bsPts.length - 1 : k)]]; }
+    let lo = Math.min(...vis.map(p => p.v)), hi = Math.max(...vis.map(p => p.v)); const pad = Math.max((hi - lo) * .18, 1.5); lo -= pad; hi += pad;
+    const Y = v => pt + (hi - v) / (hi - lo) * ph, last = bsPts[bsPts.length - 1], cls = last.v > 0 ? "up" : last.v < 0 ? "down" : "";
+    /* value ticks */
+    const nice = r => { const e = Math.pow(10, Math.floor(Math.log10(r))), f = r / e; return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * e; };
+    const vs = nice((hi - lo) / 4); let grid = ""; for (let v = Math.ceil(lo / vs) * vs; v <= hi; v += vs) { const y = Y(v).toFixed(1); grid += `<line x1="${pl}" x2="${W - pr}" y1="${y}" y2="${y}" class="gl"/><text x="${pl - 6}" y="${(+y + 4).toFixed(1)}" text-anchor="end" class="gt">${bsSigned(Math.abs(v) < 1e-9 ? 0 : v, vs < 1 ? 1 : 0)}</text>`; }
+    if (lo < 0 && hi > 0) grid += `<line x1="${pl}" x2="${W - pr}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" class="gz"/>`;
+    /* time ticks, on round clock times */
+    const steps = [1, 2, 5, 10, 15, 30, 60, 120, 180, 360].map(m => m * 60000), st = steps.find(m => sp / m <= Math.max(2, pw / 72)) || steps[steps.length - 1], OFF = 8 * 3600e3; let xt = "";
+    for (let t = Math.ceil((va + OFF) / st) * st - OFF; t <= vb; t += st) { const x = X(t).toFixed(1); xt += `<line x1="${x}" x2="${x}" y1="${pt}" y2="${H - pb}" class="gl v"/><text x="${x}" y="${H - 8}" text-anchor="middle" class="gt">${bsTime(t)}</text>`; }
+    /* line segments (a gap longer than 3 minutes is left open: nothing was recorded then) */
+    const segs = []; bsPts.forEach(p => { const g = segs[segs.length - 1]; if (g && p.t - g[g.length - 1].t <= 180000) g.push(p); else segs.push([p]); });
+    let area = "", line = ""; segs.forEach(g => { if (g.length < 2) { line += `<circle cx="${X(g[0].t).toFixed(1)}" cy="${Y(g[0].v).toFixed(1)}" r="2.5" class="dt ${cls}"/>`; return; } const d = g.map((p, i) => (i ? "L" : "M") + X(p.t).toFixed(1) + " " + Y(p.v).toFixed(1)).join(""); line += `<path d="${d}" class="ln ${cls}"/>`; area += `<path d="${d}L${X(g[g.length - 1].t).toFixed(1)} ${H - pb}L${X(g[0].t).toFixed(1)} ${H - pb}Z" class="ar ${cls}"/>`; });
+    const lx = X(last.t), ly = Y(last.v);
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("width", W); svg.setAttribute("height", H);
+    svg.innerHTML = `<defs><clipPath id="bsclip"><rect x="${pl}" y="${pt - 2}" width="${pw}" height="${ph + 4}"/></clipPath></defs>${grid}${xt}<g clip-path="url(#bsclip)"><g class="bsln">${area}${line}</g></g>${lx >= pl && lx <= W - pr ? `<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="4.5" class="dt ${cls}"/>` : ""}<g class="bshv" opacity="0" data-lo="${lo}" data-hi="${hi}"><line y1="${pt}" y2="${H - pb}"/><circle r="4.5" class="${cls}"/></g>`;
+    const all = bsPts.reduce((m, p) => ({ lo: p.v < m.lo.v ? p : m.lo, hi: p.v > m.hi.v ? p : m.hi }), { lo: bsPts[0], hi: bsPts[0] });
+    rng.innerHTML = `<span>最低 <b>${bsSigned(all.lo.v, 2)}</b>（${bsTime(all.lo.t)}）</span><span>最高 <b>${bsSigned(all.hi.v, 2)}</b>（${bsTime(all.hi.t)}）</span>`;
+    if (animate) { const g = svg.querySelector(".bsln"); if (g && g.animate) g.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 750, easing: "cubic-bezier(.3,.7,.3,1)" }); }
   }
   function paintBasis() {
     const el = $(".bsout"); if (!el) return;
     const spot = A.IDX.find(i => i.k === "t00"), fut = A.IDX.find(i => i.k === "fut");
     if (!spot || !fut || !(spot.z > 0) || !(fut.z > 0)) {
-      if (A.DB.failed || A.DB.rt === false || (el.dataset.h && el.dataset.h.indexOf("bsrow") > -1) || Date.now() - (window.__tw0 || (window.__tw0 = Date.now())) > 30000) { basisHist = []; const m = `<p class="sub">讀不到資料。</p>`; if (el.dataset.h !== m) { el.dataset.h = m; el.innerHTML = m; $(".bsn").textContent = ""; } }
+      if (A.DB.failed || A.DB.rt === false || (el.dataset.h && el.dataset.h.indexOf("bsrow") > -1) || Date.now() - (window.__tw0 || (window.__tw0 = Date.now())) > 30000) { bsPts = []; bsDay = ""; BC.host = null; el.dataset.m = ""; const m = `<p class="sub">讀不到資料。</p>`; if (el.dataset.h !== m) { el.dataset.h = m; el.innerHTML = m; $(".bsn").textContent = ""; } }
       return;
     }
     const d = fut.z - spot.z, p = d / spot.z * 100, cls = d > 0 ? "up" : d < 0 ? "down" : "";
@@ -229,11 +286,14 @@
       <div class="bsdiff"><span class="aitag ${cls}">${d > 0 ? "正價差" : d < 0 ? "逆價差" : "無價差"}</span><b class="${cls}">${d > 0 ? "+" : ""}${A.fmt(d, 2)} 點</b><em class="${cls}">${p > 0 ? "+" : ""}${p.toFixed(2)}%</em></div>
       <div class="bsbar"><i class="${cls}" style="${d >= 0 ? "left:50%" : "right:50%"};width:${w.toFixed(1)}%"></i></div>
       <div class="bskv">${[["台指期 今日", fut], ["加權指數 今日", spot]].map(([t, x]) => { const c = x.z > 0 && x.y > 0 ? x.z - x.y : NaN; return `<div><span>${t}</span><b class="${A.tone(c)}">${Number.isFinite(c) ? (c > 0 ? "+" : "") + A.fmt(c, 2) + "（" + A.pct(c / x.y * 100) + "）" : "讀不到"}</b><i>${x.h > 0 && x.l > 0 ? `高 ${A.fmt(x.h, 2)}・低 ${A.fmt(x.l, 2)}` : "高低讀不到"}</i></div>`; }).join("")}</div>
-      <p class="sub bsnote">${d > 0 ? "正價差：期貨比現貨貴，通常代表市場偏多、願意付溢價。" : d < 0 ? "逆價差：期貨比現貨便宜，通常代表市場偏保守或避險需求多。" : "期貨與現貨幾乎一樣。"}</p>
-      <div class="bstr"><span class="sub">今日價差走勢（從你打開網頁起，價差每變一次記一點）</span>${bsTrail(d, mx)}</div>`;
-    if (el.dataset.h === html) return; const first = !el.dataset.h; el.dataset.h = html; el.innerHTML = html;
-    bsFirst = false;
-    if (first) { A.rise($$(".bsrow, .bsdiff, .bskv > div, .bsnote, .bstr", el), 60); const bar = $(".bsbar i", el); if (bar) bar.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 700, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" }); }
+      <p class="sub bsnote">${d > 0 ? "正價差：期貨比現貨貴，通常代表市場偏多、願意付溢價。" : d < 0 ? "逆價差：期貨比現貨便宜，通常代表市場偏保守或避險需求多。" : "期貨與現貨幾乎一樣。"}</p>`;
+    bsRecord(d);
+    /* the numbers are rewritten when they change; the chart under them keeps its own zoom and position */
+    let first = false;
+    if (el.dataset.m !== "1") { first = true; el.dataset.m = "1"; el.dataset.h = ""; BC.host = null; el.innerHTML = `<div class="bstop"></div><div class="bschart"></div>`; }
+    const top = $(".bstop", el);
+    if (el.dataset.h !== html) { el.dataset.h = html; top.innerHTML = html; if (first) { A.rise($$(".bsrow, .bsdiff, .bskv > div, .bsnote", top), 60); const bar = $(".bsbar i", top); if (bar) bar.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 700, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" }); } }
+    bsMount($(".bschart", el)); bsDraw(first);
   }
 
   /* ---------------- 分析 → 存檔: every close summary this browser has seen, kept for 90 days ---------------- */
