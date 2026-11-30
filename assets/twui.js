@@ -165,24 +165,37 @@
     root.style.setProperty("--mood", Math.max(0, Math.min(1, Math.abs(p) / 2.5)).toFixed(3));
   }
 
-  /* ---------- opening and closing a panel: its height grows from 0 (and shrinks back), together with a fade ---------- */
-  const SIDES = ["height", "paddingTop", "paddingBottom", "marginTop", "marginBottom"];
-  function boxFrames(el, to) {
-    const cs = getComputedStyle(el), full = { height: el.getBoundingClientRect().height + "px", paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, marginTop: cs.marginTop, marginBottom: cs.marginBottom, opacity: 1 };
-    const zero = { height: "0px", paddingTop: "0px", paddingBottom: "0px", marginTop: "0px", marginBottom: "0px", opacity: 0 };
-    return to ? [zero, full] : [full, zero];
+  /* ---------- opening and closing a panel: its height grows from 0 (and shrinks back), together with a fade ----------
+     Driven frame by frame from the panel's own content height, so a chart that is drawn while the panel opens never makes it jump,
+     and the glass blur is switched off while it moves (a blurred layer that changes size every frame is what flickers). */
+  const easeOut = t => 1 - Math.pow(1 - t, 4), easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  function boxRun(el, to, dur, ease, done) {
+    if (el.__run) cancelAnimationFrame(el.__run);
+    const cs = getComputedStyle(el), pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0, mt = parseFloat(cs.marginTop) || 0, mb = parseFloat(cs.marginBottom) || 0;
+    const startH = el.getBoundingClientRect().height, t0 = performance.now(), from = to ? 0 : 1;
+    el.classList.add("twmoving"); el.style.overflow = "hidden"; el.style.boxSizing = "border-box";
+    const fin = () => { el.__run = 0; el.classList.remove("twmoving"); ["overflow", "boxSizing", "height", "paddingTop", "paddingBottom", "marginTop", "marginBottom", "opacity"].forEach(k => { el.style[k] = ""; }); done && done(); };
+    const step = now => {
+      const t = Math.min(1, (now - t0) / dur), e = ease(t), p = from + (to ? 1 : -1) * e;
+      /* the natural height of the content right now (padding and border are scaled with p, so measure them out) */
+      const nat = to ? Math.max(el.scrollHeight + (el.offsetHeight - el.clientHeight), 1) : startH;
+      el.style.paddingTop = pt * p + "px"; el.style.paddingBottom = pb * p + "px"; el.style.marginTop = mt * p + "px"; el.style.marginBottom = mb * p + "px";
+      el.style.height = Math.max(0, nat * p) + "px"; el.style.opacity = to ? Math.min(1, p * 1.6) : Math.min(1, p * 1.4);
+      if (t < 1) el.__run = requestAnimationFrame(step); else fin();
+    };
+    if (to) { el.style.paddingTop = el.style.paddingBottom = el.style.marginTop = el.style.marginBottom = "0px"; el.style.opacity = "0"; }
+    el.style.height = to ? "0px" : startH + "px"; el.__run = requestAnimationFrame(step);
   }
   window.twExpand = function (el) {
-    if (!el || !el.animate || (window.TWSet && window.TWSet.calm())) return;
-    const a = el.animate(boxFrames(el, true), { duration: 460 * ((window.TWSet && window.TWSet.k()) || 1), easing: "cubic-bezier(.16,1,.3,1)" });
-    el.style.overflow = "hidden"; const end = () => { el.style.overflow = ""; }; a.onfinish = end; a.oncancel = end;
+    if (!el || (window.TWSet && window.TWSet.calm())) return;
+    boxRun(el, true, 460 * ((window.TWSet && window.TWSet.k()) || 1), easeOut);
   };
   window.twCollapse = function (el, done) {
-    if (!el || !el.animate || (window.TWSet && window.TWSet.calm())) { done && done(); return; }
-    if (el.__col) return; el.__col = true; el.style.overflow = "hidden";
-    const a = el.animate(boxFrames(el, false), { duration: 340 * ((window.TWSet && window.TWSet.k()) || 1), easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
-    a.onfinish = () => { el.__col = false; el.style.overflow = ""; done && done(); try { a.cancel(); } catch (e) {} };
+    if (!el || (window.TWSet && window.TWSet.calm())) { done && done(); return; }
+    if (el.__col) return; el.__col = true;
+    boxRun(el, false, 380 * ((window.TWSet && window.TWSet.k()) || 1), easeIO, () => { el.__col = false; done && done(); });
   };
+
 
   /* ---------- numbers: count from the old value to the new one, then flash in the market colour ---------- */
   const LAST = new Map(), RUN = new WeakSet();
