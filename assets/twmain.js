@@ -2275,10 +2275,21 @@
       <div class="ixdbody"><div class="ixdchart">${ixSVG(pts, r === "tick" ? y : null, r, k)}<p class="sub ixread"></p></div>
         <div class="ixdstats">${kv("開盤", ok(d.open) ? fmt(d.open, dg) : "—")}${kv("最高", ok(it.h) ? fmt(it.h, dg) : ok(d.high) ? fmt(d.high, dg) : "—", "up")}${kv("最低", ok(it.l) ? fmt(it.l, dg) : ok(d.low) ? fmt(d.low, dg) : "—", "down")}
           ${kv(isFut(k) ? "參考價" : "昨收", ok(y) ? fmt(y, dg) : "—")}${kv("振幅", ok(d.high) && ok(d.low) && ok(y) ? pct((d.high - d.low) / y * 100).replace("+", "") : "—")}${kv("成交量", vol)}
-          ${isFut(k) && ok(d.limitUp) ? kv("漲停／跌停", `${fmt(d.limitUp, 0)}／${fmt(d.limitDown, 0)}`) : ""}${r !== "tick" && pts.length > 1 ? kv("區間漲跌", pct((pts[pts.length - 1][1] / pts[0][1] - 1) * 100), tone(pts[pts.length - 1][1] - pts[0][1])) + kv("區間最高", fmt(Math.max(...pts.map(p => p[1])), 0), "up") + kv("區間最低", fmt(Math.min(...pts.map(p => p[1])), 0), "down") : ""}</div></div>`;
+          ${isFut(k) && ok(d.limitUp) ? kv("漲停／跌停", `${fmt(d.limitUp, 0)}／${fmt(d.limitDown, 0)}`) : ""}${r !== "tick" && pts.length > 1 ? kv("區間漲跌", pct((pts[pts.length - 1][1] / pts[0][1] - 1) * 100), tone(pts[pts.length - 1][1] - pts[0][1])) + kv("區間最高", fmt(Math.max(...pts.map(p => p[1])), 0), "up") + kv("區間最低", fmt(Math.min(...pts.map(p => p[1])), 0), "down") : ""}</div></div>${IXDESC[k] ? `<div class="ixdesc"><p><b>這是什麼</b>${esc(IXDESC[k][0])}</p><p><b>怎麼看</b>${esc(IXDESC[k][1])}</p></div>` : ""}`;
     ixHover(panel, pts, r);
     if (animate) ixAnimate(panel);
   }
+  /* what each index card is, in plain words (shown in the opened panel) */
+  const IXDESC = {
+    t00: ["臺灣證券交易所所有上市股票按市值加權計算的指數，也就是一般說的「大盤」。", "台積電等大型權值股佔比很高，所以大盤漲跌常由少數幾檔大公司決定；看它要搭配成交量與法人買賣超。"],
+    fut: ["以加權指數為標的的期貨（台指期，代號 TX），日盤 08:45–13:45，夜盤 15:00 到隔天 05:00。", "夜盤時現貨休市，它的漲跌是預告隔天開盤的重要線索；它和加權指數的差距叫價差，期貨比現貨貴是正價差。"],
+    o00: ["櫃檯買賣中心（上櫃）所有股票的指數，以中小型公司、生技與電子零組件為主。", "它比加權指數更能反映中小型股和散戶資金的氣氛；兩者走勢分歧時，常代表資金集中在大型股。"],
+    exf: ["以電子類股指數為標的的期貨（電子期，代號 EXF），因為台股電子股佔大盤近七成。", "成交量比台指期小很多，一小時沒成交很常見；它的漲跌反映市場對電子與半導體股的看法。"],
+    dji: ["道瓊工業指數：30 檔美國大型績優股，以股價加權，歷史最悠久。", "偏傳統產業、金融與消費，波動比那斯達克小；時間以台北時間顯示，美股收盤是清晨約 04:00–05:00。"],
+    spx: ["標普 500：500 檔美國大型股，按市值加權，涵蓋美國股市約八成市值。", "最常用來代表美股整體；外資判斷全球風險氣氛、決定台股買賣超時常參考它。"],
+    ixic: ["那斯達克綜合指數：那斯達克交易所全部上市公司，科技股比重很高。", "漲跌多半由蘋果、微軟、輝達等科技巨頭帶動，台股電子股常跟著連動。"],
+    sox: ["費城半導體指數：30 檔美國上市的半導體公司（輝達、博通、超微等）。", "台股半導體與 AI 供應鏈很常跟著它走，前一晚大漲大跌，隔天台股電子股常有反應。"],
+  };
   function ixSVG(pts, base, r, k) {
     const W = 760, H = 300, PL = 62, PR = 12, PT = 12, PB = 26;
     if (pts.length < 2) return `<p class="mempty">${r === "tick" ? "這個時段還沒有成交。" : "沒有資料。"}</p>`;

@@ -215,7 +215,7 @@
     if (after && after.classList.contains("gbhalf")) { const nx = after.nextElementSibling; if (nx && nx.classList.contains("gbhalf")) after = nx; }
     const det = document.createElement("div"); det.className = "gbdet"; det.dataset.s = r.s; det.innerHTML = detHTML(r, kind);
     det.addEventListener("click", e => { if (e.target.closest(".gbx")) { cell.setAttribute("aria-expanded", "false"); if (kind === "wd") WD = ""; window.twCollapse(det, () => det.remove()); } });
-    after.after(det); cell.setAttribute("aria-expanded", "true");
+    after.after(det); if (after.style.order) det.style.order = String((parseInt(after.style.order, 10) || 0) + 1); cell.setAttribute("aria-expanded", "true");
     const w = $(".gbbig", det); w.__r = r; w.__base = kind === "wd" ? r.prev : (G.r === "1d" ? r.prev : (r.pts[0] || [])[1]);
     if (animate) window.twExpand(det);
     chart(w, animate);

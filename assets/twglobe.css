@@ -56,3 +56,8 @@
 .sethelp { padding: 8px 12px; border-radius: var(--r-md); background: var(--glass-2); border: 1px solid var(--glass-line); }
 .sethelp summary { cursor: pointer; font-weight: 600; font-size: var(--text-sm); }
 .sethelp p { margin: 8px 0 2px; font-size: var(--text-sm); line-height: 1.7; color: var(--color-ink-2, var(--color-ink)); }
+
+/* the index card's opened panel: the same two plain-words lines */
+.ixdesc { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.ixdesc p { margin: 0; font-size: var(--text-sm); line-height: 1.6; }
+.ixdesc b { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: var(--r-pill); background: color-mix(in oklch, var(--color-accent) 18%, transparent); font-size: var(--text-xs); font-weight: 600; }
