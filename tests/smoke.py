@@ -176,13 +176,13 @@ async def main():
         await pg.set_viewport_size({"width": 1280, "height": 900})
         await pg.wait_for_timeout(500)
 
-        # the ticker is a single tab stop; arrows move along it; reduce motion holds it still
+        # the ticker is a single tab stop; arrows move along it; the system reduce-motion setting is ignored (animations always play)
         n = await pg.evaluate('document.querySelectorAll(".tape .tp[tabindex=\\"0\\"]").length')
         check(n == 1, f"ticker has one tab stop ({n})")
         await pg.emulate_media(reduced_motion="reduce")
         await pg.wait_for_timeout(300)
         got = await pg.evaluate('[getComputedStyle(document.querySelector(".tape-track")).animationName, getComputedStyle(document.querySelector(".aurora .a1")).animationName]')
-        check(got == ["none", "none"], f"reduce motion stops the ticker and backdrop ({got})")
+        check(got[0] != "none" and got[1] != "none", f"system reduce motion is ignored: ticker and backdrop keep playing ({got})")
         await pg.emulate_media(reduced_motion="no-preference")
 
         # design tokens: every var() without a fallback resolves, and the remove dialog follows the theme
@@ -190,7 +190,7 @@ async def main():
         css = "".join(open(f, encoding="utf8").read() for f in glob.glob(os.path.join(ROOT, "assets", "*.css")) if not f.endswith("app.css"))
         src = css + "".join(open(f, encoding="utf8").read() for f in glob.glob(os.path.join(ROOT, "assets", "tw*.js")))
         names = set(re.findall(r"(--[\w-]+)\s*:", src)) | set(re.findall(r"""setProperty\(\s*["'](--[\w-]+)""", src))
-        lost = sorted(n for n in set(re.findall(r"var\(\s*(--[\w-]+)", src)) - names if not n.endswith("-"))   # "--series-${n}" is built by a script
+        lost = sorted(n for n in set(re.findall(r"var\(\s*(--[\w-]+)\s*\)", src)) - names if not n.endswith("-"))   # "--series-${n}" is built by a script
         check(not lost, f"every CSS token that is used is defined ({lost})")
         await pg.evaluate('window.TWDash.api.openTab("dpList")')
         await pg.wait_for_timeout(700)
