@@ -398,6 +398,7 @@
       if (j.exf && j.exf.z > 0) { any = true; Object.assign(IDX[3], { z: j.exf.z, y: j.exf.y, h: j.exf.h, l: j.exf.l, v: j.exf.v, tm: j.exf.tm, src: futSrc(j.exf), day: j.exf.d || (j.exf.src === "night" || j.exf.src === "rt" ? taipei().ymd : ""), rt: true, label: "" }); }
       if (j.fut && j.fut.z > 0) { any = true; Object.assign(IDX[1], { z: j.fut.z, y: j.fut.y, h: j.fut.h, l: j.fut.l, tm: j.fut.tm, src: futSrc(j.fut), day: j.fut.d || (j.fut.src === "night" || j.fut.src === "rt" ? taipei().ymd : ""), rt: true, label: j.fut.n }); }
       if (window.TWSet && j.fut) window.TWSet.setLive("fut", j.fut.z > 0 ? (j.fut.src === "night" || j.fut.src === "rt") : undefined);   /* the futures quote says itself whether a session is running */
+      if (wantIdx) IDX.filter(i => i.us).forEach(i => { const q = j.usf && j.usf[i.k]; if (q && q.z > 0 && (q.src === "night" || q.src === "rt")) { i.fq = q; i.fqAt = Date.now(); } else delete i.fq; });   /* TAIFEX's US index future while Wall Street is shut */
       DB.rtSrc = j.src || "mis";
       rtFails = 0; DB.rtErr = "";
       if (any) { DB.rt = true; DB.rtAt = new Date().toLocaleTimeString("zh-TW", { hour12: false }); paintLive(); }
@@ -631,8 +632,11 @@
     if (animate && box.classList.contains("on")) rise($$(".mtbl tbody tr", box).slice(0, 24), 18);
     if (animate) rtPoll();
   }
+  /* a US index card in the Taiwan night shows TAIFEX's live future for that index (marked as 期貨) instead of the cash close; otherwise the card as it is */
+  const ixView = i => { const q = i.us && i.fq && Date.now() - (i.fqAt || 0) < 60000 && i.fq, S = window.TWSet; return q && !(S && S.usOpen()) ? Object.assign({}, i, { z: q.z, y: q.y, h: q.h, l: q.l, tm: q.tm, day: taipei().ymd, src: "期貨夜盤", rt: true, hist: i.hist }) : i; };
   function paintIdx() {
-    IDX.forEach(i => {
+    IDX.forEach(i0 => {
+      const i = ixView(i0);
       const c = $(`.ixcard[data-k="${i.k}"]`); if (!c) return;
       const cd = CH[i.k + ":tick"];
       /* no quote from the Worker: take the chart's last real bar, only if it is fresh (within 20 minutes of a session) or is the last session's close, shown with its date; otherwise "讀不到" */

@@ -27,7 +27,7 @@ export async function twFut(cid = "TXF") {
   const base = Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()) - 8 * 3600e3, sessStart = night ? (m >= 15 * 60 ? base + 15 * 3600e3 : base - 9 * 3600e3) : base + (8 * 60 + 45) * 60e3;
   const tag = (o, live) => Object.assign(o, { src: live ? (night ? "night" : "rt") : "eod", sess: night || m < 8 * 60 + 45 ? "夜盤" : "日盤" });
   const why = [];   /* what each source said, so the page can show why there is no quote */
-  for (const mt of night ? ["1"] : ["0", "1"]) {
+  for (const mt of night || (cid !== "TXF" && cid !== "EXF") ? ["1"] : ["0", "1"]) {
     for (const direct of [false, true]) {
       try {
         const init = { method: "POST", headers: { "Content-Type": "application/json", "User-Agent": TW_UA, Referer: "https://mis.taifex.com.tw/futures/" },
@@ -44,6 +44,7 @@ export async function twFut(cid = "TXF") {
       } catch (e) { why.push("期交所" + (direct ? "直連" : "") + "連不上（" + twClip(e && e.message, 40) + "）"); }
     }
   }
+  if (cid !== "TXF" && cid !== "EXF") return { z: null, why: why.join("；") };   /* the US index futures exist only on TAIFEX's own quote list */
   const ysym = cid === "TXF" ? "WTX%26" : "WTE%26", nm = cid === "TXF" ? "臺指期" : "電子期";
   try {
     const r = await fetch("https://tw.stock.yahoo.com/_td-stock/api/resource/StockServices.stockList;fields=avgPrice;symbols=" + ysym, { headers: { "User-Agent": TW_UA, Accept: "application/json" } });
@@ -91,6 +92,11 @@ export async function twRt(url, json) {
       out.q = v.filter(x => !IDX_C.has(x.c) || codes.includes(x.c));
       if (wantIdx) out.idx = v.filter(x => IDX_C.has(x.c));
     }));
+  }
+  /* TAIFEX's US index futures (Dow, S&P 500, Nasdaq-100, SOX): a live quote while the US cash market is shut, in the Taiwan night (15:00-05:00) */
+  if (wantIdx && (new Date(Date.now() + 8 * 3600e3).getUTCHours() >= 15 || new Date(Date.now() + 8 * 3600e3).getUTCHours() < 6)) {
+    out.usf = {};
+    [["dji", "UDF"], ["spx", "SPF"], ["ixic", "UNF"], ["sox", "SOF"]].forEach(([k, cid]) => jobs.push(twCached("usf:" + cid, 10000, () => twFut(cid)).then(v => { out.usf[k] = v; })));
   }
   if (wantIdx) { jobs.push(twCached("fut", 2000, twFut).then(v => { out.fut = v; })); jobs.push(twCached("exf", 2000, () => twFut("EXF")).then(v => { out.exf = v; })); }
   await Promise.all(jobs.map(p => p.catch(e => { out.err = twClip(e && e.message, 80); })));
