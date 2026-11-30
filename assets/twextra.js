@@ -557,14 +557,14 @@
       <div class="dcard"><h3>模擬交易</h3><div class="simsum"></div><p class="sub simsync"></p></div>
       <div class="dcard"><h3>下單</h3>
         <div class="lform"><label>股票 <input class="in" name="code" list="twstocks" autocomplete="off" placeholder="代號或名稱"></label>
-          <label>股數（1 張＝1000）<input class="in" name="qty" inputmode="numeric" value="1000"></label>
+          <label>股數（1 張＝1000）<input class="in" name="qty" inputmode="numeric" placeholder="例如 1000"></label>
           <button type="button" class="aigo simbuy" data-side="buy">模擬買進</button><button type="button" class="btn" data-side="sell">模擬賣出</button></div>
         <p class="sub simquote"></p><p class="sub simmsg" role="status"></p></div>
       <div class="dcard"><h3>目前部位</h3><div class="simpos"></div></div>
       <div class="dcard"><h3>成交紀錄</h3><div class="simlog"></div><div class="lform"><button type="button" class="btn" data-reset>重設帳戶</button></div></div>`;
     const el = simBox(); let armed = 0;
     const input = $('[name="code"]', el);
-    input.value = account().pick || "";
+    input.value = "";   /* the order box always opens empty */
     el.addEventListener("input", e => {
       if (e.target.name === "code") { const c = findStock(e.target.value); if (c) { const a = account(); a.pick = c; save(a); A.quoteNow(c).then(paintQuote); A.rtPoll(); } paintQuote(); }
       if (e.target.name === "qty") paintQuote();
