@@ -70,6 +70,8 @@
   const twT = off => { const S = window.TWSet; return !S || S.twTrading(S.twDay(off)); };   /* is today (or yesterday: -1) a Taiwan trading day, holidays included */
   const nightOpen = () => { const t = taipei(); return (!/Sat|Sun/.test(t.wd) && twT(0) && t.mins >= 900) || (!/Sun|Mon/.test(t.wd) && twT(-1) && t.mins < 300); };   /* futures night session 15:00–05:00 */
   const marketOpen = () => { const t = taipei(); return !/Sat|Sun/.test(t.wd) && twT(0) && t.mins >= 525 && t.mins <= 825; };   /* 08:45–13:45 */
+  /* the label for a futures quote: while its session is still open but nothing has traded for a while it is the last trade, not a close */
+  const futSrc = f => f.src === "night" ? "夜盤" : f.src === "rt" ? "盤中" : ((f.sess === "夜盤" && nightOpen()) || (f.sess === "日盤" && marketOpen())) ? f.sess + " 最後成交" : (f.sess || "") + "收盤";
   /* may a quote be called 盤中? only 09:00–13:35 (the closing auction prints a little late) and only when it is dated today: on a holiday the quotes that arrive are the last session's */
   const inSession = day => { const t = taipei(); return !/Sat|Sun/.test(t.wd) && t.mins >= 540 && t.mins <= 815 && (!day || day === t.ymd); };
   const quoteNote = s => (inSession(s.day) ? `盤中 ${s.tm || ""}` : `收盤 ${slash(s.day || DB.date)}`);
@@ -391,8 +393,8 @@
         any = true; Object.assign(it, { z: x.z, y: x.y, h: x.h, l: x.l, tm: x.tm, src: inSession(x.d) ? "盤中" : "收盤", day: x.d || "", rt: true });
         if (x.d) DB.rtDay = x.d;
       });
-      if (j.exf && j.exf.z > 0) { any = true; Object.assign(IDX[3], { z: j.exf.z, y: j.exf.y, h: j.exf.h, l: j.exf.l, v: j.exf.v, tm: j.exf.tm, src: j.exf.src === "night" ? "夜盤" : j.exf.src === "rt" ? "盤中" : (j.exf.sess || "") + "收盤", day: j.exf.d || (j.exf.src === "night" || j.exf.src === "rt" ? taipei().ymd : ""), rt: true, label: "" }); }
-      if (j.fut && j.fut.z > 0) { any = true; Object.assign(IDX[1], { z: j.fut.z, y: j.fut.y, h: j.fut.h, l: j.fut.l, tm: j.fut.tm, src: j.fut.src === "night" ? "夜盤" : j.fut.src === "rt" ? "盤中" : (j.fut.sess || "") + "收盤", day: j.fut.d || (j.fut.src === "night" || j.fut.src === "rt" ? taipei().ymd : ""), rt: true, label: j.fut.n }); }
+      if (j.exf && j.exf.z > 0) { any = true; Object.assign(IDX[3], { z: j.exf.z, y: j.exf.y, h: j.exf.h, l: j.exf.l, v: j.exf.v, tm: j.exf.tm, src: futSrc(j.exf), day: j.exf.d || (j.exf.src === "night" || j.exf.src === "rt" ? taipei().ymd : ""), rt: true, label: "" }); }
+      if (j.fut && j.fut.z > 0) { any = true; Object.assign(IDX[1], { z: j.fut.z, y: j.fut.y, h: j.fut.h, l: j.fut.l, tm: j.fut.tm, src: futSrc(j.fut), day: j.fut.d || (j.fut.src === "night" || j.fut.src === "rt" ? taipei().ymd : ""), rt: true, label: j.fut.n }); }
       if (window.TWSet && j.fut) window.TWSet.setLive("fut", j.fut.z > 0 ? (j.fut.src === "night" || j.fut.src === "rt") : undefined);   /* the futures quote says itself whether a session is running */
       DB.rtSrc = j.src || "mis";
       rtFails = 0; DB.rtErr = "";
