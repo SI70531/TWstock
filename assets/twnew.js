@@ -260,7 +260,7 @@
     wrap.addEventListener("pointerup", up); wrap.addEventListener("pointercancel", up);
     wrap.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !BC.ptr.size) { const g = svg.querySelector(".bshv"); if (g) g.setAttribute("opacity", "0"); tip.hidden = true; } });
     if (window.ResizeObserver) new ResizeObserver(() => { if (wrap.clientWidth !== BC.w) bsDraw(false); }).observe(wrap);
-    if (window.IntersectionObserver) { let out = 0; new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) out = performance.now(); else if (out && performance.now() - out > 100) { out = 0; bsDraw(true); } }), { threshold: 0.1 }).observe(host); }
+    if (window.IntersectionObserver) { let out = 0; new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) { if (!(window.twShifting && window.twShifting())) out = performance.now(); } else if (out && performance.now() - out > 100) { out = 0; bsDraw(true); } }), { threshold: 0.1 }).observe(host); }
   }
   function bsDraw(animate) {
     const host = BC.host; if (!host || !host.isConnected) return; const wrap = host.querySelector(".bscw"), svg = host.querySelector("svg"), rng = host.querySelector(".bsrng");

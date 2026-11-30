@@ -30,7 +30,7 @@
     /* a card that scrolls away and comes back draws its lines again (its numbers count up through the shared observer) */
     if (window.IntersectionObserver) {
       const out = new WeakMap();
-      G.io = new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) { out.set(en.target, performance.now()); return; } const w = out.get(en.target); out.delete(en.target); if (w && performance.now() - w > 100) lines(en.target); }), { threshold: 0.05 });
+      G.io = new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) { if (!(window.twShifting && window.twShifting())) out.set(en.target, performance.now()); return; } const w = out.get(en.target); out.delete(en.target); if (w && performance.now() - w > 100) lines(en.target); }), { threshold: 0.05 });
     }
     if (window.ResizeObserver) new ResizeObserver(() => { if (G.data && $$(".gbbig", panel).some(w => Math.abs(w.clientWidth - (w.__w || 0)) > 4)) big(false); }).observe(panel);
   }

@@ -169,12 +169,15 @@
      Driven frame by frame from the panel's own content height, so a chart that is drawn while the panel opens never makes it jump,
      and the glass blur is switched off while it moves (a blurred layer that changes size every frame is what flickers). */
   const easeOut = t => 1 - Math.pow(1 - t, 4), easeIO = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  /* while a panel moves, the cards below it slide out of and back into view: that is not a scroll, so it must not replay their animations */
+  window.twShifting = () => performance.now() < (window.__twShiftUntil || 0);
   function boxRun(el, to, dur, ease, done) {
+    window.__twShiftUntil = performance.now() + dur + 900;
     if (el.__run) cancelAnimationFrame(el.__run);
     const cs = getComputedStyle(el), pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0, mt = parseFloat(cs.marginTop) || 0, mb = parseFloat(cs.marginBottom) || 0;
     const startH = el.getBoundingClientRect().height, t0 = performance.now(), from = to ? 0 : 1;
     el.classList.add("twmoving"); el.style.overflow = "hidden"; el.style.boxSizing = "border-box";
-    const fin = () => { el.__run = 0; el.classList.remove("twmoving"); ["overflow", "boxSizing", "height", "paddingTop", "paddingBottom", "marginTop", "marginBottom", "opacity"].forEach(k => { el.style[k] = ""; }); done && done(); };
+    const fin = () => { window.__twShiftUntil = performance.now() + 900; el.__run = 0; el.classList.remove("twmoving"); ["overflow", "boxSizing", "height", "paddingTop", "paddingBottom", "marginTop", "marginBottom", "opacity"].forEach(k => { el.style[k] = ""; }); done && done(); };
     const step = now => {
       const t = Math.min(1, (now - t0) / dur), e = ease(t), p = from + (to ? 1 : -1) * e;
       /* the natural height of the content right now (padding and border are scaled with p, so measure them out) */
@@ -261,7 +264,7 @@
           const svg = c.querySelector(".cbox svg.kchart");
           if (svg && svg.animate) svg.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 750, easing: "cubic-bezier(.3,.7,.3,1)" });
         }
-      } else out.set(c, performance.now());
+      } else if (!(window.twShifting && window.twShifting())) out.set(c, performance.now());
     }), { threshold: 0.05 });
     const scan = () => document.querySelectorAll(".ixcard, .dcard, .mstrip").forEach(c => { if (!watched.has(c)) { watched.add(c); io.observe(c); } });
     setInterval(scan, 1500); setTimeout(scan, 600);
