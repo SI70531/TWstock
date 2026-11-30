@@ -521,7 +521,6 @@ a.nrow:hover .ntext { text-decoration: underline; text-decoration-color: var(--c
 .intro .center { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--space-md); text-align: center; }
 .intro .mk { display: grid; place-items: center; width: 84px; height: 84px; border-radius: var(--radius-card); background: var(--color-accent); color: var(--color-accent-ink); font: 500 var(--text-2xl) var(--font-outlier); }
 .intro .ti { min-height: 1.2em; font: 500 clamp(2rem, 9vw, 3.75rem) var(--font-outlier); color: var(--color-ink); }
-.intro .cur { display: inline-block; width: .08em; height: .9em; margin-left: .06em; vertical-align: -.1em; background: var(--color-accent); animation: blink 1s steps(1) infinite; }
 .intro .sub { color: var(--color-muted); font-size: var(--text-sm); }
 .intro .tape { position: absolute; left: 0; right: 0; display: flex; align-items: center; height: 34px; overflow: hidden; border: solid var(--color-rule); border-width: 1px 0; background: var(--color-paper-2); font: 400 var(--text-sm) var(--font-outlier); color: var(--color-muted); }
 .intro .tape.t { top: 0; } .intro .tape.b { bottom: 0; }

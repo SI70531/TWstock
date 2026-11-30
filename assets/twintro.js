@@ -90,7 +90,7 @@
       '<circle class="dot" r="6" fill="var(--color-accent)" opacity="0"/></svg>' +
       '<div class="vig"></div>' +
       '<div class="tape t">' + tape(0) + '</div><div class="tape b">' + tape(1) + '</div>' +
-      '<div class="center"><div class="mk">TW</div><div class="ti"><span class="tx"></span><i class="cur"></i></div><div class="sub">台股研究</div></div>' +
+      '<div class="center"><div class="mk">TW</div><div class="ti"><span class="tx"></span></div><div class="sub">台股研究</div></div>' +
       '';
     document.body.appendChild(el);
 
