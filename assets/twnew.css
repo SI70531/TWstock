@@ -214,8 +214,6 @@
 /* 期現貨價差 trend chart: time axis, fitted value axis, zoom and pan */
 .bschart { display: flex; flex-direction: column; gap: 8px; margin-top: auto; padding-top: 10px; min-width: 0; }
 .bsch { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.bscbtn { display: inline-flex; gap: 6px; }
-.bscbtn button { min-width: 36px; min-height: 30px; padding: 0 10px; border-radius: var(--r-pill); border: 1px solid var(--glass-line); background: var(--glass-2); color: inherit; font: inherit; font-size: var(--text-sm); cursor: pointer; }
 .bscw { position: relative; touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; min-width: 0; }
 .bsc { display: block; width: 100%; height: auto; overflow: visible; }
 .bsc .gl { stroke: currentColor; opacity: .12; } .bsc .gl.v { opacity: .07; }

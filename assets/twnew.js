@@ -220,7 +220,7 @@
   function bsMount(host) {
     if (BC.host === host) return;
     BC.host = host; BC.w = 0;
-    host.innerHTML = `<div class="bsch"><span class="sub">今日價差走勢</span><span class="bscbtn"><button type="button" data-z="in" aria-label="放大">＋</button><button type="button" data-z="out" aria-label="縮小">－</button><button type="button" data-z="all">全部</button></span></div><div class="bscw"><svg class="bsc" aria-hidden="true"></svg><div class="bstip" hidden></div></div><div class="bsrng"></div>`;
+    host.innerHTML = `<div class="bsch"><span class="sub">今日價差走勢</span></div><div class="bscw"><svg class="bsc" aria-hidden="true"></svg><div class="bstip" hidden></div></div><div class="bsrng"></div>`;
     const wrap = host.querySelector(".bscw"), svg = host.querySelector("svg"), tip = host.querySelector(".bstip");
     const zoom = (k, cx) => { if (bsPts.length < 2) return; const [va, vb] = bsView(), [f0, f1] = bsFull(), sp = vb - va, ns = Math.max(60000, Math.min(f1 - f0, sp * k)); if (ns === sp) return; const fr = Math.max(0, Math.min(1, cx == null ? .5 : cx)); const tc = va + sp * fr; BC.a = Math.max(f0, Math.min(tc - ns * fr, f1 - ns)); BC.b = BC.a + ns; if (ns >= f1 - f0 - 1) BC.a = BC.b = null; bsDraw(false); };
     host.addEventListener("click", e => { const b = e.target.closest("[data-z]"); if (!b) return; if (b.dataset.z === "all") { BC.a = BC.b = null; bsDraw(true); } else zoom(b.dataset.z === "in" ? 1 / 1.6 : 1.6); });
