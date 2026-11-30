@@ -145,7 +145,7 @@
       $$(`.sb-ix[data-k="${i.k}"] b`).forEach(el => {
         /* price and percentage are two spans, so each one rolls on its own and a running animation is left alone until it ends */
         if (!Number.isFinite(i.z)) { if (el.textContent !== "—") el.textContent = "—"; } else {
-          if (el.children.length !== 2) el.innerHTML = "<i></i><i></i>";
+          if (el.children.length !== 2) el.innerHTML = '<i class="sbp"></i><i class="sbc"></i>';
           [fmt(i.z, 2), sp(p)].forEach((t, n) => { const e = el.children[n]; if (!RUN.has(e) && e.textContent !== t) e.textContent = t; });
         }
         el.className = p > 0 ? "up" : p < 0 ? "down" : "";
