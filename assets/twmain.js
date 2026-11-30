@@ -67,8 +67,9 @@
     const g = t => (p.find(x => x.type === t) || {}).value || "";
     return { wd: g("weekday"), mins: +g("hour") % 24 * 60 + +g("minute"), ymd: g("year") + g("month") + g("day") };
   }
-  const nightOpen = () => { const t = taipei(); return (!/Sat|Sun/.test(t.wd) && t.mins >= 900) || (!/Sun|Mon/.test(t.wd) && t.mins < 300); };   /* futures night session 15:00–05:00 */
-  const marketOpen = () => { const t = taipei(); return !/Sat|Sun/.test(t.wd) && t.mins >= 525 && t.mins <= 825; };   /* 08:45–13:45 */
+  const twT = off => { const S = window.TWSet; return !S || S.twTrading(S.twDay(off)); };   /* is today (or yesterday: -1) a Taiwan trading day, holidays included */
+  const nightOpen = () => { const t = taipei(); return (!/Sat|Sun/.test(t.wd) && twT(0) && t.mins >= 900) || (!/Sun|Mon/.test(t.wd) && twT(-1) && t.mins < 300); };   /* futures night session 15:00–05:00 */
+  const marketOpen = () => { const t = taipei(); return !/Sat|Sun/.test(t.wd) && twT(0) && t.mins >= 525 && t.mins <= 825; };   /* 08:45–13:45 */
   /* may a quote be called 盤中? only 09:00–13:35 (the closing auction prints a little late) and only when it is dated today: on a holiday the quotes that arrive are the last session's */
   const inSession = day => { const t = taipei(); return !/Sat|Sun/.test(t.wd) && t.mins >= 540 && t.mins <= 815 && (!day || day === t.ymd); };
   const quoteNote = s => (inSession(s.day) ? `盤中 ${s.tm || ""}` : `收盤 ${slash(s.day || DB.date)}`);

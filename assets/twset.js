@@ -92,6 +92,32 @@
     const tg = nth(y, 10, 4, 4), early = (m === 10 && d === tg + 1) || (m === 11 && d === 24);
     return t >= 570 && t < (early ? 780 : 960);
   }
+  /* Taiwan exchange holidays (TWSE schedule, read for this year and next and kept for the day) decide whether the Taiwan stock and futures sessions run;
+     until they are read only weekends count. Nobody can know a typhoon day in advance. */
+  const TWH = {}, pad2 = n => String(n).padStart(2, "0"), iso = (y, m0, d) => y + "-" + pad2(m0 + 1) + "-" + pad2(d);
+  function twHolidays(y) {
+    const key = "twset-twhol-" + y, today = new Date().toISOString().slice(0, 10);
+    try { const c = JSON.parse(localStorage.getItem(key) || "null"); if (c && c.at === today && Array.isArray(c.d)) { c.d.forEach(d => { TWH[d] = 1; }); return; } } catch (e) {}
+    fetch(`https://www.twse.com.tw/rwd/zh/holidaySchedule/holidaySchedule?response=json&queryYear=${y}`, { cache: "no-store" }).then(r => r.ok ? r.json() : Promise.reject()).then(j => {
+      const out = []; (j.data || []).forEach(r => { const c = String(r[0]); let d = ""; const a = c.match(/(\d{4})-(\d{2})-(\d{2})/), b = c.match(/(\d{2,3})年(\d{1,2})月(\d{1,2})日/); if (a) d = c.slice(0, 10); else if (b) d = iso(+b[1] + 1911, +b[2] - 1, +b[3]); if (d && !/開始交易|最後交易/.test(String(r[1] || ""))) out.push(d); });
+      if (out.length) { out.forEach(d => { TWH[d] = 1; }); try { localStorage.setItem(key, JSON.stringify({ at: today, d: out })); } catch (e) {} }
+    }).catch(() => {});
+  }
+  { const y = new Date(Date.now() + 8 * 3600e3).getUTCFullYear(); twHolidays(y); twHolidays(y + 1); }
+  /* is this Taipei calendar date (YYYY-MM-DD) a day the Taiwan exchange trades: a weekday that is not a listed holiday */
+  const twTrading = d => { const w = new Date(d + "T00:00:00Z").getUTCDay(); return w >= 1 && w <= 5 && !TWH[d]; };
+  const twDay = off => new Date(Date.now() + 8 * 3600e3 + (off || 0) * 864e5).toISOString().slice(0, 10);
+  /* US index futures (CME Globex): Sunday 18:00 to Friday 17:00 New York time, closed 17:00-18:00 daily; on an NYSE holiday they stay shut until the 18:00 reopening */
+  function usFutOpen() {
+    try {
+      const p = {}; new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", weekday: "short" }).formatToParts(new Date()).forEach(x => { p[x.type] = x.value; });
+      const d = p.weekday, m = +p.hour * 60 + +p.minute, hol = nyseHolidays(+p.year).has((+p.month - 1) + "-" + +p.day);
+      if (d === "Sat") return false;
+      if (d === "Sun") return m >= 1080;
+      if (d === "Fri") return m < 1020 && !hol;
+      return hol ? m >= 1080 : (m < 1020 || m >= 1080);
+    } catch (e) { return false; }
+  }
   apply();
-  window.TWSet = { get, set, DEF, usOpen, calm: () => get("motion") === "1", k: () => +get("speed") || 1 };
+  window.TWSet = { get, set, DEF, usOpen, usFutOpen, twTrading, twDay, calm: () => get("motion") === "1", k: () => +get("speed") || 1 };
 })();

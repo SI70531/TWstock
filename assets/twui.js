@@ -29,17 +29,18 @@
   function session() {
     const t = taipei(), wk = t.wd >= 1 && t.wd <= 5;
     const day = A && A.rtDay ? A.rtDay() : "", today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10).replace(/-/g, "");
-    if (wk && t.m >= 540 && t.m <= 810 && (!day || day === today)) return ["day", "台股盤中"];   /* quotes dated earlier than today: an exchange holiday */
-    if (wk && t.m >= 525 && t.m < 540) return ["pre", "試撮中"];
-    if ((wk && t.m >= 900) || (t.wd >= 2 && t.wd <= 6 && t.m < 300)) return ["night", "期貨夜盤"];
+    const tt = window.TWSet ? window.TWSet.twTrading : () => true, tradeToday = tt(window.TWSet ? window.TWSet.twDay(0) : ""), tradeYest = tt(window.TWSet ? window.TWSet.twDay(-1) : "");
+    if (wk && tradeToday && t.m >= 540 && t.m <= 810 && (!day || day === today)) return ["day", "台股盤中"];   /* quotes dated earlier than today: an exchange holiday */
+    if (wk && tradeToday && t.m >= 525 && t.m < 540) return ["pre", "試撮中"];
+    if ((wk && tradeToday && t.m >= 900) || (t.wd >= 2 && t.wd <= 6 && tradeYest && t.m < 300)) return ["night", "期貨夜盤"];
     return ["closed", "休市"];
   }
 
   /* TAIFEX index futures: day session 08:45-13:45 (Mon-Fri), night session 15:00-05:00 (Mon evening to Sat morning) */
   function futSess() {
-    const t = taipei(), wk = t.wd >= 1 && t.wd <= 5;
-    if (wk && t.m >= 525 && t.m < 825) return ["day", "日盤"];
-    if ((wk && t.m >= 900) || (t.wd >= 2 && t.wd <= 6 && t.m < 300)) return ["night", "夜盤"];
+    const t = taipei(), wk = t.wd >= 1 && t.wd <= 5, S = window.TWSet, tradeToday = !S || S.twTrading(S.twDay(0)), tradeYest = !S || S.twTrading(S.twDay(-1));
+    if (wk && tradeToday && t.m >= 525 && t.m < 825) return ["day", "日盤"];
+    if ((wk && tradeToday && t.m >= 900) || (t.wd >= 2 && t.wd <= 6 && tradeYest && t.m < 300)) return ["night", "夜盤"];
     return ["closed", "休市"];
   }
 
@@ -106,15 +107,6 @@
     requestAnimationFrame(place);
     addEventListener("resize", place);
   }
-  function usFutOpen() {
-    try {
-      const p = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(new Date()), g = k => (p.find(x => x.type === k) || {}).value, d = g("weekday"), m = (+g("hour")) * 60 + (+g("minute"));
-      if (d === "Sat") return false;
-      if (d === "Sun") return m >= 1080;
-      if (d === "Fri") return m < 1020;
-      return m < 1020 || m >= 1080;
-    } catch (e) { return false; }
-  }
   function tickClock() {
     const t = taipei(), [s, label] = session();
     $$(".statuschip:not(.futchip):not(.uschip)").forEach(c => { c.dataset.s = s; const ss = $(".ss", c); if (ss) ss.textContent = label; const tt = $(".tt", c); if (tt) tt.textContent = t.hms; });
@@ -134,7 +126,7 @@
       if (!u) { u = document.createElement("span"); u.className = "statuschip uschip"; u.dataset.s = "night"; u.innerHTML = "<i></i><span class=\"ss\">美股盤中</span>"; base.after(u); }
     });
     /* 美股夜盤: US index futures (CME Globex: Sunday 18:00 to Friday 17:00 New York time, closed 17:00-18:00 each day) while the NYSE regular session is shut */
-    const usf = !us && usFutOpen();
+    const usf = !us && !!(window.TWSet && window.TWSet.usFutOpen());
     $$(".statuschip:not(.futchip):not(.uschip):not(.usfchip)").forEach(c => {
       let last = c; while (last.nextElementSibling && /\b(futchip|uschip)\b/.test(last.nextElementSibling.className)) last = last.nextElementSibling;
       let f = last.nextElementSibling && last.nextElementSibling.classList.contains("usfchip") ? last.nextElementSibling : null;
