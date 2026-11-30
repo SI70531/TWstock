@@ -444,7 +444,7 @@
     return `<div class="dcard"><div class="aihead"><div><h3>持股走勢與 0050 比較</h3></div><button type="button" class="aigo" data-xcurve>畫出走勢</button></div><p class="sub lcmsg" role="status"></p><div class="lcurve"></div></div>`;
   }
   /* top-right 設定: one popup for look, defaults, refresh, notifications and the user's own data */
-  const PAGES = [["", "總覽"], ["dpGlobe", "他國股市"], ["dpChip", "籌碼"], ["dpInd", "產業"], ["dpList", "股票"], ["dpHold", "持股與損益"], ["dpPre", "分析"], ["dpRev", "復盤"], ["dpCal", "市場日曆"]];
+  const PAGES = [["", "總覽"], ["dpGlobe", "他國股市概況"], ["dpChip", "籌碼"], ["dpInd", "產業"], ["dpList", "股票"], ["dpHold", "持股與損益"], ["dpPre", "分析"], ["dpRev", "復盤"], ["dpCal", "市場日曆"]];
   const SETS = [
     ["外觀", "theme", [["system", "系統"], ["light", "淺色"], ["dark", "深色"]]],
     ["漲跌顏色", "ud", [["tw", "紅漲綠跌"], ["intl", "綠漲紅跌"]]],
