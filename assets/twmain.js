@@ -2252,7 +2252,7 @@
     const wasHidden = panel.hidden; IXV.k = k; IXV.r = (IDX.find(i => i.k === k) || {}).us ? "3mo" : "tick"; ixPlace(panel, k); panel.hidden = false;
     $(`.ixcard[data-k="${k}"]`).setAttribute("aria-expanded", "true");
     ixPaint(true);
-    if (wasHidden && window.twExpand) window.twExpand(panel);
+    if ((wasHidden || panel.__run) && window.twExpand) window.twExpand(panel);
     panel.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
   /* warm the chart data as soon as the pointer reaches a card, so the panel has something to draw the moment it opens */

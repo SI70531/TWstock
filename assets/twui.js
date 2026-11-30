@@ -173,21 +173,27 @@
   window.twShifting = () => performance.now() < (window.__twShiftUntil || 0);
   function boxRun(el, to, dur, ease, done) {
     window.__twShiftUntil = performance.now() + dur + 900;
-    if (el.__run) cancelAnimationFrame(el.__run);
-    const cs = getComputedStyle(el), pt = parseFloat(cs.paddingTop) || 0, pb = parseFloat(cs.paddingBottom) || 0, mt = parseFloat(cs.marginTop) || 0, mb = parseFloat(cs.marginBottom) || 0;
-    const startH = el.getBoundingClientRect().height, t0 = performance.now(), from = to ? 0 : 1;
+    /* a run that is interrupted (a card clicked again while its panel is closing) hands over where it had got to, and its end action never fires */
+    const busy = !!el.__run, p0 = busy ? el.__p : (to ? 0 : 1), target = to ? 1 : 0;
+    if (busy) cancelAnimationFrame(el.__run);
+    el.__col = false;
+    const cs = getComputedStyle(el), pt = el.__pt != null ? el.__pt : parseFloat(cs.paddingTop) || 0, pb = el.__pb != null ? el.__pb : parseFloat(cs.paddingBottom) || 0, mt = el.__mt != null ? el.__mt : parseFloat(cs.marginTop) || 0, mb = el.__mb != null ? el.__mb : parseFloat(cs.marginBottom) || 0;
+    Object.assign(el, { __pt: pt, __pb: pb, __mt: mt, __mb: mb });
+    const startH = busy ? el.__nat : el.getBoundingClientRect().height, t0 = performance.now(), span = Math.max(80, dur * Math.abs(target - p0));
     el.classList.add("twmoving"); el.style.overflow = "hidden"; el.style.boxSizing = "border-box";
-    const fin = () => { window.__twShiftUntil = performance.now() + 900; el.__run = 0; el.classList.remove("twmoving"); ["overflow", "boxSizing", "height", "paddingTop", "paddingBottom", "marginTop", "marginBottom", "opacity"].forEach(k => { el.style[k] = ""; }); done && done(); };
+    const fin = () => { window.__twShiftUntil = performance.now() + 900; el.__run = 0; el.__p = null; el.__pt = el.__pb = el.__mt = el.__mb = null; el.classList.remove("twmoving"); ["overflow", "boxSizing", "height", "paddingTop", "paddingBottom", "marginTop", "marginBottom", "opacity"].forEach(k => { el.style[k] = ""; }); done && done(); };
     const step = now => {
-      const t = Math.min(1, (now - t0) / dur), e = ease(t), p = from + (to ? 1 : -1) * e;
-      /* the natural height of the content right now (padding and border are scaled with p, so measure them out) */
+      const t = Math.min(1, (now - t0) / span), p = p0 + (target - p0) * ease(t);
+      /* the natural height of the content right now (border added, padding is part of scrollHeight) */
       const nat = to ? Math.max(el.scrollHeight + (el.offsetHeight - el.clientHeight), 1) : startH;
+      el.__p = p; el.__nat = nat;
       el.style.paddingTop = pt * p + "px"; el.style.paddingBottom = pb * p + "px"; el.style.marginTop = mt * p + "px"; el.style.marginBottom = mb * p + "px";
-      el.style.height = Math.max(0, nat * p) + "px"; el.style.opacity = to ? Math.min(1, p * 1.6) : Math.min(1, p * 1.4);
+      el.style.height = Math.max(0, nat * p) + "px"; el.style.opacity = Math.min(1, p * (to ? 1.6 : 1.4));
       if (t < 1) el.__run = requestAnimationFrame(step); else fin();
     };
-    if (to) { el.style.paddingTop = el.style.paddingBottom = el.style.marginTop = el.style.marginBottom = "0px"; el.style.opacity = "0"; }
-    el.style.height = to ? "0px" : startH + "px"; el.__run = requestAnimationFrame(step);
+    if (!busy && to) { el.style.paddingTop = el.style.paddingBottom = el.style.marginTop = el.style.marginBottom = "0px"; el.style.opacity = "0"; el.style.height = "0px"; }
+    else if (!busy) el.style.height = startH + "px";
+    el.__p = p0; el.__nat = startH; el.__run = requestAnimationFrame(step);
   }
   window.twExpand = function (el) {
     if (!el || (window.TWSet && window.TWSet.calm())) return;
