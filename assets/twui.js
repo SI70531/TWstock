@@ -193,11 +193,10 @@
       /* the natural height of the content right now (border added, padding is part of scrollHeight) */
       const nat = to ? Math.max(el.scrollHeight + (el.offsetHeight - el.clientHeight), 1) : startH;
       el.__p = p; el.__nat = nat;
-      el.style.paddingTop = pt * p + "px"; el.style.paddingBottom = pb * p + "px"; el.style.marginTop = mt * p + "px"; el.style.marginBottom = mb * p + "px";
       el.style.height = Math.max(0, nat * p) + "px"; el.style.opacity = Math.min(1, p * (to ? 1.6 : 1.4));
       if (t < 1) el.__run = requestAnimationFrame(step); else fin();
     };
-    if (!busy && to) { el.style.paddingTop = el.style.paddingBottom = el.style.marginTop = el.style.marginBottom = "0px"; el.style.opacity = "0"; el.style.height = "0px"; }
+    if (!busy && to) { el.style.opacity = "0"; el.style.height = "0px"; }
     else if (!busy) el.style.height = startH + "px";
     el.__p = p0; el.__nat = startH; el.__run = requestAnimationFrame(step);
   }

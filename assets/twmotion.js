@@ -13,7 +13,7 @@
     /* [selector, kind, transform-origin] kind: menu | tip | dialog */
     popups: [
       [".ctxmenu", "menu"], [".ssug", "menu", "top center"], [".cpsug", "menu", "top right"], [".hmcard", "menu", "center"],
-      [".kbhelp", "dialog"], [".pal-box", "dialog"], [".fxshare-box", "dialog"], [".ixdetail", "menu", "top center"],
+      [".kbhelp", "dialog"], [".pal-box", "dialog"], [".fxshare-box", "dialog"],
       [".ktip", "tip"], [".hmtip", "tip"], [".fxpeek", "menu"], [".toast", "menu", "bottom right"],
     ],
     shortcut: (e, typing) => ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") || e.key === "Escape" ||
