@@ -1287,11 +1287,11 @@
     return [a, b].map(t => day ? (+f(t).slice(5, 7)) + "/" + (+f(t).slice(8, 10)) : f(t).slice(11, 16));
   };
   function wdSpark(r) {
-    const h = Array.isArray(r.hist) ? r.hist.map(x => x[1]).filter(v => ok(v)) : [];
+    const hp = Array.isArray(r.hist) ? r.hist.filter(x => ok(x[1])).slice(-10) : [], h = hp.map(x => x[1]);
     if (h.length < 3) return '<small class="wdnone">讀不到走勢</small>';
     const lo = Math.min(...h), hi = Math.max(...h), span = hi - lo || 1, n = h.length - 1, Y = v => (36 - (v - lo) / span * 32).toFixed(1);
     const d = h.map((v, k) => (k ? "L" : "M") + (k / n * 120).toFixed(1) + " " + Y(v)).join(""), base = Y(h[n - 1 >= 0 ? n - 1 : 0]);
-    const ax = axLabels(r.hist.filter(x => ok(x[1])));
+    const ax = axLabels(hp);
     return `<svg class="wdsp" viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true"><line class="spbase" x1="0" x2="120" y1="${base}" y2="${base}"/><path d="${d}" pathLength="1"/></svg><div class="spax"><span>${ax[0]}</span><span>${ax[1]}</span></div>`;
   }
   let wdDrawn = false;

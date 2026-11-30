@@ -500,8 +500,8 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
 .wdcell .wdsp path { fill: none; stroke: #3b82c4; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .wdcell .wdsp .spbase { vector-effect: non-scaling-stroke; }
 .wdcell .wdnone { margin-top: auto; font-size: var(--text-xs); color: var(--color-muted); }
-.wdgrid.wdin .wdsp path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: wddraw 1.5s var(--ease-out, ease-out) forwards; }
-@keyframes wddraw { to { stroke-dashoffset: 0; } }
+.wdgrid.wdin .wdsp path { animation: wddraw 1.5s var(--ease-out, ease-out) backwards; }
+@keyframes wddraw { from { clip-path: inset(-4px 100% -4px 0); } to { clip-path: inset(-4px -4px -4px 0); } }
 
 /* index cards: a clear frame while that index trades (its number moves live); red when up, green when down, amber when flat */
 .ixcard.ixlive { border-color: var(--color-accent) !important; box-shadow: 0 0 0 2px var(--color-accent), 0 0 22px -2px color-mix(in oklch, var(--color-accent) 70%, transparent), var(--glass-shadow) !important; }
@@ -539,3 +539,7 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
 
 /* sidebar index numbers: price and percentage are separate spans */
 .sb-ix b > i { font-style: normal; display: inline-block; } .sb-ix b > i + i { margin-left: .6em; }
+
+/* 期現貨價差 range chips: small, like the other chip rows */
+.bsr { display: inline-flex; align-items: center; gap: 6px; }
+.bsr .chip { padding: 3px 12px; min-height: 0; font-size: var(--text-xs); line-height: 1.3; }
