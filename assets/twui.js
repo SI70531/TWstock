@@ -84,12 +84,10 @@
       <div class="sb-ix" data-k="t00"><span>加權</span><b>—</b></div><div class="sb-ix" data-k="fut"><span>台指期</span><b>—</b></div>
       <div class="sb-prog" hidden><div class="bar"><i></i></div><span></span></div>`;
     bar.appendChild(mc);
-    const prog = document.createElement("i"); prog.className = "tb-prog"; prog.setAttribute("aria-hidden", "true"); bar.appendChild(prog);
     let sf = 0;
     const onScroll = () => { if (sf) return; sf = requestAnimationFrame(() => {
-      sf = 0; const max = document.documentElement.scrollHeight - innerHeight;
+      sf = 0;
       bar.classList.toggle("scrolled", scrollY > 24);
-      prog.style.transform = `scaleX(${max > 0 ? Math.min(1, scrollY / max).toFixed(4) : 0})`;
     }); };
     addEventListener("scroll", onScroll, { passive: true }); addEventListener("resize", onScroll); onScroll();
     const right = $(".tb-right", bar);

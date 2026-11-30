@@ -549,9 +549,7 @@ kbd { padding: 1px 6px; border-radius: var(--r-sm); border: 1px solid var(--glas
 /* ---------- the top bar once the page scrolls ---------- */
 .topbar { transition: box-shadow .3s, background-color .3s, -webkit-backdrop-filter .3s, backdrop-filter .3s; }
 .topbar.scrolled { padding-top: 6px; padding-bottom: 6px; box-shadow: var(--sh-2); -webkit-backdrop-filter: blur(26px) saturate(150%); backdrop-filter: blur(26px) saturate(150%); }
-.topbar .tb-prog { position: absolute; left: 14px; right: 14px; bottom: 0; height: 2px; border-radius: var(--r-mark); transform: scaleX(0); transform-origin: left; pointer-events: none;
   background: var(--color-accent); opacity: 0; transition: opacity .3s; }
-.topbar.scrolled .tb-prog { opacity: 1; }
 
 /* ---------- the shortcut sheet ---------- */
 .pal-box.keys { grid-template-rows: auto 1fr; }
