@@ -470,7 +470,7 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
   }
   /* ================= every chart and table animates when it scrolls into view ================= */
   function visAnim() {
-    const SKIP = ".spark, .ixfig, .side, .sbtog, .topbar, .thbtn, .ftspark, button, .ptr, .kbhelp, .xghost";
+    const SKIP = ".spark, .gbsp, .gbbig, .wdsp, .ixfig, .side, .sbtog, .topbar, .thbtn, .ftspark, button, .ptr, .kbhelp, .xghost";
     const E = "cubic-bezier(.215,.61,.355,1)", seenAt = new WeakMap(), done = new WeakSet();
     const quiet = host => { const t = seenAt.get(host); return t && Date.now() - t < 30000; };   /* live refreshes re-render a chart: only play it again after 30 s */
     function chart(svg) {
