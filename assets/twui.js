@@ -108,30 +108,19 @@
     addEventListener("resize", place);
   }
   function tickClock() {
-    const t = taipei(), [s, label] = session();
-    $$(".statuschip:not(.futchip):not(.uschip)").forEach(c => { c.dataset.s = s; const ss = $(".ss", c); if (ss) ss.textContent = label; const tt = $(".tt", c); if (tt) tt.textContent = t.hms; });
-    const [fk, fl] = futSess();
-    $$(".statuschip:not(.futchip):not(.uschip)").forEach(c => {
-      let f = c.nextElementSibling && c.nextElementSibling.classList.contains("futchip") ? c.nextElementSibling : null;
-      if (!fk || fk === "closed" || s === "night") { if (f) f.remove(); return; }   /* at night the main chip already says 期貨夜盤, so the futures chip would only repeat it */
-      if (!f) { f = document.createElement("span"); f.className = "statuschip futchip"; f.innerHTML = "<i></i><span class=\"ss\"></span>"; c.after(f); }
-      const ss = $(".ss", f), tx = "台指期" + fl; f.dataset.s = fk; if (ss.textContent !== tx) ss.textContent = tx;
-    });
-    /* 美股盤中: a third chip while the NYSE regular session is open */
-    const us = !!(window.TWSet && window.TWSet.usOpen());
-    $$(".statuschip:not(.futchip):not(.uschip)").forEach(c => {
-      const base = c.nextElementSibling && c.nextElementSibling.classList.contains("futchip") ? c.nextElementSibling : c;
-      let u = base.nextElementSibling && base.nextElementSibling.classList.contains("uschip") ? base.nextElementSibling : null;
-      if (!us) { if (u) u.remove(); return; }
-      if (!u) { u = document.createElement("span"); u.className = "statuschip uschip"; u.dataset.s = "night"; u.innerHTML = "<i></i><span class=\"ss\">美股盤中</span>"; base.after(u); }
-    });
-    /* 美股夜盤: US index futures (CME Globex: Sunday 18:00 to Friday 17:00 New York time, closed 17:00-18:00 each day) while the NYSE regular session is shut */
-    const usf = !us && !!(window.TWSet && window.TWSet.usFutOpen());
+    const t = taipei(), [s, label] = session(), [fk, fl] = futSess(), S = window.TWSet;
+    const us = !!(S && S.usOpen()), usf = !us && !!(S && S.usFutOpen());
+    /* four fixed places: 台股 (top left), 台指期 (top right), 美股 (bottom left), 美股期貨 (bottom right). A place shows only while its market trades;
+       when none of the four does, 休市 takes the top left. The places stay reserved (hidden, not removed) so nothing moves. */
+    const twOpen = s === "day" || s === "pre", futOpen = !!fk && fk !== "closed", none = !twOpen && !futOpen && !us && !usf;
+    const slot = (base, cls, text, on, st) => { let c = base.parentNode.querySelector(":scope > ." + cls); if (!c) { c = document.createElement("span"); c.className = "statuschip " + cls; c.innerHTML = "<i></i><span class=\"ss\"></span>"; }
+      const ss = $(".ss", c); if (ss.textContent !== text) ss.textContent = text; c.dataset.s = st; c.classList.toggle("off", !on); return c; };
     $$(".statuschip:not(.futchip):not(.uschip):not(.usfchip)").forEach(c => {
-      let last = c; while (last.nextElementSibling && /\b(futchip|uschip)\b/.test(last.nextElementSibling.className)) last = last.nextElementSibling;
-      let f = last.nextElementSibling && last.nextElementSibling.classList.contains("usfchip") ? last.nextElementSibling : null;
-      if (!usf) { if (f) f.remove(); return; }
-      if (!f) { f = document.createElement("span"); f.className = "statuschip usfchip"; f.dataset.s = "night"; f.innerHTML = "<i></i><span class=\"ss\">美股夜盤</span>"; last.after(f); }
+      c.dataset.s = twOpen ? s : "closed"; const ss = $(".ss", c); const tx = twOpen ? label : "休市"; if (ss && ss.textContent !== tx) ss.textContent = tx;
+      c.classList.toggle("off", !(twOpen || none));
+      const tt = $(".tt", c); if (tt) tt.textContent = t.hms;
+      const f = slot(c, "futchip", "台指期" + (fl || "夜盤"), futOpen, fk || "closed"), u = slot(c, "uschip", "美股盤中", us, "night"), x = slot(c, "usfchip", "美股夜盤", usf, "night");
+      let prev = c; [f, u, x].forEach(e => { if (prev.nextElementSibling !== e) prev.after(e); prev = e; });
     });
     const mc = $(".mclock"); if (mc) { $(".t", mc).textContent = t.hms; $(".sd", mc).textContent = t.md; }
     const side = $(".side"); if (!side) return;
