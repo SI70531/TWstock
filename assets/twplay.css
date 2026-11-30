@@ -513,8 +513,8 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
 .usfchip[data-s="night"] i { background: #0ea5a4; box-shadow: none; animation: none; }
 
 /* the four status places: a 2 x 2 grid in the sidebar (hidden chips keep their place), a single row in the top bar (hidden chips take no room) */
-.sb-clock .s { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; align-content: start; min-height: calc(2 * var(--chip-h, 30px) + 6px); }
-.sb-clock .s .statuschip { justify-content: flex-start; min-width: 0; margin: 0; }
+.sb-clock .s { display: grid !important; grid-template-columns: repeat(2, max-content); justify-content: start; justify-items: start; align-items: start; gap: 6px; align-content: start; min-height: calc(2 * var(--chip-h, 30px) + 6px); }
+.sb-clock .s .statuschip { justify-content: flex-start; justify-self: start !important; align-self: start; width: max-content !important; max-width: 100%; min-width: 0; margin: 0; }
 .sb-clock .s .statuschip .ss { overflow: hidden; text-overflow: ellipsis; }
 .statuschip.off { visibility: hidden; }
 .topbar .statuschip.off { display: none; }
