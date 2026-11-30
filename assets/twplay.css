@@ -518,3 +518,9 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
 .sb-clock .s .statuschip .ss { overflow: hidden; text-overflow: ellipsis; }
 .statuschip.off { visibility: hidden; }
 .topbar .statuschip.off { display: none; }
+
+/* the small time axis under every trend line (first and last point) */
+.spax { display: flex; justify-content: space-between; font-size: 10px; line-height: 1; color: var(--color-muted); font-variant-numeric: tabular-nums; pointer-events: none; }
+.ixcard .spax { position: absolute; left: 16px; right: 16px; bottom: 6px; }
+:root .ixcard svg.spark, :root .ixcard svg.spark.up, :root .ixcard svg.spark.down { bottom: 20px !important; height: 34px !important; }
+.wdcell .spax { margin-top: 3px; }

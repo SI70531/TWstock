@@ -1274,12 +1274,19 @@
     paintIdx(); paintSparks();
   }
   /* the daily closes of the last month under each 國際行情 cell; the day before the last close is the dashed base line */
+  /* the small time axis under a trend line: the first and last point as HH:MM (one day) or M/D (several days); Taipei time */
+  const axLabels = pts => {
+    const a = pts[0] && +pts[0][0], b = pts.length && +pts[pts.length - 1][0]; if (!(a > 0) || !(b > 0)) return ["", ""];
+    const f = t => new Date((t + 8 * 3600) * 1000).toISOString(), day = b - a > 36 * 3600;
+    return [a, b].map(t => day ? (+f(t).slice(5, 7)) + "/" + (+f(t).slice(8, 10)) : f(t).slice(11, 16));
+  };
   function wdSpark(r) {
     const h = Array.isArray(r.hist) ? r.hist.map(x => x[1]).filter(v => ok(v)) : [];
     if (h.length < 3) return '<small class="wdnone">讀不到走勢</small>';
     const lo = Math.min(...h), hi = Math.max(...h), span = hi - lo || 1, n = h.length - 1, Y = v => (36 - (v - lo) / span * 32).toFixed(1);
     const d = h.map((v, k) => (k ? "L" : "M") + (k / n * 120).toFixed(1) + " " + Y(v)).join(""), base = Y(h[n - 1 >= 0 ? n - 1 : 0]);
-    return `<svg class="wdsp" viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true"><line class="spbase" x1="0" x2="120" y1="${base}" y2="${base}"/><path d="${d}" pathLength="1"/></svg>`;
+    const ax = axLabels(r.hist.filter(x => ok(x[1])));
+    return `<svg class="wdsp" viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true"><line class="spbase" x1="0" x2="120" y1="${base}" y2="${base}"/><path d="${d}" pathLength="1"/></svg><div class="spax"><span>${ax[0]}</span><span>${ax[1]}</span></div>`;
   }
   let wdDrawn = false;
   async function wdLoad() {
@@ -2208,7 +2215,8 @@
   function paintSparks() {
     IDX.forEach(i => {
       const svg = $(`.ixcard[data-k="${i.k}"] .spark`), tk = CH[i.k + ":tick"], sd = CH[i.k + ":sday"], d = (tk && tk.pts && tk.pts.length > 1 ? tk : null) || (sd ? { pts: sd.pts.slice(-30).map(h => [h[0], h[1]]), prev: sd.pts[Math.max(0, sd.pts.length - 30)][1] } : null) || (i.hist && i.hist.length > 2 ? { pts: i.hist.map(h => [h[0], h[1]]), prev: i.hist[0][1] } : null); if (!svg || !d || d.pts.length < 2) return;
-      const sg = d.pts.length + ":" + d.pts[d.pts.length - 1][1] + ":" + d.prev; if (svg.dataset.sg === sg) return; svg.dataset.sg = sg;
+      const sg = d.pts.length + ":" + d.pts[d.pts.length - 1][1] + ":" + d.prev + ":" + d.pts[0][0]; if (svg.dataset.sg === sg) return; svg.dataset.sg = sg;
+      { const card = svg.closest(".ixcard"); let ax = $(".spax", card); if (!ax) { ax = document.createElement("div"); ax.className = "spax"; ax.innerHTML = "<span></span><span></span>"; card.appendChild(ax); } const L = axLabels(d.pts); ax.children[0].textContent = L[0]; ax.children[1].textContent = L[1]; }
       const ys = d.pts.map(p => p[1]), base = ok(d.prev) ? d.prev : ys[0], lo = Math.min(base, ...ys), hi = Math.max(base, ...ys), span = hi - lo || 1, n = ys.length - 1;
       const Y = v => (26 - (v - lo) / span * 24).toFixed(1);
       /* a single-colour line (red when the day is above yesterday's close, green when below) */
