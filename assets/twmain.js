@@ -70,6 +70,8 @@
   const twT = off => { const S = window.TWSet; return !S || S.twTrading(S.twDay(off)); };   /* is today (or yesterday: -1) a Taiwan trading day, holidays included */
   const nightOpen = () => { const t = taipei(); return (!/Sat|Sun/.test(t.wd) && twT(0) && t.mins >= 900) || (!/Sun|Mon/.test(t.wd) && twT(-1) && t.mins < 300); };   /* futures night session 15:00–05:00 */
   const marketOpen = () => { const t = taipei(); return !/Sat|Sun/.test(t.wd) && twT(0) && t.mins >= 525 && t.mins <= 825; };   /* 08:45–13:45 */
+  /* when the futures session running now began (Taipei: day 08:45, night 15:00 of today, or of yesterday after midnight) */
+  const futSessStart = () => { const t = taipei(), base = Date.parse(t.ymd.slice(0, 4) + "-" + t.ymd.slice(4, 6) + "-" + t.ymd.slice(6) + "T00:00:00+08:00"); return nightOpen() ? (t.mins >= 900 ? base + 15 * 3600e3 : base - 9 * 3600e3) : base + 525 * 60e3; };
   /* the label for a futures quote: while its session is still open but nothing has traded for a while it is the last trade, not a close */
   const futSrc = f => f.src === "night" ? "夜盤" : f.src === "rt" ? "盤中" : ((f.sess === "夜盤" && nightOpen()) || (f.sess === "日盤" && marketOpen())) ? f.sess + " 最後成交" : (f.sess || "") + "收盤";
   /* may a quote be called 盤中? only 09:00–13:35 (the closing auction prints a little late) and only when it is dated today: on a holiday the quotes that arrive are the last session's */
@@ -635,8 +637,8 @@
       const cd = CH[i.k + ":tick"];
       /* no quote from the Worker: take the chart's last real bar, only if it is fresh (within 20 minutes of a session) or is the last session's close, shown with its date; otherwise "讀不到" */
       if (!i.us && !i.rt && cd && cd.last > 0 && cd.at) {
-        const age = Date.now() - cd.at, live = age < 20 * 60000, tz = new Date(cd.at + 8 * 3600e3).toISOString();
-        if (live || age < 4 * 864e5) Object.assign(i, { z: cd.last, y: cd.prev, h: cd.high, l: cd.low, day: tz.slice(0, 10).replace(/-/g, ""), tm: live ? tz.slice(11, 19) : "", src: live ? (sessOpen(i.k) ? "盤中" : "收盤") : "收盤 " + tz.slice(5, 10).replace("-", "/") });
+        const age = Date.now() - cd.at, live = age < 20 * 60000 || (isFut(i.k) && sessOpen(i.k) && cd.at >= futSessStart()), tz = new Date(cd.at + 8 * 3600e3).toISOString();   /* a futures bar from the session running now is live even when it traded a while ago */
+        if (live || age < 4 * 864e5) Object.assign(i, { z: cd.last, y: cd.prev, h: cd.high, l: cd.low, day: tz.slice(0, 10).replace(/-/g, ""), tm: live ? tz.slice(11, 19) : "", src: live ? (sessOpen(i.k) ? (isFut(i.k) && nightOpen() ? "夜盤" : "盤中") : "收盤") : "收盤 " + tz.slice(5, 10).replace("-", "/") });
       }
       /* the first time a card shows its number, its line must be ready too, so the count-up and the line draw start together and end together (give up waiting after 6 s) */
       if (ok(i.z) && !c.dataset.shown) { const sp = $(".spark path", c); if (!(sp && sp.getAttribute("d")) && Date.now() - T_START < 6000) { c.classList.add("ixwait"); return; } c.dataset.shown = "1"; }
