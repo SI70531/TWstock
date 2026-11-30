@@ -1266,7 +1266,7 @@
       const age = sym => { const r = rows.find(x => x.symbol === sym); const t = r && r.asOfTaipei ? Date.parse(r.asOfTaipei.replace(" ", "T") + ":00+08:00") : NaN; return Number.isFinite(t) ? Date.now() - t : NaN; };
       const a = age("^GSPC"), f = age("ES=F");
       window.TWSet.setLive("us", Number.isFinite(a) ? a < 20 * 60000 && window.TWSet.usOpen() : undefined);
-      window.TWSet.setLive("usf", Number.isFinite(f) ? f < 10 * 60000 : undefined);
+      window.TWSet.setLive("usf", Number.isFinite(f) ? (f < 90 * 60000 && window.TWSet.usFutOpen()) : undefined);   /* Yahoo's futures quotes run about 10 minutes late and the Worker keeps them 5 more, so only a quote that is far behind counts as closed */
     }
     IDX.filter(i => i.us).forEach(it => {
       const r = rows.find(x => x.symbol === it.us); if (!r) return;
