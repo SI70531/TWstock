@@ -393,6 +393,7 @@
       });
       if (j.exf && j.exf.z > 0) { any = true; Object.assign(IDX[3], { z: j.exf.z, y: j.exf.y, h: j.exf.h, l: j.exf.l, v: j.exf.v, tm: j.exf.tm, src: j.exf.src === "night" ? "夜盤" : j.exf.src === "rt" ? "盤中" : (j.exf.sess || "") + "收盤", day: j.exf.d || (j.exf.src === "night" || j.exf.src === "rt" ? taipei().ymd : ""), rt: true, label: "" }); }
       if (j.fut && j.fut.z > 0) { any = true; Object.assign(IDX[1], { z: j.fut.z, y: j.fut.y, h: j.fut.h, l: j.fut.l, tm: j.fut.tm, src: j.fut.src === "night" ? "夜盤" : j.fut.src === "rt" ? "盤中" : (j.fut.sess || "") + "收盤", day: j.fut.d || (j.fut.src === "night" || j.fut.src === "rt" ? taipei().ymd : ""), rt: true, label: j.fut.n }); }
+      if (window.TWSet && j.fut) window.TWSet.setLive("fut", j.fut.z > 0 ? (j.fut.src === "night" || j.fut.src === "rt") : undefined);   /* the futures quote says itself whether a session is running */
       DB.rtSrc = j.src || "mis";
       rtFails = 0; DB.rtErr = "";
       if (any) { DB.rt = true; DB.rtAt = new Date().toLocaleTimeString("zh-TW", { hour12: false }); paintLive(); }
@@ -1256,6 +1257,13 @@
   /* ---------------- 國際行情 and 期貨籌碼 on 總覽 (through the Worker) ---------------- */
   /* the four US indices, second row of the index cards: last close (or the live quote while Wall Street trades) and the day's change */
   function usPaint(rows) {
+    /* is Wall Street (and its futures) trading right now? read from how fresh each quote's own time is; a stock quote only counts together with the clock and holiday rules (it stays "fresh" a while after the close) */
+    if (window.TWSet) {
+      const age = sym => { const r = rows.find(x => x.symbol === sym); const t = r && r.asOfTaipei ? Date.parse(r.asOfTaipei.replace(" ", "T") + ":00+08:00") : NaN; return Number.isFinite(t) ? Date.now() - t : NaN; };
+      const a = age("^GSPC"), f = age("ES=F");
+      window.TWSet.setLive("us", Number.isFinite(a) ? a < 20 * 60000 && window.TWSet.usOpen() : undefined);
+      window.TWSet.setLive("usf", Number.isFinite(f) ? f < 10 * 60000 : undefined);
+    }
     IDX.filter(i => i.us).forEach(it => {
       const r = rows.find(x => x.symbol === it.us); if (!r) return;
       const p = r.changePct, y = ok(p) ? r.last / (1 + p / 100) : NaN, t = r.asOfTaipei ? r.asOfTaipei.slice(5).replace("-", "/") : "";
@@ -1279,7 +1287,7 @@
       if (!rows.length) throw 0;
       usPaint(rows);
       const dg = r => (/殖利率/.test(r.name) ? 3 : r.last >= 1000 ? 0 : 2);
-      el.innerHTML = `<div class="wdgrid${wdDrawn ? "" : " wdin"}">${rows.filter(r => !/^(S&P 500|Nasdaq|道瓊|費城半導體|加權指數)$/.test(r.name) && !/^\^(GSPC|IXIC|DJI|SOX|TWII)$/.test(r.symbol || "")).map(r => `<div class="wdcell"><span>${esc(r.name)}</span><b>${fmt(r.last, dg(r))}</b><i class="${/VIX/.test(r.name) ? tone(-r.changePct) : tone(r.changePct)}">${r.changePct == null ? "—" : pct(r.changePct)}</i>${wdSpark(r)}</div>`).join("")}</div>`;
+      el.innerHTML = `<div class="wdgrid${wdDrawn ? "" : " wdin"}">${rows.filter(r => !/^(S&P 500|Nasdaq|道瓊|費城半導體|加權指數)$/.test(r.name) && !/^(\^(GSPC|IXIC|DJI|SOX|TWII)|ES=F)$/.test(r.symbol || "")).map(r => `<div class="wdcell"><span>${esc(r.name)}</span><b>${fmt(r.last, dg(r))}</b><i class="${/VIX/.test(r.name) ? tone(-r.changePct) : tone(r.changePct)}">${r.changePct == null ? "—" : pct(r.changePct)}</i>${wdSpark(r)}</div>`).join("")}</div>`;
       wdDrawn = true;
       const t = rows.map(r => r.asOfTaipei).filter(Boolean).sort().pop(); $("#dpOverview .wdn").textContent = t ? t.slice(5).replace("-", "/") + " 更新" : "";
     } catch (e) { const why = e === 0 ? "Worker 沒有回傳美股資料" : whyOf(e); IDX.filter(i => i.us).forEach(i => Object.assign(i, { why, z: NaN, y: NaN, h: NaN, l: NaN, src: "", rt: false, hist: null })); try { paintIdx(); } catch (er) {} el.innerHTML = `<p class="sub">讀不到資料（${why}）。</p>`; }
@@ -2173,7 +2181,7 @@
   const CH = {};                                   /* "k:r" → chart data */
   const IXV = { k: null, r: "tick" };
   const usOpen = () => { const m = taipei().mins; return m >= 21 * 60 + 30 || m < 5 * 60; };
-  const sessOpen = k => (isFut(k) ? marketOpen() || nightOpen() : /^(dji|spx|ixic|sox)$/.test(k) ? usOpen() : marketOpen());
+  const sessOpen = k => { const S = window.TWSet; return isFut(k) ? (S ? S.live("fut", 90000, marketOpen() || nightOpen()) : marketOpen() || nightOpen()) : /^(dji|spx|ixic|sox)$/.test(k) ? (S ? S.live("us", 6 * 60000, S.usOpen()) : usOpen()) : marketOpen(); };
   /* when Yahoo's chart service has nothing for a US index, the Worker's month of daily closes stands in for the chart */
   function histChart(it, r) {
     const h = it && it.hist; if (!h || h.length < 3) return null;

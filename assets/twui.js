@@ -108,8 +108,8 @@
     addEventListener("resize", place);
   }
   function tickClock() {
-    const t = taipei(), [s, label] = session(), [fk, fl] = futSess(), S = window.TWSet;
-    const us = !!(S && S.usOpen()), usf = !us && !!(S && S.usFutOpen());
+    const t = taipei(), [s, label] = session(), [fk0, fl] = futSess(), S = window.TWSet, fk = S && S.live("fut", 90000, true) === false ? "closed" : fk0;
+    const us = !!(S && S.live("us", 6 * 60000, S.usOpen())), usf = !us && !!(S && S.live("usf", 6 * 60000, S.usFutOpen()));
     /* four fixed places: 台股 (top left), 台指期 (top right), 美股 (bottom left), 美股期貨 (bottom right). A place shows only while its market trades;
        when none of the four does, 休市 takes the top left. The places stay reserved (hidden, not removed) so nothing moves. */
     const twOpen = s === "day" || s === "pre", futOpen = !!fk && fk !== "closed", none = !twOpen && !futOpen && !us && !usf;

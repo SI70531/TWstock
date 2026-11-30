@@ -118,6 +118,10 @@
       return hol ? m >= 1080 : (m < 1020 || m >= 1080);
     } catch (e) { return false; }
   }
+  /* what the market data itself says (set by the code that reads it): a state older than its limit is dropped, and the clock-and-holiday rules answer instead */
+  const LIVE = {};
+  const setLive = (k, v) => { if (v === undefined || v === null) delete LIVE[k]; else LIVE[k] = { v: !!v, at: Date.now() }; };
+  const live = (k, ttl, fallback) => { const x = LIVE[k]; return x && Date.now() - x.at < ttl ? x.v : fallback; };
   apply();
-  window.TWSet = { get, set, DEF, usOpen, usFutOpen, twTrading, twDay, calm: () => get("motion") === "1", k: () => +get("speed") || 1 };
+  window.TWSet = { get, set, DEF, usOpen, usFutOpen, setLive, live, twTrading, twDay, calm: () => get("motion") === "1", k: () => +get("speed") || 1 };
 })();
