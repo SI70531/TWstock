@@ -507,3 +507,7 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
 .ixcard.ixlive { border-color: var(--color-accent) !important; box-shadow: 0 0 0 2px var(--color-accent), 0 0 22px -2px color-mix(in oklch, var(--color-accent) 70%, transparent), var(--glass-shadow) !important; }
 .ixcard.ixlive.ixlive-up { border-color: var(--color-up) !important; box-shadow: 0 0 0 2px var(--color-up), 0 0 22px -2px color-mix(in oklch, var(--color-up) 70%, transparent), var(--glass-shadow) !important; }
 .ixcard.ixlive.ixlive-down { border-color: var(--color-down) !important; box-shadow: 0 0 0 2px var(--color-down), 0 0 22px -2px color-mix(in oklch, var(--color-down) 70%, transparent), var(--glass-shadow) !important; }
+
+/* the sidebar status chips: up to three (market, TAIEX futures, US) wrap onto two rows, and the box always keeps two rows so the clock below never moves */
+.sb-clock .s { flex-wrap: wrap !important; align-content: flex-start; min-height: calc(2 * var(--chip-h, 30px) + 6px); }
+.usfchip[data-s="night"] i { background: #0ea5a4; box-shadow: none; animation: none; }

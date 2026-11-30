@@ -106,6 +106,15 @@
     requestAnimationFrame(place);
     addEventListener("resize", place);
   }
+  function usFutOpen() {
+    try {
+      const p = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(new Date()), g = k => (p.find(x => x.type === k) || {}).value, d = g("weekday"), m = (+g("hour")) * 60 + (+g("minute"));
+      if (d === "Sat") return false;
+      if (d === "Sun") return m >= 1080;
+      if (d === "Fri") return m < 1020;
+      return m < 1020 || m >= 1080;
+    } catch (e) { return false; }
+  }
   function tickClock() {
     const t = taipei(), [s, label] = session();
     $$(".statuschip:not(.futchip):not(.uschip)").forEach(c => { c.dataset.s = s; const ss = $(".ss", c); if (ss) ss.textContent = label; const tt = $(".tt", c); if (tt) tt.textContent = t.hms; });
@@ -123,6 +132,14 @@
       let u = base.nextElementSibling && base.nextElementSibling.classList.contains("uschip") ? base.nextElementSibling : null;
       if (!us) { if (u) u.remove(); return; }
       if (!u) { u = document.createElement("span"); u.className = "statuschip uschip"; u.dataset.s = "night"; u.innerHTML = "<i></i><span class=\"ss\">美股盤中</span>"; base.after(u); }
+    });
+    /* 美股夜盤: US index futures (CME Globex: Sunday 18:00 to Friday 17:00 New York time, closed 17:00-18:00 each day) while the NYSE regular session is shut */
+    const usf = !us && usFutOpen();
+    $$(".statuschip:not(.futchip):not(.uschip):not(.usfchip)").forEach(c => {
+      let last = c; while (last.nextElementSibling && /\b(futchip|uschip)\b/.test(last.nextElementSibling.className)) last = last.nextElementSibling;
+      let f = last.nextElementSibling && last.nextElementSibling.classList.contains("usfchip") ? last.nextElementSibling : null;
+      if (!usf) { if (f) f.remove(); return; }
+      if (!f) { f = document.createElement("span"); f.className = "statuschip usfchip"; f.dataset.s = "night"; f.innerHTML = "<i></i><span class=\"ss\">美股夜盤</span>"; last.after(f); }
     });
     const mc = $(".mclock"); if (mc) { $(".t", mc).textContent = t.hms; $(".sd", mc).textContent = t.md; }
     const side = $(".side"); if (!side) return;
