@@ -213,7 +213,10 @@ async def main():
                 await pg.keyboard.press("Tab")
             got.append(await pg.evaluate(f'!!document.querySelector("{sel}") && document.querySelector("{sel}").contains(document.activeElement)'))
             await pg.keyboard.press("Escape")
-            await pg.wait_for_timeout(600)
+            try:   # the dialog animates out before it is removed, so wait for it instead of a fixed pause
+                await pg.wait_for_function(f'!document.querySelector("{sel}")', timeout=4000)
+            except Exception:
+                pass
             got.append(await pg.evaluate(f'!document.querySelector("{sel}")'))
             check(got == [True, True, True], f"{name}: focus in, stays, Esc closes ({got})")
 
