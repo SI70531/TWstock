@@ -554,7 +554,7 @@
   const taxAmt = (code, v) => Math.round(v * taxRate(code));
   function buildSim() {
     simBox().innerHTML = `
-      <div class="dcard"><h3>模擬帳戶（虛擬資金，不會送出任何真實委託）</h3><div class="simsum"></div><p class="sub simsync"></p></div>
+      <div class="dcard"><h3>模擬交易</h3><div class="simsum"></div><p class="sub simsync"></p></div>
       <div class="dcard"><h3>下單</h3>
         <div class="lform"><label>股票 <input class="in" name="code" list="twstocks" autocomplete="off" placeholder="代號或名稱"></label>
           <label>股數（1 張＝1000）<input class="in" name="qty" inputmode="numeric" value="1000"></label>
@@ -599,7 +599,6 @@
     const a = account(), v = s.price * n, fee = feeOf(v, n), h = a.pos.find(x => x.code === c);
     const rec = { id: uid(), at: Date.now(), code: c, side, qty: n, price: s.price, fee, tax: 0, src: priceNote(s), pnl: null };
     if (side === "buy") {
-      if (v + fee > a.cash) return say(`現金不足：需要 ${money(v + fee)}，剩 ${money(a.cash)}。`, true);
       a.cash -= v + fee;
       if (h) { h.qty += n; h.cost += v + fee; } else a.pos.push({ code: c, qty: n, cost: v + fee });
     } else {
@@ -617,13 +616,16 @@
   function paintSim() {
     const el = simBox(), a = account(), F = A.fmt;
     setTimeout(() => { try { paintSyncState(); } catch (e) {} }, 0);
-    const rows = a.pos.map(p => { const s = A.DB.by.get(p.code), px = s && s.price > 0 ? s.price : NaN, mv = px * p.qty; return Object.assign({ px, mv, pnl: mv - p.cost }, p); });
+    /* same P&L rules as 持股與損益: selling now pays the fee and tax, and 今日損益 is today's move net of the costs that move changes */
+    const sellCost = (code, v, shares) => feeOf(v, shares) + taxAmt(code, v);
+    const dayNet = (code, px, chg, shares) => { if (!ok(px) || !ok(chg)) return NaN; return chg * shares - (sellCost(code, px * shares, shares) - sellCost(code, (px - chg) * shares, shares)); };
+    const rows = a.pos.map(p => { const s = A.DB.by.get(p.code), px = s && s.price > 0 ? s.price : NaN, mv = px * p.qty, fees = ok(mv) ? sellCost(p.code, mv, p.qty) : 0, pnl = mv - fees - p.cost; return Object.assign({ px, mv, pnl, rt: pnl / p.cost * 100, day: dayNet(p.code, px, s ? s.chg : NaN, p.qty), chg: s ? s.chg : NaN }, p); });
+    const dayTot = rows.reduce((t, r) => t + (ok(r.day) ? r.day : 0), 0), dayKnown = rows.some(r => ok(r.day));
     const unknown = rows.some(r => !ok(r.mv)), mv = rows.reduce((t, r) => t + (ok(r.mv) ? r.mv : r.cost), 0), eq = a.cash + mv;
     const sells = a.log.filter(t => t.side === "sell"), realized = sells.reduce((t, x) => t + x.pnl, 0), wins = sells.filter(x => x.pnl > 0).length;
-    $(".simsum", el).innerHTML = row("總資產", money(eq) + (unknown ? "（查無價格的部位以成本計）" : "")) + row("總報酬", `${A.signed(eq - a.start, 0)}（${A.pct((eq / a.start - 1) * 100)}）`, A.tone(eq - a.start)) +
-      row("可用現金", money(a.cash)) + row("持股市值", money(mv)) + row("已實現損益", A.signed(realized, 0), A.tone(realized)) + row("賣出勝率", sells.length ? `${F(wins / sells.length * 100, 0)}%（${sells.length} 筆）` : "—") +
-      msg("依最新價全數成交，未模擬掛單、排隊、漲跌停買不到與滑價；股利不計入。非盤中以最近收盤價成交。");
-    $(".simpos", el).innerHTML = rows.length ? table(["商品", "股數", "均價成本", "現價", "市值", "未實現損益", ""], rows.map(r => `<tr><td class="l nm"><b>${A.esc(nameOf(r.code))}</b><span>${A.esc(r.code)}</span></td><td>${F(r.qty)}</td><td>${F(r.cost / r.qty, 2)}</td><td>${ok(r.px) ? F(r.px, A.dig(r.px)) : "—"}</td><td>${money(r.mv)}</td><td class="${A.tone(r.pnl)}">${ok(r.pnl) ? A.signed(r.pnl, 0) : "—"}</td><td><button type="button" class="btn" data-simpick="${A.esc(r.code)}">賣出…</button></td></tr>`)) : msg("目前沒有部位。");
+    const tc = rows.reduce((t, r) => t + r.cost, 0), tmv = rows.reduce((t, r) => t + (ok(r.mv) ? r.mv : 0), 0), tfee = rows.reduce((t, r) => t + (ok(r.mv) ? sellCost(r.code, r.mv, r.qty) : 0), 0), net = tmv - tfee - tc, sg = (v, d) => A.signed(v, d || 0);
+    $(".simsum", el).innerHTML = rows.length ? `<div class="sbsum"><div><span>總市值</span><b>${tmv ? Math.round(tmv).toLocaleString("en-US") : "—"}</b></div><div><span>預估損益</span><b class="${A.tone(net)}">${sg(net)}</b></div><div><span>報酬率</span><b class="${A.tone(net)}">${tc ? sg(net / tc * 100, 2) + "%" : "—"}</b></div><div><span>今日損益</span><b class="${A.tone(dayTot)}">${dayKnown ? sg(dayTot) : "—"}</b></div></div>` : msg("還沒有部位。下面輸入代號和股數，按模擬買進（沒有資金上限）。");
+    $(".simpos", el).innerHTML = rows.length ? table(["商品", "股數", "均價成本", "現價", "市值", "損益", "報酬", ""], rows.map(r => `<tr><td class="l nm"><b>${A.esc(nameOf(r.code))}</b><span>${A.esc(r.code)}</span></td><td>${F(r.qty)}</td><td>${F(r.cost / r.qty, 2)}</td><td class="${ok(r.chg) ? A.tone(r.chg) : ""}">${ok(r.px) ? F(r.px, A.dig(r.px)) : "—"}</td><td>${money(r.mv)}</td><td class="${A.tone(r.pnl)}">${ok(r.pnl) ? A.signed(r.pnl, 0) : "—"}</td><td class="${A.tone(r.pnl)}">${ok(r.rt) ? A.signed(r.rt, 2) + "%" : "—"}</td><td><button type="button" class="btn" data-simpick="${A.esc(r.code)}">賣出…</button></td></tr>`)) : msg("目前沒有部位。");
     $(".simlog", el).innerHTML = a.log.length ? table(["時間", "商品", "買賣", "股數", "價格", "費稅", "已實現"], a.log.slice(0, 100).map(t => `<tr><td class="l">${twTime(t.at)}</td><td>${A.esc(nameOf(t.code))}</td><td>${t.side === "buy" ? "買進" : "賣出"}</td><td>${F(t.qty)}</td><td title="${A.esc(t.src || "")}">${F(t.price, A.dig(t.price))}</td><td>${money(t.fee + t.tax)}</td><td class="${A.tone(t.pnl)}">${t.pnl == null ? "—" : A.signed(t.pnl, 0)}</td></tr>`)) : msg("還沒有成交。");
   }
 
