@@ -18,7 +18,7 @@
   const today = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
 
   function build(panel) {
-    try { const s = A.store.get("twgb", null); if (s && C.some(x => x[0] === s.c)) G.c = s.c; if (s && R.some(x => x[0] === s.r)) G.r = s.r; } catch (e) {}
+    try { const s = A.store.get("twgb", null); if (s && R.some(x => x[0] === s.r)) G.r = s.r; } catch (e) {}
     panel.innerHTML = `<div class="dcard gbhead"><div class="gbh1"><h3>他國股市概況</h3><span class="aitag gbst" hidden></span><span class="sub gbn"></span></div>
       <div class="gbctl"><div class="hmseg gbc" role="group" aria-label="國家">${C.map(([k, l]) => `<button type="button" data-g="${k}" aria-pressed="${k === G.c}">${l}</button>`).join("")}<i></i></div>
       <span class="chips gbr"><span class="clab">區間</span>${R.map(([k, l]) => `<button type="button" class="chip" data-r="${k}" aria-pressed="${k === G.r}">${l}</button>`).join("")}</span></div></div>
