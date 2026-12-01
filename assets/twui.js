@@ -398,3 +398,63 @@
   }
   if (window.TWDash && window.TWDash.api) start(); else document.addEventListener("twdash:ready", start, { once: true });
 })();
+
+/* A chart that is rebuilt because new data arrived (a live refresh, not a click, tab switch or page load) does not draw itself again:
+   its entrance animations are dropped, the plot slides left by one step and only the newest piece at the right end grows in. */
+(function () {
+  "use strict";
+  if (!document.body || !Element.prototype.animate) return;
+  let act = 0; const T0 = performance.now();
+  ["pointerdown", "click", "keydown", "change", "wheel"].forEach(t => document.addEventListener(t, () => { act = performance.now(); }, true));
+  document.addEventListener("twdash:tab", () => { act = performance.now(); });
+  const seen = new Map();   /* where a chart sits (page, card, its class) -> when it was last drawn */
+  const keyOf = svg => { const pane = svg.closest("[id]"), card = svg.closest(".dcard, .ixdetail, .gbdet, .gbcell, .wdcell, .ixcard"); return (pane ? pane.id : "") + "|" + (card ? card.className.split(" ")[0] + (card.dataset.k || card.dataset.s || "") : "") + "|" + (svg.getAttribute("class") || ""); };
+  const live = el => { const s = el.closest && el.closest("svg"); return !!(s && s.__twLive && performance.now() - s.__twLive < 2500); };
+  /* any entrance a module starts on a live-refreshed chart (now or a moment later) is skipped */
+  const anim = Element.prototype.animate;
+  Element.prototype.animate = function (k, o) { if (live(this) && !this.__twOwn) return anim.call(this, k, Object.assign({}, typeof o === "number" ? {} : o, { duration: 0, delay: 0 })); return anim.call(this, k, o); };
+  const css = document.createElement("style");
+  css.textContent = "svg.twlive, svg.twlive * { animation: none !important; }";
+  document.head.appendChild(css);
+  const E = "cubic-bezier(.22,.8,.3,1)";
+  function slide(svg) {
+    const W = svg.getBoundingClientRect().width; if (!W) return;
+    const vb = svg.viewBox && svg.viewBox.baseVal, sc = vb && vb.width ? vb.width / W : 1;
+    /* one step: the spacing of the candles / bars when there are any (a line chart's x range is fixed, so it only grows) */
+    const bars = [...svg.querySelectorAll("rect")].filter(r => { try { const b = r.getBBox(); return b.width > 0 && b.width < (vb && vb.width ? vb.width : W) * 0.04; } catch (e) { return false; } });
+    const xs = [...new Set(bars.map(r => Math.round(r.getBBox().x)))].sort((a, b) => a - b);
+    const step = xs.length > 4 ? (xs[xs.length - 1] - xs[0]) / (xs.length - 1) : 0;
+    const right = (vb && vb.width ? vb.x + vb.width : W * sc);
+    svg.querySelectorAll("path, polyline, rect, line, circle, polygon").forEach(el => {
+      if (el.closest("text, defs, clipPath")) return;
+      let b; try { b = el.getBBox(); } catch (e) { return; }
+      el.__twOwn = true;
+      try {
+        if (step && b.width < step * 1.5 && b.x > right - step * 2.5) {   /* the newest candle / bar: grows in at the right end */
+          el.style.transformBox = "fill-box"; el.style.transformOrigin = "50% 100%";
+          el.animate([{ opacity: 0, transform: "scaleY(.2)" }, { opacity: 1, transform: "none" }], { duration: 600, easing: E });
+        } else if (step && (b.width < step * 1.5 || /path|polyline/i.test(el.tagName))) {
+          el.animate([{ transform: "translateX(" + step + "px)" }, { transform: "none" }], { duration: 600, easing: E });
+        } else if (/path|polyline/i.test(el.tagName) && b.width > 20) {   /* a line: its newest stretch draws on */
+          const cut = Math.max(0, Math.min(100, (b.x + b.width - (b.x + b.width - Math.min(b.width, (vb && vb.width ? vb.width : W) * 0.04))) / b.width * 100));
+          el.animate([{ clipPath: "inset(-10px " + cut.toFixed(1) + "% -10px -10px)" }, { clipPath: "inset(-10px -10px -10px -10px)" }], { duration: 600, easing: E });
+        }
+      } catch (e) {}
+      el.__twOwn = false;
+    });
+  }
+  function check(svg) {
+    if (svg.closest(".xghost, .side, .topbar, button") || !svg.isConnected) return;
+    const r = svg.getBoundingClientRect(); if (r.width < 60 || r.height < 24) return;
+    const k = keyOf(svg), was = seen.get(k), now = performance.now(); seen.set(k, now);
+    /* drawn before at this place, and nobody asked for it just now: a data refresh */
+    if (!was || now - act < 1500 || now - T0 < 4000 || (window.TWSet && window.TWSet.calm())) return;
+    svg.__twLive = now; svg.classList.add("twlive"); setTimeout(() => svg.classList.remove("twlive"), 2500);
+    try { svg.getAnimations({ subtree: true }).forEach(a => { try { a.finish(); } catch (e) { a.cancel(); } }); } catch (e) {}
+    slide(svg);
+  }
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => {
+    if (n.nodeType !== 1) return;
+    if (n.tagName && n.tagName.toLowerCase() === "svg") check(n); else if (n.querySelectorAll) n.querySelectorAll("svg").forEach(check);
+  }))).observe(document.body, { subtree: true, childList: true });
+})();
