@@ -30,9 +30,9 @@
 
 /* ---------- type, glass and backdrop (dark) ---------- */
 :root {
-  --font-outlier: "TWunit", "Atkinson Hyperlegible Mono", "LXGW WenKai TC", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", ui-monospace, monospace;
-  /* the same type as EZexams: Source Serif 4 for Latin, LXGW WenKai TC for Chinese; figures stay in the monospaced face */
-  --font-display: "EZapos", "Source Serif 4", "LXGW WenKai TC", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", serif;
+  --font-outlier: "TWunit", "Atkinson Hyperlegible Mono", "TW-Kai Web", "TW-Kai", "LXGW WenKai TC", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", ui-monospace, monospace;
+  /* Source Serif 4 for Latin, 全字庫正楷體 (TW-Kai) for Chinese; figures stay in the monospaced face */
+  --font-display: "EZapos", "Source Serif 4", "TW-Kai Web", "TW-Kai", "LXGW WenKai TC", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", serif;
   --font-body: var(--font-display);
   --glass: color-mix(in oklch, oklch(22% 0.012 255) 52%, transparent);
   --glass-2: color-mix(in oklch, oklch(26% 0.014 255) 46%, transparent);
