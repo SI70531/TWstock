@@ -408,10 +408,14 @@
     rtBusy = false; note();
   }
   document.addEventListener("twset:change", e => { if (e.detail.k === "poll") { clearTimeout(rtTimer); rtLoop(); } });
+  /* Cloudflare's free Worker plan allows 100,000 requests a day. Budget for 5 devices left open through both sessions:
+     about 19,000 requests each = quotes every 2 s by day (8,100) and every 10 s at night (5,040), index lines every 60 s by day
+     and 120 s at night (~3,600), 國際行情 every 30 s while Wall Street trades (~780), the rest for page loads. */
+  const RT_DAY = 2000, RT_NIGHT = 10000;
   function rtLoop() {
     clearTimeout(rtTimer);
     const pl = "auto";
-    rtPoll().then(() => { if (pl === "manual") return; rtTimer = setTimeout(rtLoop, pl === "5" || pl === "10" ? (marketOpen() || nightOpen() ? +pl * 1000 : 120000) : marketOpen() ? 1000 : nightOpen() ? 1000 : 120000); });
+    rtPoll().then(() => { if (pl === "manual") return; rtTimer = setTimeout(rtLoop, pl === "5" || pl === "10" ? (marketOpen() || nightOpen() ? +pl * 1000 : 120000) : marketOpen() ? RT_DAY : nightOpen() ? RT_NIGHT : 120000); });
   }
 
   /* ---------------- banner ---------------- */
@@ -1323,7 +1327,7 @@
     } catch (e) { el.innerHTML = `<p class="sub">期貨籌碼讀不到資料（${esc(whyOf(e))}）。</p>`; }
   }
   let wdAt = Date.now();   /* US session: every 10 s; otherwise every 5 minutes */
-  setInterval(() => { if (document.hidden || cur !== "dpOverview") return; const gap = window.TWSet && window.TWSet.usOpen() ? 10000 : 300000; if (Date.now() - wdAt >= gap - 500) { wdAt = Date.now(); wdLoad(); } }, 5000);
+  setInterval(() => { if (document.hidden || cur !== "dpOverview") return; const gap = window.TWSet && window.TWSet.usOpen() ? 30000 : 300000; if (Date.now() - wdAt >= gap - 500) { wdAt = Date.now(); wdLoad(); } }, 5000);
 
   /* ---------------- stock page: 融資融券, 股權分散, 本益比河流圖 ---------------- */
   const XT = new Map();
@@ -2214,10 +2218,11 @@
     return CH[k + ":" + r];
   }
   async function loadCharts(first) {
+    if (!first && document.hidden) { setTimeout(() => loadCharts(false), 5000); return; }
     await Promise.all(IDX.map(i => (first || sessOpen(i.k) || !CH[i.k + ":tick"] ? loadChart(i.k, "tick").catch(() => null) : null)));
     paintSparks(); if (first && cur === "dpOverview") drawSpark();
     if (IXV.k && IXV.r === "tick" && sessOpen(IXV.k)) ixPaint(false);
-    setTimeout(() => loadCharts(false), marketOpen() || nightOpen() ? 10000 : 600000);
+    setTimeout(() => loadCharts(false), marketOpen() ? 60000 : nightOpen() ? 120000 : 600000);
   }
   function paintSparks() {
     IDX.forEach(i => {

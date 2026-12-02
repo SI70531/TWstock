@@ -50,7 +50,7 @@
       G.err = (A.whyOf ? A.whyOf(e) : String(e && e.message || e));
       if (!G.data) { $(".gbbody", panel).innerHTML = `<div class="dcard"><p class="sub">讀不到資料（${esc(G.err)}）。</p></div>`; $(".gbn", panel).textContent = ""; }
     }
-    if (tok === G.tok) G.timer = setTimeout(tick, G.data && G.data.open && G.r === "1d" ? 15000 : 120000);
+    if (tok === G.tok) G.timer = setTimeout(tick, G.data && G.data.open && G.r === "1d" ? 30000 : 120000);
   }
   const tick = () => { if (A.tabNow() === "dpGlobe" && !document.hidden) load(false); else G.timer = setTimeout(tick, 5000); };
 
