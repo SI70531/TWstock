@@ -88,7 +88,7 @@ export async function twRt(url, json) {
   const IDX_CH = ["tse_t00.tw", "otc_o00.tw"], IDX_C = new Set(["t00", "o00"]);
   if (codes.length || wantIdx) {
     const chs = codes.flatMap(c => ["tse_" + c + ".tw", "otc_" + c + ".tw"]).concat(wantIdx ? IDX_CH : []);
-    jobs.push(twCached("mis:" + codes.join(",") + (wantIdx ? "|idx" : ""), 2000, () => twMis(chs)).then(v => {
+    jobs.push(twCached("mis:" + codes.join(",") + (wantIdx ? "|idx" : ""), 900, () => twMis(chs)).then(v => {
       out.q = v.filter(x => !IDX_C.has(x.c) || codes.includes(x.c));
       if (wantIdx) out.idx = v.filter(x => IDX_C.has(x.c));
     }));
@@ -96,9 +96,9 @@ export async function twRt(url, json) {
   /* TAIFEX's US index futures (Dow, S&P 500, Nasdaq-100, SOX): a live quote while the US cash market is shut, in the Taiwan night (15:00-05:00) */
   if (wantIdx && (new Date(Date.now() + 8 * 3600e3).getUTCHours() >= 15 || new Date(Date.now() + 8 * 3600e3).getUTCHours() < 6)) {
     out.usf = {};
-    [["dji", "UDF"], ["spx", "SPF"], ["ixic", "UNF"], ["sox", "SOF"]].forEach(([k, cid]) => jobs.push(twCached("usf:" + cid, 10000, () => twFut(cid)).then(v => { out.usf[k] = v; })));
+    [["dji", "UDF"], ["spx", "SPF"], ["ixic", "UNF"], ["sox", "SOF"]].forEach(([k, cid]) => jobs.push(twCached("usf:" + cid, 3000, () => twFut(cid)).then(v => { out.usf[k] = v; })));
   }
-  if (wantIdx) { jobs.push(twCached("fut", 2000, twFut).then(v => { out.fut = v; })); jobs.push(twCached("exf", 2000, () => twFut("EXF")).then(v => { out.exf = v; })); }
+  if (wantIdx) { jobs.push(twCached("fut", 900, twFut).then(v => { out.fut = v; })); jobs.push(twCached("exf", 900, () => twFut("EXF")).then(v => { out.exf = v; })); }
   await Promise.all(jobs.map(p => p.catch(e => { out.err = twClip(e && e.message, 80); })));
   /* TWSE's MIS often refuses or answers empty to cloud servers outside Taiwan (this Worker runs in the US):
      every code still without a price is filled from Yahoo Finance (delayed a little, but the right day's price) */
@@ -106,7 +106,7 @@ export async function twRt(url, json) {
   if (miss.length) {
     try {
       /* 興櫃 is not in TWSE's system at all: Yahoo Taiwan's quote list carries it (and 上市 / 上櫃 when TWSE refuses) */
-      let y = await twCached("ytw:" + miss.join(","), 5000, () => twYahooTW(miss)).catch(() => []);
+      let y = await twCached("ytw:" + miss.join(","), 2000, () => twYahooTW(miss)).catch(() => []);
       const got = new Set(y.map(x => x.c)), rest = miss.filter(c => !got.has(c));
       if (rest.length) y = y.concat(await twCached("yq:" + rest.join(","), 15000, () => twYahoo(rest)).catch(() => []));
       const fromMis = out.q.filter(x => x.z > 0);
@@ -235,7 +235,7 @@ export const CHART_SYM = { t00: "^TWII", fut: "WTX&", o00: "^TWOII", exf: "WTE&"
 export async function twChart(url, json, fail) {
   const k = url.searchParams.get("k"), r = url.searchParams.get("r") === "day" ? "day" : "tick", sym = CHART_SYM[k];
   if (!sym) return fail(400, "BAD_CODE", "Unknown chart");
-  const out = await twCached("ch:" + k + ":" + r, r === "tick" ? 20000 : 3600000, async () => {
+  const out = await twCached("ch:" + k + ":" + r, r === "tick" ? 5000 : 3600000, async () => {
     const u = "https://tw.stock.yahoo.com/_td-stock/api/resource/FinanceChartService.ApacLibraCharts;symbols=" + encodeURIComponent(JSON.stringify([sym])) + ";type=" + r + (r === "day" ? ";period=d" : "");
     const res = await fetch(u, { headers: { "User-Agent": TW_UA, Accept: "application/json" } });
     if (!res.ok) throw new Error("Yahoo " + res.status);

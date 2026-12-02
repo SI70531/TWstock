@@ -380,7 +380,7 @@
   }
   async function rtPoll() {
     if (rtBusy || !DB.live || document.hidden) return;
-    if (DB.rt === false && Date.now() - rtFailAt < (marketOpen() || nightOpen() ? 4000 : 300000)) return;
+    if (DB.rt === false && Date.now() - rtFailAt < (marketOpen() || nightOpen() ? 2000 : 300000)) return;
     rtBusy = true;
     try {
       const codes = rtCodes(), wantIdx = cur === "dpOverview" || !IDX[0].rt;
@@ -411,7 +411,7 @@
   function rtLoop() {
     clearTimeout(rtTimer);
     const pl = "auto";
-    rtPoll().then(() => { if (pl === "manual") return; rtTimer = setTimeout(rtLoop, pl === "5" || pl === "10" ? (marketOpen() || nightOpen() ? +pl * 1000 : 120000) : marketOpen() ? 2000 : nightOpen() ? 5000 : 120000); });
+    rtPoll().then(() => { if (pl === "manual") return; rtTimer = setTimeout(rtLoop, pl === "5" || pl === "10" ? (marketOpen() || nightOpen() ? +pl * 1000 : 120000) : marketOpen() ? 1000 : nightOpen() ? 1000 : 120000); });
   }
 
   /* ---------------- banner ---------------- */
@@ -2217,7 +2217,7 @@
     await Promise.all(IDX.map(i => (first || sessOpen(i.k) || !CH[i.k + ":tick"] ? loadChart(i.k, "tick").catch(() => null) : null)));
     paintSparks(); if (first && cur === "dpOverview") drawSpark();
     if (IXV.k && IXV.r === "tick" && sessOpen(IXV.k)) ixPaint(false);
-    setTimeout(() => loadCharts(false), marketOpen() || nightOpen() ? 60000 : 600000);
+    setTimeout(() => loadCharts(false), marketOpen() || nightOpen() ? 10000 : 600000);
   }
   function paintSparks() {
     IDX.forEach(i => {
