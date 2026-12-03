@@ -138,8 +138,9 @@ body { background: radial-gradient(120% 80% at 10% -10%, var(--bg-1), var(--bg-0
 
 /* ---------- 6. widgets ---------- */
 /* tilt + sheen (pointer position in --mx/--my, tilt in --rx/--ry, set by twui.js) */
-.tilt { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--lift, 0px)); transition: transform .5s cubic-bezier(.2,.9,.3,1); will-change: transform; }
-.tilt.tilting { transition: transform .08s linear; --lift: -2px; }
+/* 3D only while the pointer is on the card: a resting card is a flat layer, so its text is drawn sharp */
+.tilt { transform: none; transition: transform .5s cubic-bezier(.2,.9,.3,1); }
+.tilt.tilting { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--lift, 0px)); transition: transform .08s linear; --lift: -2px; will-change: transform; }
 .tilt::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3; opacity: 0; transition: opacity .35s;
   background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklch, white 16%, transparent), transparent 45%); }
 .tilt.tilting::after { opacity: 1; }

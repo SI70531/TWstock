@@ -97,7 +97,8 @@
   const udCols = () => { const intl = document.documentElement.dataset.ud === "intl"; return intl ? { up: "#2fb36d", down: "#ef4b52" } : { up: "#ef4b52", down: "#2fb36d" }; };
   const rr = (x, y, w, h, r, c) => { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
   function frame(W, H, glow) {
-    const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const c = cv.getContext("2d");
+    const S = 2;   /* drawn at twice the size so the shared picture stays sharp on phone screens */
+    const cv = document.createElement("canvas"); cv.width = W * S; cv.height = H * S; const c = cv.getContext("2d"); c.scale(S, S);
     const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#1a2340"); g.addColorStop(1, "#0a0e18"); c.fillStyle = g; c.fillRect(0, 0, W, H);
     const rg = c.createRadialGradient(W * .85, H * .12, 10, W * .85, H * .12, W * .8); rg.addColorStop(0, glow + "66"); rg.addColorStop(1, glow + "00"); c.fillStyle = rg; c.fillRect(0, 0, W, H);
     c.fillStyle = "#f6c177"; c.font = `700 34px ${FONT}`; c.textBaseline = "alphabetic"; c.fillText("TWstock", 64, 92);

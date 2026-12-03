@@ -48,7 +48,8 @@
   background: var(--glass-2, rgba(255,255,255,.7)); border: 1px solid var(--glass-line-2); backdrop-filter: blur(16px); }
 .fxpull i { width: 10px; height: 10px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(0deg); transition: transform .12s; margin-top: -4px; }
 .fxpull[data-ready="1"] { color: var(--color-accent); }
-#dpStock { transition: none; will-change: transform; }
+#dpStock { transition: none; }
+#dpStock[style*="transform"] { will-change: transform; }   /* only while it is being pulled: otherwise its text stays sharp */
 
 /* ---- page change: a soft light sweeps across ---- */
 .fxsweep { position: fixed; inset: 0; z-index: 70; pointer-events: none; background: linear-gradient(90deg, transparent 30%, color-mix(in oklch, var(--color-accent) 14%, transparent) 50%, transparent 70%); }

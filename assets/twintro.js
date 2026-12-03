@@ -19,7 +19,7 @@
   const isLight = () => document.documentElement.dataset.theme === "light";
   const LMAP = { "#DAF1DE": "#235347", "#ffffff": "#4f8a6e", "#b9e4c6": "#3f7a62", "#8EB69B": "#2f6b57", "#F0A8A0": "#C0463A", "#ff8c82": "#D9534A" };
   let P = [], fxRaf = 0, fxLast = 0;
-  function sizeFx() { const d = Math.min(devicePixelRatio || 1, 2); fx.width = innerWidth * d; fx.height = innerHeight * d; g.setTransform(d, 0, 0, d, 0, 0); }
+  function sizeFx() { const d = Math.min(devicePixelRatio || 1, 3); fx.width = innerWidth * d; fx.height = innerHeight * d; g.setTransform(d, 0, 0, d, 0, 0); }
   addEventListener("resize", sizeFx);
   sizeFx();
   function spawn(x, y, n, o) {
