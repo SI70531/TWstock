@@ -232,20 +232,20 @@
   const bsTime = (t, sec) => new Date(t).toLocaleTimeString("zh-TW", { hour12: false, timeZone: "Asia/Taipei", hour: "2-digit", minute: "2-digit", second: sec ? "2-digit" : undefined });
   const bsSigned = (v, dp) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(dp);
   /* an interactive line: wheel / buttons / pinch to zoom the time axis, drag to move along it, double-click for the whole day; the value axis always fits what is on screen, so the trend fills the chart */
-  const BC = { host: null, a: null, b: null, w: 0, h: 236, pl: 46, pr: 12, pt: 14, pb: 26, cls: "", drag: null, ptr: new Map(), at: 0 };
+  const BC = { day: true, host: null, a: null, b: null, w: 0, h: 236, pl: 46, pr: 12, pt: 14, pb: 26, cls: "", drag: null, ptr: new Map(), at: 0 };
   const bsFull = () => { const t0 = bsPts[0].t, t1 = Math.max(bsPts[bsPts.length - 1].t, Date.now()); return [t0, Math.max(t1, t0 + 120000)]; };
   const bsDef = () => { let i = bsPts.length - 1; while (i > 0 && bsPts[i].t - bsPts[i - 1].t <= 1800000) i--; return Math.min(bsPts[i].t, bsFull()[1] - 120000); };
-  const bsView = () => { const [f0, f1] = bsFull(); if (BC.a == null) return [Math.max(f0, bsDef()), f1]; const sp = Math.min(BC.b - BC.a, f1 - f0); let a = Math.max(f0, Math.min(BC.a, f1 - sp)); return [a, a + sp]; };
+  const bsView = () => { const [f0, f1] = bsFull(); if (BC.a == null) return BC.day ? [f0, f1] : [Math.max(f0, bsDef()), f1]; const sp = Math.min(BC.b - BC.a, f1 - f0); let a = Math.max(f0, Math.min(BC.a, f1 - sp)); return [a, a + sp]; };
   function bsMount(host) {
     if (BC.host === host) return;
     BC.host = host; BC.w = 0;
     host.innerHTML = `<div class="bsch"><span class="sub">價差走勢</span><span class="chips bsr"><span class="clab">區間</span><button type="button" class="chip" data-r="s">本盤</button><button type="button" class="chip" data-r="d">一天</button></span></div><div class="bscw"><svg class="bsc" aria-hidden="true"></svg><div class="bstip" hidden></div></div><div class="bsrng"></div>`;
     const wrap = host.querySelector(".bscw"), svg = host.querySelector("svg"), tip = host.querySelector(".bstip");
     const zoom = (k, cx) => { if (bsPts.length < 2) return; const [va, vb] = bsView(), [f0, f1] = bsFull(), sp = vb - va, ns = Math.max(60000, Math.min(f1 - f0, sp * k)); if (ns === sp) return; const fr = Math.max(0, Math.min(1, cx == null ? .5 : cx)); const tc = va + sp * fr; BC.a = Math.max(f0, Math.min(tc - ns * fr, f1 - ns)); BC.b = BC.a + ns; bsDraw(false); };
-    host.addEventListener("click", e => { const rb = e.target.closest("[data-r]"); if (rb) { if (bsPts.length < 2) return; const [f0, f1] = bsFull(); if (rb.dataset.r === "d") { BC.a = f0; BC.b = f1; } else BC.a = BC.b = null; bsDraw(true); return; } const b = e.target.closest("[data-z]"); if (!b) return; if (b.dataset.z === "all") { BC.a = BC.b = null; bsDraw(true); } else zoom(b.dataset.z === "in" ? 1 / 1.6 : 1.6); });
+    host.addEventListener("click", e => { const rb = e.target.closest("[data-r]"); if (rb) { if (bsPts.length < 2) return; const [f0, f1] = bsFull(); BC.a = BC.b = null; BC.day = rb.dataset.r === "d"; bsDraw(true); return; } const b = e.target.closest("[data-z]"); if (!b) return; if (b.dataset.z === "all") { BC.a = BC.b = null; bsDraw(true); } else zoom(b.dataset.z === "in" ? 1 / 1.6 : 1.6); });
     const frac = e => { const r = svg.getBoundingClientRect(); return (e.clientX - r.left - BC.pl) / Math.max(1, r.width - BC.pl - BC.pr); };
     wrap.addEventListener("wheel", e => { if (!e.deltaY || bsPts.length < 2) return; e.preventDefault(); zoom(e.deltaY > 0 ? 1.2 : 1 / 1.2, frac(e)); }, { passive: false });
-    wrap.addEventListener("dblclick", () => { BC.a = BC.b = null; bsDraw(true); });
+    wrap.addEventListener("dblclick", () => { BC.a = BC.b = null; BC.day = true; bsDraw(true); });
     const hover = e => {
       if (bsPts.length < 2 || BC.w <= 0) return; const [va, vb] = bsView(), f = Math.max(0, Math.min(1, frac(e))), t = va + (vb - va) * f;
       let k = 0, best = 1e18; bsPts.forEach((p, i) => { const dd = Math.abs(p.t - t); if (dd < best) { best = dd; k = i; } });
@@ -267,7 +267,7 @@
     if (bsPts.length < 2) { svg.innerHTML = ""; svg.setAttribute("hidden", ""); let m = wrap.querySelector(".bswait"); if (!m) { m = document.createElement("p"); m.className = "sub bswait"; wrap.appendChild(m); } m.textContent = "記錄中：價差變動後會畫出走勢。"; rng.textContent = ""; return; }
     { const m = wrap.querySelector(".bswait"); if (m) m.remove(); svg.removeAttribute("hidden"); }
     const tp = wrap.querySelector(".bstip"); if (tp) tp.hidden = true;
-    { const [f0, f1] = bsFull(), [a, b] = bsView(), full = a <= f0 + 1000 && b >= f1 - 1000 && f0 < bsDef() - 60000, def = BC.a == null; host.querySelectorAll("[data-r]").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.r === "d" ? full : def))); }
+    { const [f0, f1] = bsFull(), [a, b] = bsView(), full = BC.a == null ? BC.day : a <= f0 + 1000 && b >= f1 - 1000, def = BC.a == null && !BC.day; host.querySelectorAll("[data-r]").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.r === "d" ? full : def))); }
     const W = wrap.clientWidth; if (!(W > 40)) return; BC.w = W; const H = BC.h, pl = BC.pl, pr = BC.pr, pt = BC.pt, pb = BC.pb, pw = W - pl - pr, ph = H - pt - pb;
     const [va, vb] = bsView(), sp = vb - va, X = t => pl + (t - va) / sp * pw;
     let vis = bsPts.filter(p => p.t >= va && p.t <= vb); if (!vis.length) { const k = bsPts.findIndex(p => p.t > vb); vis = [bsPts[Math.max(0, k < 0 ? bsPts.length - 1 : k)]]; }
