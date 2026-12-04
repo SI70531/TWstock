@@ -239,7 +239,10 @@ body.idle-on .side { display: flex !important; flex-direction: column; }
 body.idle-on .side .sb-clock { zoom: 1.5; flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-evenly; margin: 0 !important; }
 body.idle-on .ixgrid { position: fixed !important; inset: 12px 12px 12px calc(min(26vw, 380px) + 24px) !important; z-index: 40; display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; grid-template-rows: repeat(2, minmax(0, 1fr)) !important; gap: 12px !important; margin: 0 !important; }
 body.idle-on .ixgrid .ixcard { height: 100%; min-height: 0; pointer-events: none; }
-body.idle-on .ixgrid .ixcard .big { font-size: clamp(1.6rem, 3.4vw, 3.4rem); }
+body.idle-on .ixgrid .ixcard { container-type: inline-size; overflow: hidden; }
+body.idle-on .ixgrid .ixcard .big { font-size: min(16cqw, 13vh); white-space: nowrap; letter-spacing: -.04em; }
+body.idle-on .ixgrid .ixcard .ixchg, body.idle-on .ixgrid .ixcard .ixhl { font-size: min(6.4cqw, 4vh); white-space: nowrap; }
+body.idle-on .ixgrid .ixcard h3, body.idle-on .ixgrid .ixcard h3 + .ixsrc { font-size: min(7cqw, 4vh); }
 @media (max-aspect-ratio: 1/1) {
   body.idle-on .side { inset: 12px 12px auto 12px !important; width: auto !important; }
   body.idle-on .ixgrid { inset: 250px 12px 12px 12px !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; grid-template-rows: repeat(4, minmax(0, 1fr)) !important; }
