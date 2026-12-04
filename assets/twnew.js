@@ -408,17 +408,28 @@
   (function idle() {
     const IDLE = 5 * 60000; let last = Date.now(), on = false, shownAt = 0, px = -1, py = -1, prev = "";
     const api = () => window.TWDash && window.TWDash.api;
+    /* the clock card and every index card glide between their normal place and their idle place */
+    const parts = () => [$(".side"), ...$$(".ixgrid .ixcard")].filter(Boolean);
+    const rects = () => new Map(parts().map(e => [e, e.getBoundingClientRect()]));
+    function glide(before, fadeRest) {
+      parts().forEach(e => {
+        const o = before.get(e), n = e.getBoundingClientRect();
+        if (o && o.width > 4 && o.height > 4 && n.width > 4 && n.height > 4) e.animate([{ transformOrigin: "0 0", transform: `translate(${o.left - n.left}px, ${o.top - n.top}px) scale(${o.width / n.width}, ${o.height / n.height})` }, { transformOrigin: "0 0", transform: "none" }], { duration: 750, easing: "cubic-bezier(.16,1,.3,1)" });
+        else if (n.width > 4) e.animate([{ opacity: 0, transform: "scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 750, easing: "ease-out" });
+      });
+      if (fadeRest) { const ap = $(".app"); if (ap) ap.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 750, easing: "ease-out" }); }
+    }
     function show() {
       const A = api(); if (on || document.hidden || !A || !$(".ixgrid")) return;
       on = true; shownAt = Date.now(); prev = A.tabNow ? A.tabNow() : "";
       if (prev !== "dpOverview") A.openTab("dpOverview");
-      document.body.classList.add("idle-on");
-      [".side", ".ixgrid"].forEach(q => { const e = $(q); if (e) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 750, easing: "ease-out" }); });
+      const before = rects(); document.body.classList.add("idle-on"); glide(before, false);
     }
     function hide() {
-      if (!on) return; on = false; last = Date.now(); document.body.classList.remove("idle-on");
+      if (!on) return; on = false; last = Date.now();
+      const before = rects(); document.body.classList.remove("idle-on");
       const A = api(); if (A && prev && prev !== "dpOverview") A.openTab(prev);
-      [".side", ".app"].forEach(q => { const e = $(q); if (e) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: "ease-out" }); });
+      glide(before, true);
     }
     const act = e => {
       if (e && e.type === "pointermove") { if (e.clientX === px && e.clientY === py) return; px = e.clientX; py = e.clientY; }
