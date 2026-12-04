@@ -1299,6 +1299,14 @@
     const ax = axLabels(hp);
     return `<svg class="wdsp" viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true"><line class="spbase" x1="0" x2="120" y1="${base}" y2="${base}"/><path d="${d}" pathLength="1"/></svg><div class="spax"><span>${ax[0]}</span><span>${ax[1]}</span></div>`;
   }
+  /* one 國際行情 cell laid out like the index cards: name and its own update time, big number, ▲/▼ change (percent), trend line with its time axis; framed while the quote is fresh */
+  function wdCell(r, dg) {
+    const inv = /VIX/.test(r.name), p = r.changePct, hasP = ok(p), y = hasP ? r.last / (1 + p / 100) : NaN, d = hasP ? r.last - y : NaN, t = hasP ? tone(inv ? -p : p) : "";
+    const at = r.asOfTaipei ? String(r.asOfTaipei) : "", ms = at ? Date.parse(at.replace(" ", "T").slice(0, 16) + ":00+08:00") : NaN;
+    const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10), stamp = at ? (at.slice(0, 10) === today ? "" : (+at.slice(5, 7)) + "/" + (+at.slice(8, 10)) + " ") + at.slice(11, 16) : "";
+    const live = ok(ms) && Date.now() - ms < 20 * 60000, cls = "wdcell dcard" + (live ? " wdlive" + (t === "up" ? " wdlive-up" : t === "down" ? " wdlive-down" : "") : "");
+    return `<div class="${cls}" data-s="${esc(r.symbol || r.name)}" tabindex="0" role="button" aria-expanded="false"><h3><span class="ixn">${esc(r.name)}</span><span class="ixsrc">${esc(stamp)}</span></h3><div class="big ${t}">${fmt(r.last, dg)}</div><div class="sub ixchg ${t}">${hasP ? arrow(d) + " " + fmt(Math.abs(d), dg) + " (" + pct(p) + ")" : "—"}</div>${wdSpark(r)}</div>`;
+  }
   let wdDrawn = false;
   async function wdLoad() {
     const el = $("#dpOverview .wdout"); if (!el) return;
@@ -1307,7 +1315,7 @@
       if (!rows.length) throw 0;
       usPaint(rows);
       const dg = r => (/殖利率/.test(r.name) ? 3 : r.last >= 1000 ? 0 : 2);
-      el.innerHTML = `<div class="wdgrid${wdDrawn ? "" : " wdin"}">${rows.filter(r => !/^(S&P 500|Nasdaq|道瓊|費城半導體|加權指數)$/.test(r.name) && !/^(\^(GSPC|IXIC|DJI|SOX|TWII)|ES=F)$/.test(r.symbol || "")).map(r => `<div class="wdcell" data-s="${esc(r.symbol || r.name)}" tabindex="0" role="button" aria-expanded="false"><span>${esc(r.name)}</span><b>${fmt(r.last, dg(r))}</b><i class="${/VIX/.test(r.name) ? tone(-r.changePct) : tone(r.changePct)}">${r.changePct == null ? "—" : pct(r.changePct)}</i>${wdSpark(r)}</div>`).join("")}</div>`;
+      el.innerHTML = `<div class="wdgrid${wdDrawn ? "" : " wdin"}">${rows.filter(r => !/^(S&P 500|Nasdaq|道瓊|費城半導體|加權指數)$/.test(r.name) && !/^(\^(GSPC|IXIC|DJI|SOX|TWII)|ES=F)$/.test(r.symbol || "")).map(r => wdCell(r, dg(r))) .join("")}</div>`;
       wdDrawn = true; window.TWWd = rows; document.dispatchEvent(new Event("twwd:paint"));
       const t = rows.map(r => r.asOfTaipei).filter(Boolean).sort().pop(); $("#dpOverview .wdn").textContent = t ? t.slice(5).replace("-", "/") + " 更新" : "";
     } catch (e) { const why = e === 0 ? "Worker 沒有回傳美股資料" : whyOf(e); IDX.filter(i => i.us).forEach(i => Object.assign(i, { why, z: NaN, y: NaN, h: NaN, l: NaN, src: "", rt: false, hist: null })); try { paintIdx(); } catch (er) {} el.innerHTML = `<p class="sub">讀不到資料（${why}）。</p>`; }

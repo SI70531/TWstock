@@ -546,3 +546,17 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
 
 /* 期現貨價差 and 國際行情 keep one fixed size while loading and once loaded */
 @media (min-width: 901px) { .board3 > .dcard.bs, .board3 > .dcard.wd { min-height: 580px; } }
+
+/* 國際行情 cells look like the index cards: glass card, name left and update time right, big number, ▲/▼ change, trend line with time axis, a red / green frame while the quote is fresh */
+.wdgrid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.wdcell.dcard { display: flex; flex-direction: column; gap: 0; padding: 14px 16px; min-height: 178px; cursor: pointer; }
+.wdcell.dcard h3 { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-xs); margin: 0; }
+.wdcell.dcard h3 .ixn { font-size: inherit; color: inherit; white-space: nowrap; }
+.wdcell.dcard h3 .ixsrc { color: var(--color-muted); font-size: var(--text-xs); font-weight: 400; white-space: nowrap; margin-left: auto; }
+.wdcell.dcard .big { font-size: clamp(1.5rem, 2.2vw, 2rem); letter-spacing: -.02em; margin: var(--space-2xs) 0 0; }
+.wdcell.dcard .ixchg { font-size: var(--text-sm); margin-top: var(--space-3xs); font-variant-numeric: tabular-nums; }
+.wdcell.dcard .big.up, .wdcell.dcard .ixchg.up { color: var(--color-up); } .wdcell.dcard .big.down, .wdcell.dcard .ixchg.down { color: var(--color-down); }
+.wdcell.dcard .big.up, .wdcell.dcard .big.down { color: var(--color-ink); }
+.wdcell.wdlive { border-color: var(--color-accent) !important; box-shadow: 0 0 0 2px var(--color-accent), 0 0 22px -2px color-mix(in oklch, var(--color-accent) 70%, transparent), var(--glass-shadow) !important; }
+.wdcell.wdlive.wdlive-up { border-color: var(--color-up) !important; box-shadow: 0 0 0 2px var(--color-up), 0 0 22px -2px color-mix(in oklch, var(--color-up) 70%, transparent), var(--glass-shadow) !important; }
+.wdcell.wdlive.wdlive-down { border-color: var(--color-down) !important; box-shadow: 0 0 0 2px var(--color-down), 0 0 22px -2px color-mix(in oklch, var(--color-down) 70%, transparent), var(--glass-shadow) !important; }
