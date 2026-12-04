@@ -228,13 +228,19 @@
 .bstip { position: absolute; top: 4px; padding: 4px 9px; border-radius: var(--r-sm); background: color-mix(in oklch, var(--color-ink) 86%, transparent); color: var(--color-bg, #fff); font-size: var(--text-xs); white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
 .bswait { margin: 18px 0; text-align: center; }
 
-/* 閒置畫面: the two quotes fill the screen */
-#idleov { position: fixed; inset: 0; z-index: 9999; display: flex; gap: clamp(12px, 3vmin, 40px); padding: clamp(14px, 4vmin, 56px); background: var(--color-bg, #eef2f7); background-image: radial-gradient(120% 90% at 15% 10%, color-mix(in oklch, var(--color-accent) 14%, transparent), transparent 60%), radial-gradient(100% 90% at 90% 90%, color-mix(in oklch, var(--color-up) 8%, transparent), transparent 60%); cursor: none; }
-#idleov .idl-c { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: clamp(6px, 1.6vmin, 18px); border-radius: var(--r-lg, 24px); background: var(--glass-2); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); text-align: center; padding: 2vmin; }
-#idleov .idl-n { font-size: clamp(1.4rem, 4.2vmin, 3.2rem); color: var(--color-ink); } #idleov .idl-n em { font-style: normal; margin-left: .6em; font-size: .55em; color: var(--color-muted); letter-spacing: .04em; }
-#idleov .idl-s { font-size: clamp(.95rem, 2.4vmin, 1.6rem); color: var(--color-muted); min-height: 1.2em; }
-#idleov .idl-v { font-family: var(--font-mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; font-size: clamp(2.6rem, min(9.5vw, 17vmin), 11rem); line-height: 1.05; letter-spacing: -.03em; color: var(--color-ink); max-width: 100%; }
-#idleov .idl-d { font-size: clamp(1.3rem, 4.4vmin, 3.4rem); font-variant-numeric: tabular-nums; }
-#idleov .up { color: var(--color-up); } #idleov .down { color: var(--color-down); } #idleov .idl-v.up, #idleov .idl-v.down { color: var(--color-ink); }
-#idleov .idl-no { font-size: clamp(2rem, 8vmin, 6rem); color: var(--color-muted); }
-@media (max-aspect-ratio: 1/1) { #idleov { flex-direction: column; } #idleov .idl-v { font-size: clamp(2.6rem, 15vw, 9rem); } }
+/* 閒置畫面: only the sidebar clock and the eight index cards, filling the screen */
+body.idle-on { overflow: hidden; cursor: none; }
+body.idle-on .sbtog, body.idle-on .apppill, body.idle-on .apmore, body.idle-on .side > nav, body.idle-on .side > .sb-recent, body.idle-on .skiplink { display: none !important; }
+body.idle-on #app > *:not(.dashmain), body.idle-on .dashmain > *:not(#dash), body.idle-on #dash > *:not(.dpanels), body.idle-on .dpanels > *:not(#dpOverview) { display: none !important; }
+body.idle-on #dpOverview > *:not(.ixgrid) { display: none !important; }
+body.idle-on #app, body.idle-on .dashmain, body.idle-on #dash, body.idle-on .dpanels, body.idle-on #dpOverview { display: contents !important; }
+body.idle-on .side { display: block !important; position: fixed !important; inset: 12px auto 12px 12px !important; width: min(26vw, 380px) !important; height: auto !important; transform: none !important; translate: none !important; z-index: 50; overflow: hidden; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+body.idle-on .side { display: flex !important; flex-direction: column; }
+body.idle-on .side .sb-clock { zoom: 1.5; flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-evenly; margin: 0 !important; }
+body.idle-on .ixgrid { position: fixed !important; inset: 12px 12px 12px calc(min(26vw, 380px) + 24px) !important; z-index: 40; display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; grid-template-rows: repeat(2, minmax(0, 1fr)) !important; gap: 12px !important; margin: 0 !important; }
+body.idle-on .ixgrid .ixcard { height: 100%; min-height: 0; pointer-events: none; }
+body.idle-on .ixgrid .ixcard .big { font-size: clamp(1.6rem, 3.4vw, 3.4rem); }
+@media (max-aspect-ratio: 1/1) {
+  body.idle-on .side { inset: 12px 12px auto 12px !important; width: auto !important; }
+  body.idle-on .ixgrid { inset: 250px 12px 12px 12px !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; grid-template-rows: repeat(4, minmax(0, 1fr)) !important; }
+}

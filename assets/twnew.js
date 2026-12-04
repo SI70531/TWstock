@@ -404,44 +404,33 @@
   }
 
 
-  /* ---------------- 閒置畫面: after 5 minutes with no input only 加權指數 and 台指期 stay, filling the screen; any input (even a mouse move) brings the page back, and a tab switch (browser tab or page tab) is not idleness ---------------- */
+  /* ---------------- 閒置畫面: after 5 minutes with no input the page shows only the sidebar clock and the eight index cards, filling the screen. They are the real, live elements (same updates, red / green frames and trend lines), just re-laid out by a body class. Any input, even a mouse move, brings the page back; a tab switch (browser tab or page tab) is not idleness ---------------- */
   (function idle() {
-    const IDLE = 5 * 60000, KEYS = [["t00", "加權指數", "TAIEX"], ["fut", "台指期", "TX"]];
-    let last = Date.now(), el = null, shownAt = 0, px = -1, py = -1, tick = 0;
+    const IDLE = 5 * 60000; let last = Date.now(), on = false, shownAt = 0, px = -1, py = -1, prev = "";
     const api = () => window.TWDash && window.TWDash.api;
-    const fmtN = (v, d) => v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
-    function html() {
-      const A = api(); if (!A || !A.IDX) return "";
-      return KEYS.map(([k, name, en]) => {
-        const it = A.IDX.find(i => i.k === k), ok = it && it.z > 0, d = ok && it.y > 0 ? it.z - it.y : NaN, cls = d > 0 ? "up" : d < 0 ? "down" : "";
-        const stamp = ok ? ((window.twStampAt && window.twStampAt(it)) || "") : "";
-        return `<div class="idl-c" data-k="${k}"><div class="idl-n">${name}<em>${en}</em></div><div class="idl-s">${stamp}</div>` + (ok
-          ? `<div class="idl-v ${cls}">${fmtN(it.z, 2)}</div><div class="idl-d ${cls}">${Number.isFinite(d) ? (d > 0 ? "▲" : d < 0 ? "▼" : "") + " " + fmtN(Math.abs(d), 2) + "（" + (d > 0 ? "+" : d < 0 ? "−" : "") + Math.abs(d / it.y * 100).toFixed(2) + "%）" : ""}</div>`
-          : `<div class="idl-v idl-no">讀不到</div><div class="idl-d">還沒有收到這個報價</div>`) + `</div>`;
-      }).join("");
-    }
-    function paint() { if (!el) return; const h = html(); if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } }
     function show() {
-      if (el || document.hidden) return;
-      el = document.createElement("div"); el.id = "idleov"; el.setAttribute("role", "presentation"); document.body.appendChild(el); shownAt = Date.now(); paint();
-      el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 750, easing: "ease-out" });
-      tick = setInterval(paint, 2000);
+      const A = api(); if (on || document.hidden || !A || !$(".ixgrid")) return;
+      on = true; shownAt = Date.now(); prev = A.tabNow ? A.tabNow() : "";
+      if (prev !== "dpOverview") A.openTab("dpOverview");
+      document.body.classList.add("idle-on");
+      [".side", ".ixgrid"].forEach(q => { const e = $(q); if (e) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 750, easing: "ease-out" }); });
     }
     function hide() {
-      if (!el) return; const e = el; el = null; clearInterval(tick); last = Date.now();
-      e.style.pointerEvents = "none"; const a = e.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: "ease-in" }); a.onfinish = a.oncancel = () => e.remove();
+      if (!on) return; on = false; last = Date.now(); document.body.classList.remove("idle-on");
+      const A = api(); if (A && prev && prev !== "dpOverview") A.openTab(prev);
+      [".side", ".app"].forEach(q => { const e = $(q); if (e) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: "ease-out" }); });
     }
     const act = e => {
       if (e && e.type === "pointermove") { if (e.clientX === px && e.clientY === py) return; px = e.clientX; py = e.clientY; }
-      if (el) { if (Date.now() - shownAt > 600) hide(); return; }
+      if (on) { if (Date.now() - shownAt > 600) hide(); return; }
       last = Date.now();
     };
     ["pointermove", "pointerdown", "keydown", "wheel", "touchstart", "scroll", "click"].forEach(n => window.addEventListener(n, act, { capture: true, passive: true }));
     document.addEventListener("visibilitychange", () => { last = Date.now(); });
-    document.addEventListener("twdash:tab", () => { last = Date.now(); });
-    document.addEventListener("twdash:live", paint);
-    setInterval(() => { if (!el && !document.hidden && Date.now() - last >= IDLE) show(); }, 5000);
+    document.addEventListener("twdash:tab", () => { if (!on) last = Date.now(); });
+    setInterval(() => { if (!on && !document.hidden && Date.now() - last >= IDLE) show(); }, 5000);
     window.twIdle = { show, hide };
   })();
+
   if (window.TWDash && window.TWDash.api) init(); else document.addEventListener("twdash:ready", init, { once: true });
 })();
