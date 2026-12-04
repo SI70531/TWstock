@@ -209,7 +209,7 @@ export async function twNewsRoute(url, json, fail, env) {
 /* the same device's analysis of a stock is kept for the rest of the Taipei day, so opening it again costs no AI call
    (kept per device because the page sends the user's own position and trades with it) */
 export const twToday = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
-export const PM_SYMS = [["^GSPC", "S&P 500"], ["^IXIC", "Nasdaq"], ["^DJI", "道瓊"], ["^SOX", "費城半導體"], ["TSM", "台積電 ADR"], ["^VIX", "VIX"], ["^TNX", "美 10 年債殖利率"], ["TWD=X", "美元兌新台幣"], ["DX-Y.NYB", "美元指數"], ["CL=F", "原油"], ["NVDA", "輝達"], ["^TWII", "加權指數"], ["^N225", "日經"], ["ES=F", "美股期貨"]];
+export const PM_SYMS = [["^GSPC", "S&P 500"], ["^IXIC", "Nasdaq"], ["^DJI", "道瓊"], ["^SOX", "費城半導體"], ["TSM", "台積電 ADR"], ["^VIX", "VIX"], ["^TNX", "美 10 年債殖利率"], ["TWD=X", "美元兌新台幣"], ["DX-Y.NYB", "美元指數"], ["CL=F", "原油"], ["GC=F", "黃金"], ["NVDA", "輝達"], ["^TWII", "加權指數"], ["^N225", "日經"], ["ES=F", "美股期貨"]];
 export const WD = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
 /* candidates for the pre-market picks: stocks recommended for an order today (screened below), the owner's holdings and watchlist;
    each with a few numbers from about a year of Yahoo Taiwan daily bars */
