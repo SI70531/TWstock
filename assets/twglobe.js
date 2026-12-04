@@ -211,7 +211,8 @@
     $$(".gbcell[aria-expanded=true], .wdcell[aria-expanded=true]").forEach(c => c.setAttribute("aria-expanded", "false"));
     if (same && animate) { if (kind === "wd") WD = ""; window.twCollapse(old, () => old.remove()); return null; }
     if (old) old.remove();
-    let after = cell.closest(kind === "wd" ? ".dcard" : ".gbg");
+    let after = cell.closest(kind === "wd" ? ".wd" : ".gbg");
+    if (kind === "wd") { const grid = cell.parentElement, cells = $$(".wdcell", grid), cols = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(" ").length), row = Math.floor(cells.indexOf(cell) / cols); after = cells[Math.min(cells.length - 1, (row + 1) * cols - 1)]; }   /* under the end of the clicked row, inside the grid: no card changes size or place */
     if (after && after.classList.contains("gbhalf")) { const nx = after.nextElementSibling; if (nx && nx.classList.contains("gbhalf")) after = nx; }
     const det = document.createElement("div"); det.className = "gbdet"; det.dataset.s = r.s; det.innerHTML = detHTML(r, kind);
     det.addEventListener("click", e => { if (e.target.closest(".gbx")) { cell.setAttribute("aria-expanded", "false"); if (kind === "wd") WD = ""; window.twCollapse(det, () => det.remove()); } });

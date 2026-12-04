@@ -560,3 +560,12 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
 .wdcell.wdlive { border-color: var(--color-accent) !important; box-shadow: 0 0 0 2px var(--color-accent), 0 0 22px -2px color-mix(in oklch, var(--color-accent) 70%, transparent), var(--glass-shadow) !important; }
 .wdcell.wdlive.wdlive-up { border-color: var(--color-up) !important; box-shadow: 0 0 0 2px var(--color-up), 0 0 22px -2px color-mix(in oklch, var(--color-up) 70%, transparent), var(--glass-shadow) !important; }
 .wdcell.wdlive.wdlive-down { border-color: var(--color-down) !important; box-shadow: 0 0 0 2px var(--color-down), 0 0 22px -2px color-mix(in oklch, var(--color-down) 70%, transparent), var(--glass-shadow) !important; }
+
+/* 總覽: 期現貨價差 and 國際行情 each take a full row (期現貨價差 above); 國際行情 is four cards a row, two rows, and an opened card's panel sits under its own row without resizing any card */
+#dpOverview > .board3 > .dcard.bs, #dpOverview > .board3 > .dcard.wd { grid-column: 1 / -1; }
+@media (min-width: 901px) { .board3 > .dcard.bs, .board3 > .dcard.wd { min-height: 0; } }
+#dpOverview .wd .wdout { flex: none; display: block; }
+#dpOverview .wd .wdgrid { flex: none; grid-auto-rows: auto; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch; }
+#dpOverview .wd .wdgrid > .gbdet { grid-column: 1 / -1; align-self: start; }
+@media (max-width: 900px) { #dpOverview .wd .wdgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 901px) { .bs .bsout { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 8px 22px; align-items: stretch; } .bs .bsout > .bschart { margin-top: 0; padding-top: 0; justify-content: center; } }
