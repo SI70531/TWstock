@@ -227,3 +227,14 @@
 .bsc .bshv circle { fill: var(--glass-solid, #fff); stroke-width: 2.5; }
 .bstip { position: absolute; top: 4px; padding: 4px 9px; border-radius: var(--r-sm); background: color-mix(in oklch, var(--color-ink) 86%, transparent); color: var(--color-bg, #fff); font-size: var(--text-xs); white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
 .bswait { margin: 18px 0; text-align: center; }
+
+/* 閒置畫面: the two quotes fill the screen */
+#idleov { position: fixed; inset: 0; z-index: 9999; display: flex; gap: clamp(12px, 3vmin, 40px); padding: clamp(14px, 4vmin, 56px); background: var(--color-bg, #eef2f7); background-image: radial-gradient(120% 90% at 15% 10%, color-mix(in oklch, var(--color-accent) 14%, transparent), transparent 60%), radial-gradient(100% 90% at 90% 90%, color-mix(in oklch, var(--color-up) 8%, transparent), transparent 60%); cursor: none; }
+#idleov .idl-c { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: clamp(6px, 1.6vmin, 18px); border-radius: var(--r-lg, 24px); background: var(--glass-2); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); text-align: center; padding: 2vmin; }
+#idleov .idl-n { font-size: clamp(1.4rem, 4.2vmin, 3.2rem); color: var(--color-ink); } #idleov .idl-n em { font-style: normal; margin-left: .6em; font-size: .55em; color: var(--color-muted); letter-spacing: .04em; }
+#idleov .idl-s { font-size: clamp(.95rem, 2.4vmin, 1.6rem); color: var(--color-muted); min-height: 1.2em; }
+#idleov .idl-v { font-family: var(--font-mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; font-size: clamp(2.6rem, min(9.5vw, 17vmin), 11rem); line-height: 1.05; letter-spacing: -.03em; color: var(--color-ink); max-width: 100%; }
+#idleov .idl-d { font-size: clamp(1.3rem, 4.4vmin, 3.4rem); font-variant-numeric: tabular-nums; }
+#idleov .up { color: var(--color-up); } #idleov .down { color: var(--color-down); } #idleov .idl-v.up, #idleov .idl-v.down { color: var(--color-ink); }
+#idleov .idl-no { font-size: clamp(2rem, 8vmin, 6rem); color: var(--color-muted); }
+@media (max-aspect-ratio: 1/1) { #idleov { flex-direction: column; } #idleov .idl-v { font-size: clamp(2.6rem, 15vw, 9rem); } }
