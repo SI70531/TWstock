@@ -419,17 +419,18 @@
       });
       if (fadeRest) { const ap = $(".app"); if (ap) ap.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 750, easing: "ease-out" }); }
     }
+    const relayout = () => requestAnimationFrame(() => { BC.w = 0; try { bsDraw(false); } catch (e) {} });
     function show() {
       const A = api(); if (on || document.hidden || !A || !$(".ixgrid")) return;
       on = true; shownAt = Date.now(); prev = A.tabNow ? A.tabNow() : "";
       if (prev !== "dpOverview") A.openTab("dpOverview");
-      const before = rects(); document.body.classList.add("idle-on"); glide(before, false);
+      const before = rects(); document.body.classList.add("idle-on"); glide(before, false); relayout();
     }
     function hide() {
       if (!on) return; on = false; last = Date.now();
       const before = rects(); document.body.classList.remove("idle-on");
       const A = api(); if (A && prev && prev !== "dpOverview") A.openTab(prev);
-      glide(before, true);
+      glide(before, true); relayout();
     }
     const act = e => {
       if (e && e.type === "pointermove") { if (e.clientX === px && e.clientY === py) return; px = e.clientX; py = e.clientY; }
