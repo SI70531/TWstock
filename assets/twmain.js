@@ -58,8 +58,9 @@
   const ymd = v => { const m = String(v).match(/(\d{2,4})\D?(\d{2})\D?(\d{2})/); if (!m) return ""; let y = +m[1]; if (y < 1911) y += 1911; return y + m[2] + m[3]; };
   const slash = ds => (ds ? `${ds.slice(0, 4)}/${ds.slice(4, 6)}/${ds.slice(6)}` : "");
   /* "收盤 13:33", with the date in front whenever the quote is not from today (e.g. read the next morning) */
-  const twStamp = it => { if (!it || !it.src) return ""; const t = (it.tm ? " " + it.tm.slice(0, 5) : ""), d = it.day && it.day !== taipei().ymd && !/\d+\/\d+/.test(it.src) ? shortDay(it.day) + " " : ""; return d + it.src + t; };
-  window.twStamp = twStamp; window.twStampAt = it => { if (!it || !it.tm) return ""; const d = it.day || taipei().ymd; return shortDay(d) + " " + it.tm.slice(0, 5) + " 更新"; };
+  const nowTM = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(11, 19);   /* a card's time is when it last asked the source, every poll, even when the market is shut or the number did not change */
+  const twStamp = it => { if (!it || !it.src) return ""; const t = it.pollAt ? " " + it.pollAt : (it.tm ? " " + it.tm.slice(0, 5) : ""), d = !it.pollAt && it.day && it.day !== taipei().ymd && !/\d+\/\d+/.test(it.src) ? shortDay(it.day) + " " : ""; return d + it.src + t; };
+  window.twStamp = twStamp; window.twStampAt = it => { if (it && it.pollAt) return it.pollAt + " 更新"; if (!it || !it.tm) return ""; const d = it.day || taipei().ymd; return shortDay(d) + " " + it.tm.slice(0, 5) + " 更新"; };
   const shortDay = ds => +ds.slice(4, 6) + "/" + +ds.slice(6);
   const pick = (o, ...subs) => { const k = Object.keys(o).find(x => subs.every(s => x.includes(s))); return k ? o[k] : undefined; };
   /* Taipei wall clock, wherever the device is */
@@ -403,6 +404,7 @@
       if (wantIdx) IDX.filter(i => i.us).forEach(i => { const q = j.usf && j.usf[i.k]; if (q && q.z > 0 && (q.src === "night" || q.src === "rt")) { i.fq = q; i.fqAt = Date.now(); } else delete i.fq; });   /* TAIFEX's US index future while Wall Street is shut */
       DB.rtSrc = j.src || "mis";
       rtFails = 0; DB.rtErr = "";
+      { const pt = nowTM(); IDX.forEach(i => { if (i.rt && ok(i.z)) i.pollAt = pt; }); }
       if (any) { DB.rt = true; DB.rtAt = new Date().toLocaleTimeString("zh-TW", { hour12: false }); paintLive(); }
       else if (DB.rt == null) DB.rt = false;
     } catch (e) { DB.rt = false; DB.rtErr = whyOf(e); rtFailAt = Date.now(); if (++rtFails >= 2) rtDrop(); }
@@ -1301,10 +1303,11 @@
     return `<svg class="wdsp" viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true"><line class="spbase" x1="0" x2="120" y1="${base}" y2="${base}"/><path d="${d}" pathLength="1"/></svg><div class="spax"><span>${ax[0]}</span><span>${ax[1]}</span></div>`;
   }
   /* one 國際行情 cell laid out like the index cards: name and its own update time, big number, ▲/▼ change (percent), trend line with its time axis; framed while the quote is fresh */
+  let wdStamp = "";
   function wdCell(r, dg) {
     const inv = /VIX/.test(r.name), p = r.changePct, hasP = ok(p), y = hasP ? r.last / (1 + p / 100) : NaN, d = hasP ? r.last - y : NaN, t = hasP ? tone(inv ? -p : p) : "";
     const at = r.asOfTaipei ? String(r.asOfTaipei) : "", ms = at ? Date.parse(at.replace(" ", "T").slice(0, 16) + ":00+08:00") : NaN;
-    const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10), stamp = at ? (at.slice(0, 10) === today ? "" : (+at.slice(5, 7)) + "/" + (+at.slice(8, 10)) + " ") + at.slice(11, 16) : "";
+    const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10), stamp = wdStamp;
     const live = ok(ms) && Date.now() - ms < 20 * 60000, cls = "wdcell dcard" + (live ? " wdlive" + (t === "up" ? " wdlive-up" : t === "down" ? " wdlive-down" : "") : "");
     return `<div class="${cls}" data-s="${esc(r.symbol || r.name)}" tabindex="0" role="button" aria-expanded="false"><h3><span class="ixn">${esc(r.name)}</span><span class="ixsrc">${esc(stamp)}</span></h3><div class="big ${t}">${fmt(r.last, dg)}</div><div class="sub ixchg ${t}">${hasP ? arrow(d) + " " + fmt(Math.abs(d), dg) + " (" + pct(p) + ")" : "—"}</div>${wdSpark(r)}</div>`;
   }
@@ -1314,11 +1317,13 @@
     try {
       const j = await J(`${WORKER}/tw/world`), rows = j.rows || [];
       if (!rows.length) throw 0;
+      { const pt = nowTM(); IDX.filter(i => i.us).forEach(i => { i.pollAt = pt; }); }
+      wdStamp = nowTM();
       usPaint(rows);
       const dg = r => (/殖利率/.test(r.name) ? 3 : r.last >= 1000 ? 0 : 2);
       el.innerHTML = `<div class="wdgrid${wdDrawn ? "" : " wdin"}">${rows.filter(r => !/^(S&P 500|Nasdaq|道瓊|費城半導體|加權指數)$/.test(r.name) && !/^(\^(GSPC|IXIC|DJI|SOX|TWII)|ES=F)$/.test(r.symbol || "")).map(r => wdCell(r, dg(r))) .join("")}</div>`;
       wdDrawn = true; window.TWWd = rows; document.dispatchEvent(new Event("twwd:paint"));
-      const t = rows.map(r => r.asOfTaipei).filter(Boolean).sort().pop(); $("#dpOverview .wdn").textContent = t ? t.slice(5).replace("-", "/") + " 更新" : "";
+      const t = rows.map(r => r.asOfTaipei).filter(Boolean).sort().pop(); $("#dpOverview .wdn").textContent = wdStamp + " 更新";
     } catch (e) { const why = e === 0 ? "Worker 沒有回傳美股資料" : whyOf(e); IDX.filter(i => i.us).forEach(i => Object.assign(i, { why, z: NaN, y: NaN, h: NaN, l: NaN, src: "", rt: false, hist: null })); try { paintIdx(); } catch (er) {} el.innerHTML = `<p class="sub">讀不到資料（${why}）。</p>`; }
   }
   async function ftLoad() {
