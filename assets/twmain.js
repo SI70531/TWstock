@@ -397,8 +397,8 @@
         Object.assign(it, { z: x.z, y: x.y, h: x.h, l: x.l, tm: x.tm, src: inSession(x.d) ? "盤中" : "收盤", day: x.d || "", rt: true });
         if (x.d) DB.rtDay = x.d;
       });
-      if (j.exf && j.exf.z > 0) { any = true; Object.assign(IDX[3], { z: j.exf.z, y: j.exf.y, h: j.exf.h, l: j.exf.l, v: j.exf.v, tm: j.exf.tm, src: futSrc(j.exf), day: j.exf.d || (j.exf.src === "night" || j.exf.src === "rt" ? taipei().ymd : ""), rt: true, label: "" }); }
-      if (j.fut && j.fut.z > 0) { any = true; Object.assign(IDX[1], { z: j.fut.z, y: j.fut.y, h: j.fut.h, l: j.fut.l, tm: j.fut.tm, src: futSrc(j.fut), day: j.fut.d || (j.fut.src === "night" || j.fut.src === "rt" ? taipei().ymd : ""), rt: true, label: j.fut.n }); }
+      if (j.exf && j.exf.z > 0) { any = true; if (j.exf.tm !== IDX[3].tm || j.exf.z !== IDX[3].z) IDX[3].movedAt = Date.now(); Object.assign(IDX[3], { z: j.exf.z, y: j.exf.y, h: j.exf.h, l: j.exf.l, v: j.exf.v, tm: j.exf.tm, src: futSrc(j.exf), day: j.exf.d || (j.exf.src === "night" || j.exf.src === "rt" ? taipei().ymd : ""), rt: true, label: "" }); }
+      if (j.fut && j.fut.z > 0) { any = true; if (j.fut.tm !== IDX[1].tm || j.fut.z !== IDX[1].z) IDX[1].movedAt = Date.now(); Object.assign(IDX[1], { z: j.fut.z, y: j.fut.y, h: j.fut.h, l: j.fut.l, tm: j.fut.tm, src: futSrc(j.fut), day: j.fut.d || (j.fut.src === "night" || j.fut.src === "rt" ? taipei().ymd : ""), rt: true, label: j.fut.n }); }
       if (window.TWSet && j.fut) window.TWSet.setLive("fut", j.fut.z > 0 ? (j.fut.src === "night" || j.fut.src === "rt") : undefined);   /* the futures quote says itself whether a session is running */
       if (wantIdx) IDX.filter(i => i.us).forEach(i => { const q = j.usf && j.usf[i.k]; if (q && q.z > 0 && (q.src === "night" || q.src === "rt")) { i.fq = q; i.fqAt = Date.now(); } else delete i.fq; });   /* TAIFEX's US index future while Wall Street is shut */
       DB.rtSrc = j.src || "mis";
@@ -1301,11 +1301,13 @@
     return `<svg class="wdsp" viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true"><line class="spbase" x1="0" x2="120" y1="${base}" y2="${base}"/><path d="${d}" pathLength="1"/></svg><div class="spax"><span>${ax[0]}</span><span>${ax[1]}</span></div>`;
   }
   /* one 國際行情 cell laid out like the index cards: name and its own update time, big number, ▲/▼ change (percent), trend line with its time axis; framed while the quote is fresh */
+  const wdMov = new Map();   /* when each cell's quote last changed, for the frame */
   function wdCell(r, dg) {
     const inv = /VIX/.test(r.name), p = r.changePct, hasP = ok(p), y = hasP ? r.last / (1 + p / 100) : NaN, d = hasP ? r.last - y : NaN, t = hasP ? tone(inv ? -p : p) : "";
     const at = r.asOfTaipei ? String(r.asOfTaipei) : "", ms = at ? Date.parse(at.replace(" ", "T").slice(0, 16) + ":00+08:00") : NaN;
     const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10), stamp = at ? (at.slice(0, 10) === today ? "" : (+at.slice(5, 7)) + "/" + (+at.slice(8, 10)) + " ") + at.slice(11, 16) : "";
-    const live = ok(ms) && Date.now() - ms < 20 * 60000, cls = "wdcell dcard" + (live ? " wdlive" + (t === "up" ? " wdlive-up" : t === "down" ? " wdlive-down" : "") : "");
+    const sig = at + "|" + r.last, mv = wdMov.get(r.name); if (!mv || mv.sig !== sig) wdMov.set(r.name, { sig, at: Date.now() });
+    const live = (ok(ms) && Date.now() - ms < 20 * 60000) || Date.now() - wdMov.get(r.name).at < 20 * 60000, cls = "wdcell dcard" + (live ? " wdlive" + (t === "up" ? " wdlive-up" : t === "down" ? " wdlive-down" : "") : "");
     return `<div class="${cls}" data-s="${esc(r.symbol || r.name)}" tabindex="0" role="button" aria-expanded="false"><h3><span class="ixn">${esc(r.name)}</span><span class="ixsrc">${esc(stamp)}</span></h3><div class="big ${t}">${fmt(r.last, dg)}</div><div class="sub ixchg ${t}">${hasP ? arrow(d) + " " + fmt(Math.abs(d), dg) + " (" + pct(p) + ")" : "—"}</div>${wdSpark(r)}</div>`;
   }
   let wdDrawn = false;
