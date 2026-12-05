@@ -1283,7 +1283,7 @@
     IDX.filter(i => i.us).forEach(it => {
       const r = rows.find(x => x.symbol === it.us); if (!r) return;
       const p = r.changePct, y = ok(p) ? r.last / (1 + p / 100) : NaN, t = r.asOfTaipei ? r.asOfTaipei.slice(5).replace("-", "/") : "";
-      Object.assign(it, { z: r.last, y, tm: "", src: "美股 UTC+8 " + t, rt: true, hist: Array.isArray(r.hist) ? r.hist : null });
+      Object.assign(it, { z: r.last, y, tm: "", src: "美股 UTC+8", rt: true, hist: Array.isArray(r.hist) ? r.hist : null });
     });
     paintIdx(); paintSparks();
   }
