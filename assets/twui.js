@@ -233,16 +233,18 @@
   };
   function countTo(el, from, to, text, force) {
     if (window.TWSet && window.TWSet.calm()) { el.textContent = text; return; }
-    const d = decs(text), t0 = performance.now(), dur = 750 * ((window.TWSet && window.TWSet.k()) || 1), prefix = text.match(/^[^\d-]*/)[0], suffix = text.match(/[^\d.,]*$/)[0];
+    let t0 = 0; const d = decs(text), dur = 750 * ((window.TWSet && window.TWSet.k()) || 1), prefix = text.match(/^[^\d-]*/)[0], suffix = text.match(/[^\d.,]*$/)[0];
     /* a count-up from 0 plays once per thing shown: the same number counted from 0 again within 8 s (a second paint of the same page) just stands */
     const who0 = el.closest("#dpStock") && A && A.code ? A.code() : "", now0 = performance.now();
     if (from === 0) { if (!force && el.__c0 && el.__c0.who === who0 && now0 - el.__c0.t < 8000) { el.textContent = text; return; } el.__c0 = { who: who0, t: now0 }; }
     RUN.add(el); if (el.closest(".ixcard") && from === 0) window.twSparkIn(el.closest(".ixcard"));
     const nf = new Intl.NumberFormat("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }); el.style.willChange = "contents";
+    let shown = "";
     const step = now => {
       if (el.dataset.txt && el.dataset.txt !== text) { RUN.delete(el); return; }   /* a newer quote arrived: let it stand */
-      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3), v = from + (to - from) * e;
-      el.textContent = k < 1 ? prefix + nf.format(v) + suffix : text;
+      if (!t0) t0 = now;   /* the clock starts on the first frame drawn, so a busy start (a scroll in progress) never eats the opening of the count */
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3), v = from + (to - from) * e, out = k < 1 ? prefix + nf.format(v) + suffix : text;
+      if (out !== shown) { shown = out; el.textContent = out; }
       if (k < 1) requestAnimationFrame(step); else { RUN.delete(el); el.style.willChange = ""; }
     };
     requestAnimationFrame(step);
@@ -276,7 +278,7 @@
         const first = !seen.has(c); seen.add(c);
         if (first && performance.now() < T0 + 3000) return;               /* in view from the start: its own entrance has just played */
         if (first || (was && performance.now() - was > 100)) {
-          window.twNumIn(c);
+          requestAnimationFrame(() => window.twNumIn(c));
           const svg = c.querySelector(".cbox svg.kchart");
           if (svg && svg.animate) svg.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 750, easing: "cubic-bezier(.3,.7,.3,1)" });
         }

@@ -569,3 +569,6 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
 #dpOverview .wd .wdgrid > .gbdet { grid-column: 1 / -1; align-self: start; }
 @media (max-width: 900px) { #dpOverview .wd .wdgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 901px) { .bs .bsout { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 8px 22px; align-items: stretch; } .bs .bsout > .bschart { margin-top: 0; padding-top: 0; justify-content: center; } }
+
+/* a counting number repaints only itself, not the card around it */
+.big, .mcell b { contain: layout; }
