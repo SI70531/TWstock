@@ -393,6 +393,7 @@
       if (j.fut && !(j.fut.z > 0)) IDX[1].why = j.fut.why || "Worker 沒有台指期報價"; else if (!j.fut && wantIdx) IDX[1].why = "Worker 沒有回傳台指期（可能還是舊版）";
       (j.idx || []).forEach(x => {
         const it = IDX.find(i => i.k === x.c); if (!it || !(x.z > 0)) return;
+        if (!marketOpen() && x.h > 0 && x.h === x.l) return;   /* the exchange re-publishes a bare record after the close (high = low = last, a new time stamp such as 17:00, a change measured from the wrong base): it is not a quote, keep the session's real last one */
         any = true; Object.assign(it, { z: x.z, y: x.y, h: x.h, l: x.l, tm: x.tm, src: inSession(x.d) ? "盤中" : "收盤", day: x.d || "", rt: true });
         if (x.d) DB.rtDay = x.d;
       });
