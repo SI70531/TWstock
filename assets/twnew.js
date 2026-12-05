@@ -406,7 +406,7 @@
   }
 
 
-  /* ---------------- 閒置畫面: after 5 minutes with no input the page shows only the sidebar clock and the eight index cards, filling the screen. They are the real, live elements (same updates, red / green frames and trend lines), just re-laid out by a body class. Any input, even a mouse move, brings the page back; a tab switch (browser tab or page tab) is not idleness ---------------- */
+  /* ---------------- 閒置畫面: after 5 minutes with no input the page shows only the sidebar clock and the eight index cards, filling the screen. They are the real, live elements (same updates, red / green frames and trend lines), just re-laid out by a body class. Any input, even a mouse move, brings the page back; switching tabs does not count as activity on its own ---------------- */
   (function idle() {
     const IDLE = 30000; let last = Date.now(), on = false, shownAt = 0, px = -1, py = -1, prev = "";
     const api = () => window.TWDash && window.TWDash.api;
@@ -440,8 +440,6 @@
       last = Date.now();
     };
     ["pointermove", "pointerdown", "keydown", "wheel", "touchstart", "scroll", "click"].forEach(n => window.addEventListener(n, act, { capture: true, passive: true }));
-    document.addEventListener("visibilitychange", () => { last = Date.now(); });
-    document.addEventListener("twdash:tab", () => { if (!on) last = Date.now(); });
     setInterval(() => { if (!on && !document.hidden && Date.now() - last >= IDLE) show(); }, 5000);
     window.twIdle = { show, hide };
   })();
