@@ -653,7 +653,7 @@
       /* the first time a card shows its number, its line must be ready too, so the count-up and the line draw start together and end together (give up waiting after 6 s) */
       if (ok(i.z) && !c.dataset.shown) { const sp = $(".spark path", c); if (!(sp && sp.getAttribute("d")) && Date.now() - T_START < 6000) { c.classList.add("ixwait"); return; } c.dataset.shown = "1"; }
       const d = ok(i.z) && ok(i.y) ? i.z - i.y : NaN, t = tone(d), big = $(".big", c);
-      { const lv = ok(i.z) && (sessOpen(i.k) || (i.movedAt && Date.now() - i.movedAt < 20 * 60000)); c.classList.toggle("ixlive", lv); c.classList.toggle("ixlive-up", lv && d > 0); c.classList.toggle("ixlive-down", lv && d < 0); }   /* framed while its own session is open, the time its number moves live */
+      { const lv = ok(i.z) && sessOpen(i.k); c.classList.toggle("ixlive", lv); c.classList.toggle("ixlive-up", lv && d > 0); c.classList.toggle("ixlive-down", lv && d < 0); }   /* framed while its own session is open, the time its number moves live */
       if (i.label) { const sub = i.label.replace(/^[臺台]指期\s*/, "").trim(); const ix = $(".ixn", c), tt = sub ? i.name + " (" + sub + ")" : i.name; if (ix.dataset.t !== tt) { ix.dataset.t = tt; ix.innerHTML = esc(tt) + `<em class="ixen">${i.en}</em>`; } }
       $(".ixsrc", c).textContent = twStamp(i);
       const bt = ok(i.z) ? fmt(i.z, 2) : "—";
@@ -1301,13 +1301,11 @@
     return `<svg class="wdsp" viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true"><line class="spbase" x1="0" x2="120" y1="${base}" y2="${base}"/><path d="${d}" pathLength="1"/></svg><div class="spax"><span>${ax[0]}</span><span>${ax[1]}</span></div>`;
   }
   /* one 國際行情 cell laid out like the index cards: name and its own update time, big number, ▲/▼ change (percent), trend line with its time axis; framed while the quote is fresh */
-  const wdMov = new Map();   /* when each cell's quote last changed, for the frame */
   function wdCell(r, dg) {
     const inv = /VIX/.test(r.name), p = r.changePct, hasP = ok(p), y = hasP ? r.last / (1 + p / 100) : NaN, d = hasP ? r.last - y : NaN, t = hasP ? tone(inv ? -p : p) : "";
     const at = r.asOfTaipei ? String(r.asOfTaipei) : "", ms = at ? Date.parse(at.replace(" ", "T").slice(0, 16) + ":00+08:00") : NaN;
     const today = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10), stamp = at ? (at.slice(0, 10) === today ? "" : (+at.slice(5, 7)) + "/" + (+at.slice(8, 10)) + " ") + at.slice(11, 16) : "";
-    const sig = at + "|" + r.last, mv = wdMov.get(r.name); if (!mv || mv.sig !== sig) wdMov.set(r.name, { sig, at: Date.now() });
-    const live = (ok(ms) && Date.now() - ms < 20 * 60000) || Date.now() - wdMov.get(r.name).at < 20 * 60000, cls = "wdcell dcard" + (live ? " wdlive" + (t === "up" ? " wdlive-up" : t === "down" ? " wdlive-down" : "") : "");
+    const live = ok(ms) && Date.now() - ms < 20 * 60000, cls = "wdcell dcard" + (live ? " wdlive" + (t === "up" ? " wdlive-up" : t === "down" ? " wdlive-down" : "") : "");
     return `<div class="${cls}" data-s="${esc(r.symbol || r.name)}" tabindex="0" role="button" aria-expanded="false"><h3><span class="ixn">${esc(r.name)}</span><span class="ixsrc">${esc(stamp)}</span></h3><div class="big ${t}">${fmt(r.last, dg)}</div><div class="sub ixchg ${t}">${hasP ? arrow(d) + " " + fmt(Math.abs(d), dg) + " (" + pct(p) + ")" : "—"}</div>${wdSpark(r)}</div>`;
   }
   let wdDrawn = false;
