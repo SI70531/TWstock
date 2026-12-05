@@ -211,7 +211,7 @@
     if (Date.now() - bsSrv < 55000) return; bsSrv = Date.now();
     try {
       const j = await A.J(`${A.worker}/tw/spread`); if (!j || !Array.isArray(j.pts)) return; bsLoad();
-      const seen = new Set(bsPts.map(p => Math.floor(p.t / 60000))), add = j.pts.filter(x => x && x[0] > 0 && Number.isFinite(x[1]) && !seen.has(Math.floor(x[0] / 60000))).map(x => ({ t: x[0], v: x[1] }));
+      const seen = new Set(bsPts.map(p => Math.floor(p.t / 60000))), add = j.pts.filter(x => x && x[0] > 0 && Number.isFinite(x[1]) && bsSess(x[0]) && !seen.has(Math.floor(x[0] / 60000))).map(x => ({ t: x[0], v: x[1] }));
       if (!add.length) return; bsPts = bsPts.concat(add).sort((a, b) => a.t - b.t); bsDraw(false);
     } catch (e) {}
   }
@@ -223,6 +223,8 @@
     if (!add.length) return; bsPts = bsPts.concat(add).sort((a, b) => a.t - b.t); if (bsPts.length > 3000) bsPts = bsPts.slice(-3000);
     try { localStorage.setItem("twbs", JSON.stringify({ day: bsDay, p: bsPts })); } catch (e) {}
   }
+  /* the futures only trade 08:45–13:45 and 15:00–05:05 (Taipei, Mon–Fri; Saturday only the end of Friday night): no point belongs anywhere else */
+  const bsSess = t => { const d = new Date(t + 8 * 3600e3), w = d.getUTCDay(), m = d.getUTCHours() * 60 + d.getUTCMinutes(); if (w === 0) return false; if (w === 6) return m <= 305; return (m >= 525 && m <= 825) || m >= 900 || (m <= 305 && w !== 1); };
   function bsRecord(v) {
     bsLoad(); v = Math.round(v * 100) / 100; const now = Date.now(), L = bsPts[bsPts.length - 1];
     if (L && L.v === v && now - L.t < 30000) return;
@@ -307,7 +309,7 @@
       <div class="bsbar"><i class="${cls}" style="${d >= 0 ? "left:50%" : "right:50%"};width:${w.toFixed(1)}%"></i></div>
       <div class="bskv">${[["台指期 今日", fut], ["加權指數 今日", spot]].map(([t, x]) => { const c = x.z > 0 && x.y > 0 ? x.z - x.y : NaN; return `<div><span>${t}</span><b class="${A.tone(c)}">${Number.isFinite(c) ? (c > 0 ? "+" : "") + A.fmt(c, 2) + "（" + A.pct(c / x.y * 100) + "）" : "讀不到"}</b><i>${x.h > 0 && x.l > 0 ? `高 ${A.fmt(x.h, 2)}・低 ${A.fmt(x.l, 2)}` : "高低讀不到"}</i></div>`; }).join("")}</div>
       <p class="sub bsnote">${d > 0 ? "正價差：期貨比現貨貴，通常代表市場偏多、願意付溢價。" : d < 0 ? "逆價差：期貨比現貨便宜，通常代表市場偏保守或避險需求多。" : "期貨與現貨幾乎一樣。"}</p>`;
-    bsBackfill(); bsRecord(d); bsServer();
+    bsBackfill(); bsPts = bsPts.filter(p => bsSess(p.t)); if (bsSess(Date.now())) bsRecord(d); bsServer();
     /* the numbers are rewritten when they change; the chart under them keeps its own zoom and position */
     let first = false;
     if (el.dataset.m !== "1") { first = true; el.dataset.m = "1"; el.dataset.h = ""; BC.host = null; el.innerHTML = `<div class="bstop"></div><div class="bschart"></div>`; }
