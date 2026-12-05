@@ -393,8 +393,8 @@
       if (j.fut && !(j.fut.z > 0)) IDX[1].why = j.fut.why || "Worker 沒有台指期報價"; else if (!j.fut && wantIdx) IDX[1].why = "Worker 沒有回傳台指期（可能還是舊版）";
       (j.idx || []).forEach(x => {
         const it = IDX.find(i => i.k === x.c); if (!it || !(x.z > 0)) return;
-        if (!marketOpen() && x.h > 0 && x.h === x.l) return;   /* the exchange re-publishes a bare record after the close (high = low = last, a new time stamp such as 17:00, a change measured from the wrong base): it is not a quote, keep the session's real last one */
-        any = true; Object.assign(it, { z: x.z, y: x.y, h: x.h, l: x.l, tm: x.tm, src: inSession(x.d) ? "盤中" : "收盤", day: x.d || "", rt: true });
+        any = true; if (x.tm !== it.tm || x.z !== it.z) it.movedAt = Date.now();
+        Object.assign(it, { z: x.z, y: x.y, h: x.h, l: x.l, tm: x.tm, src: inSession(x.d) ? "盤中" : "收盤", day: x.d || "", rt: true });
         if (x.d) DB.rtDay = x.d;
       });
       if (j.exf && j.exf.z > 0) { any = true; Object.assign(IDX[3], { z: j.exf.z, y: j.exf.y, h: j.exf.h, l: j.exf.l, v: j.exf.v, tm: j.exf.tm, src: futSrc(j.exf), day: j.exf.d || (j.exf.src === "night" || j.exf.src === "rt" ? taipei().ymd : ""), rt: true, label: "" }); }
@@ -653,7 +653,7 @@
       /* the first time a card shows its number, its line must be ready too, so the count-up and the line draw start together and end together (give up waiting after 6 s) */
       if (ok(i.z) && !c.dataset.shown) { const sp = $(".spark path", c); if (!(sp && sp.getAttribute("d")) && Date.now() - T_START < 6000) { c.classList.add("ixwait"); return; } c.dataset.shown = "1"; }
       const d = ok(i.z) && ok(i.y) ? i.z - i.y : NaN, t = tone(d), big = $(".big", c);
-      { const lv = ok(i.z) && sessOpen(i.k); c.classList.toggle("ixlive", lv); c.classList.toggle("ixlive-up", lv && d > 0); c.classList.toggle("ixlive-down", lv && d < 0); }   /* framed while its own session is open, the time its number moves live */
+      { const lv = ok(i.z) && (sessOpen(i.k) || (i.movedAt && Date.now() - i.movedAt < 20 * 60000)); c.classList.toggle("ixlive", lv); c.classList.toggle("ixlive-up", lv && d > 0); c.classList.toggle("ixlive-down", lv && d < 0); }   /* framed while its own session is open, the time its number moves live */
       if (i.label) { const sub = i.label.replace(/^[臺台]指期\s*/, "").trim(); const ix = $(".ixn", c), tt = sub ? i.name + " (" + sub + ")" : i.name; if (ix.dataset.t !== tt) { ix.dataset.t = tt; ix.innerHTML = esc(tt) + `<em class="ixen">${i.en}</em>`; } }
       $(".ixsrc", c).textContent = twStamp(i);
       const bt = ok(i.z) ? fmt(i.z, 2) : "—";
