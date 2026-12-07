@@ -104,6 +104,7 @@ html[data-acc="c"] {
   --color-cool: oklch(from var(--acc-src) 77% clamp(0.06, c, 0.13) h); --color-cool-soft: oklch(from var(--acc-src) 29% 0.05 h); --line-c: var(--color-cool);
   /* the backdrop and the glass take the colour too: the cool glow and the faint tint of every surface */
   --aur-c: oklch(from var(--acc-src) 62% clamp(0.06, c, 0.14) h);
+  --bg-0: oklch(from var(--acc-src) 13% 0.014 h); --bg-1: oklch(from var(--acc-src) 17% 0.022 h);
   --glass: color-mix(in oklch, oklch(from var(--acc-src) 22% 0.014 h) 52%, transparent); --glass-2: color-mix(in oklch, oklch(from var(--acc-src) 26% 0.016 h) 46%, transparent); --glass-strong: color-mix(in oklch, oklch(from var(--acc-src) 19% 0.014 h) 78%, transparent);
   --color-paper: oklch(from var(--acc-src) 17% 0.01 h); --color-paper-2: oklch(from var(--acc-src) 21% 0.011 h); --color-paper-3: oklch(from var(--acc-src) 13.5% 0.009 h);
   --color-rule: oklch(from var(--acc-src) 31% 0.012 h); --color-rule-2: oklch(from var(--acc-src) 42% 0.014 h);
@@ -115,4 +116,5 @@ html[data-acc="c"][data-theme="light"] {
   --color-paper: oklch(from var(--acc-src) 97% 0.008 h); --color-paper-2: oklch(from var(--acc-src) 99% 0.005 h); --color-paper-3: oklch(from var(--acc-src) 94% 0.01 h);
   --color-rule: oklch(from var(--acc-src) 88% 0.012 h); --color-rule-2: oklch(from var(--acc-src) 80% 0.014 h);
   --glass-line-2: color-mix(in oklch, oklch(from var(--acc-src) 80% 0.02 h) 70%, transparent);
+  --bg-0: oklch(from var(--acc-src) 95% 0.014 h); --bg-1: oklch(from var(--acc-src) 91% 0.024 h);
 }
