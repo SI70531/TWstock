@@ -97,12 +97,14 @@
   --band-1: oklch(52% 0.08 195); --band-2: oklch(56% 0.1 150); --band-3: oklch(58% 0.11 85); --band-4: oklch(56% 0.13 55); --band-5: oklch(50% 0.15 28);
 }
 
-/* 主題色 自訂: hue and colourfulness from the user's colour, lightness kept per theme so text on it stays readable */
+/* 主題色 自訂: the accent and the second (chart / bar / line) colour both take hue and colourfulness from the user's colour, lightness kept per theme so text on it stays readable */
 html[data-acc="c"] {
   --color-accent: oklch(from var(--acc-src) 82% clamp(0.06, c, 0.17) h); --color-focus: oklch(from var(--acc-src) 82% clamp(0.06, c, 0.17) h);
   --color-accent-ink: oklch(from var(--acc-src) 18% 0.04 h); --color-accent-soft: oklch(from var(--acc-src) 29% 0.05 h); --aur-a: oklch(from var(--acc-src) 70% clamp(0.06, c, 0.16) h);
+  --color-cool: oklch(from var(--acc-src) 77% clamp(0.06, c, 0.13) h); --color-cool-soft: oklch(from var(--acc-src) 29% 0.05 h);
 }
 html[data-acc="c"][data-theme="light"] {
   --color-accent: oklch(from var(--acc-src) 70% clamp(0.06, c, 0.16) h); --color-focus: oklch(from var(--acc-src) 60% clamp(0.06, c, 0.16) h);
   --color-accent-ink: oklch(from var(--acc-src) 20% 0.04 h); --color-accent-soft: oklch(from var(--acc-src) 93% 0.05 h);
+  --color-cool: oklch(from var(--acc-src) 55% clamp(0.06, c, 0.15) h); --color-cool-soft: oklch(from var(--acc-src) 92% 0.04 h);
 }
