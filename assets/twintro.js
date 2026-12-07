@@ -77,9 +77,9 @@
     const step = W / (N + 1), cw = Math.max(5, step * .5);
     let candles = "", pts = "";
     cs.forEach((c, i) => {
-      const x = step * (i + 1), up = c.c >= c.o, col = up ? "#8EB69B" : "#2c6354";
-      candles += '<g class="cd"><line x1="' + x + '" x2="' + x + '" y1="' + Y(c.hi) + '" y2="' + Y(c.lo) + '" stroke="' + (up ? "#8EB69B" : "#4f8a6e") + '" stroke-width="1.6"/>' +
-        '<rect x="' + (x - cw / 2) + '" y="' + Y(Math.max(c.o, c.c)) + '" width="' + cw + '" height="' + Math.max(2, Math.abs(Y(c.o) - Y(c.c))) + '" rx="2" fill="' + col + '" stroke="#8EB69B" stroke-opacity=".5"/></g>';
+      const x = step * (i + 1), up = c.c >= c.o, LT = isLight(), col = up ? (LT ? "#4f8a6e" : "#8EB69B") : (LT ? "#b9d6c4" : "#2c6354");
+      candles += '<g class="cd"><line x1="' + x + '" x2="' + x + '" y1="' + Y(c.hi) + '" y2="' + Y(c.lo) + '" stroke="' + (LT ? (up ? "#3f7a62" : "#7fa893") : (up ? "#8EB69B" : "#4f8a6e")) + '" stroke-width="1.6"/>' +
+        '<rect x="' + (x - cw / 2) + '" y="' + Y(Math.max(c.o, c.c)) + '" width="' + cw + '" height="' + Math.max(2, Math.abs(Y(c.o) - Y(c.c))) + '" rx="2" fill="' + col + '" stroke="' + (LT ? "#3f7a62" : "#8EB69B") + '" stroke-opacity=".5"/></g>';
       pts += (i ? "L" : "M") + x + " " + Y(c.c);
     });
     const codes = [["2330", "台積電"], ["2317", "鴻海"], ["2454", "聯發科"], ["2412", "中華電"], ["2881", "富邦金"], ["2882", "國泰金"], ["2603", "長榮"], ["0050", "元大台灣50"], ["2308", "台達電"], ["2891", "中信金"]];
