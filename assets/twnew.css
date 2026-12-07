@@ -269,3 +269,12 @@ body.idle-on .ixgrid .ixcard .spax { font-size: clamp(10px, 3.6cqw, 18px); botto
 body.idle-on #dpOverview .wd .wdcell { display: flex; flex-direction: column; overflow: hidden; }
 body.idle-on #dpOverview .wd .wdcell .wdsp { flex: 1 1 0; min-height: 0 !important; margin-top: 6px; }
 body.idle-on #dpOverview .wd .wdcell .spax { flex: none; margin-top: 4px; }
+
+/* 主題色 自訂: a colour well and a text field for HEX or RGB */
+.accbox { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.accbox[hidden] { display: none; }
+.accpick { inline-size: 40px; block-size: 34px; padding: 2px; border: 1px solid var(--color-rule-2); border-radius: 10px; background: var(--color-paper-2); cursor: pointer; }
+.accin { flex: 1 1 180px; min-width: 0; block-size: 34px; padding: 0 12px; border: 1px solid var(--color-rule-2); border-radius: 10px; background: var(--color-paper-2); color: var(--color-ink); font-family: var(--font-mono, ui-monospace, monospace); }
+.accin:focus { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.accmsg { flex-basis: 100%; margin: 0; color: var(--color-up); }
+.accmsg:empty { display: none; }

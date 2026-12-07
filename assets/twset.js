@@ -5,20 +5,22 @@
    poll  "auto" | "5" | "10" | "manual"       speed  animation time scale
    motion "0" full motion (default) | "1" reduce motion: the ticker and backdrop stand still, no count-up or tilt. Only this setting decides it; the system setting is not followed */
 (function () {
-  const K = "twmain-set", DEF = { ud: "tw", home: "", lst: "ls", cmode: "list", cmine: "0", poll: "auto", speed: "2", motion: "0", acc: "os" };
+  const K = "twmain-set", DEF = { ud: "tw", home: "", lst: "ls", cmode: "list", cmine: "0", poll: "auto", speed: "2", motion: "0", acc: "site", accc: "" };
   let S = {}; try { S = JSON.parse(localStorage.getItem(K) || "{}") || {}; } catch (e) {}
   const get = k => (k === "speed" ? DEF.speed : S[k] == null ? DEF[k] : S[k]);   /* the animation speed is fixed (no setting): every animation runs at twice its base duration */
   function apply() {
     document.documentElement.dataset.ud = get("ud");
     if (get("motion") === "1") document.documentElement.dataset.calm = "1"; else delete document.documentElement.dataset.calm;
-    if (get("acc") === "os" && accOK()) document.documentElement.dataset.acc = "os"; else delete document.documentElement.dataset.acc;
+    const ac = get("acc") === "c" ? accParse(get("accc")) : null, R = document.documentElement;
+    if (ac) { R.dataset.acc = "c"; R.style.setProperty("--acc-src", ac); } else { delete R.dataset.acc; R.style.removeProperty("--acc-src"); }
   }
-  /* the computer's own accent colour: only on a computer (fine pointer that hovers, not a phone or tablet) and only where the browser hands it to pages.
-     Chrome and Edge give it only to the site installed as an app; Firefox gives it in an ordinary tab too */
-  const accPC = () => { try { return matchMedia("(hover: hover) and (pointer: fine)").matches && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent); } catch (e) { return false; } };
-  const accApp = () => { try { return matchMedia("(display-mode: standalone), (display-mode: window-controls-overlay), (display-mode: minimal-ui)").matches; } catch (e) { return false; } };
-  const accOK = () => { try { if (!accPC() || !CSS.supports("color", "AccentColor") || !CSS.supports("color", "oklch(from red l c h)")) return false; return /Firefox\//.test(navigator.userAgent) || accApp(); } catch (e) { return false; } };
-  const accWhy = () => !accPC() ? "只在電腦上跟隨電腦的強調色。" : accOK() ? "" : /Chrome|Edg\//.test(navigator.userAgent) ? "Chrome／Edge 只在把網站安裝成 App 時才讀得到電腦的強調色，現在用網站預設色。" : "這個瀏覽器讀不到電腦的強調色，現在用網站預設色。";
+  /* 主題色 自訂: the user's own colour, typed as HEX (#d8a5d0, #dad) or RGB (rgb(216,165,208) or 216,165,208); null when it cannot be read */
+  function accParse(t) {
+    t = String(t || "").trim().toLowerCase(); let m;
+    if ((m = t.match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/))) { let h = m[1]; if (h.length === 3) h = [...h].map(c => c + c).join(""); return "#" + h; }
+    if ((m = t.match(/^(?:rgb\s*\()?\s*(\d{1,3})\s*[, ]\s*(\d{1,3})\s*[, ]\s*(\d{1,3})\s*\)?$/))) { const v = m.slice(1, 4).map(Number); if (v.some(x => x > 255)) return null; return "#" + v.map(x => x.toString(16).padStart(2, "0")).join(""); }
+    return null;
+  }
   function set(k, v) {
     S[k] = v; try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {}
     apply(); document.dispatchEvent(new CustomEvent("twset:change", { detail: { k, v } }));
@@ -130,5 +132,5 @@
   const setLive = (k, v) => { if (v === undefined || v === null) delete LIVE[k]; else LIVE[k] = { v: !!v, at: Date.now() }; };
   const live = (k, ttl, fallback) => { const x = LIVE[k]; return x && Date.now() - x.at < ttl ? x.v : fallback; };
   apply();
-  window.TWSet = { get, set, DEF, accPC, accOK, accWhy, usOpen, usFutOpen, setLive, live, twTrading, twDay, calm: () => get("motion") === "1", k: () => +get("speed") || 1 };
+  window.TWSet = { get, set, DEF, accParse, usOpen, usFutOpen, setLive, live, twTrading, twDay, calm: () => get("motion") === "1", k: () => +get("speed") || 1 };
 })();
