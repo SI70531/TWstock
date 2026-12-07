@@ -70,12 +70,12 @@ export async function twFut(cid = "TXF") {
   try {
     const a = await (await twFetch("https://openapi.taifex.com.tw/v1/DailyMarketReportFut", { headers: { "User-Agent": TW_UA, Accept: "application/json" } })).json();
     const month = x => String(x["ContractMonth(Week)"] || "").trim();
-    const x = a.find(r => String(r.Contract).trim() === (cid === "TXF" ? "TX" : "EXF") && /^\d{6}$/.test(month(r)) && !/盤後|After/i.test(String(r.TradingSession || "")) && twNum(r.Last) > 0);
+    const x = a.find(r => String(r.Contract).trim() === (cid === "TXF" ? "TX" : "TE") && /^\d{6}$/.test(month(r)) && !/盤後|After/i.test(String(r.TradingSession || "")) && twNum(r.Last) > 0);
     if (x) {
       const last = twNum(x.Last), chg = twNum(x.Change) || 0;
       return { src: "eod", sess: "日盤", n: nm + " " + month(x), z: last, y: last - chg, o: twNum(x.Open), h: twNum(x.High), l: twNum(x.Low), v: twNum(x.Volume), tm: "", d: String(x.Date || "") };
     }
-    why.push("期交所日報表沒有" + (cid === "TXF" ? "TX" : "EXF") + "資料");
+    why.push("期交所日報表沒有" + (cid === "TXF" ? "TX" : "TE") + "資料");
   } catch (e) { why.push("期交所日報表連不上（" + twClip(e && e.message, 40) + "）"); }
   return { z: null, why: why.join("；") };
 }
@@ -96,7 +96,7 @@ export async function twRt(url, json) {
   /* TAIFEX's US index futures (Dow, S&P 500, Nasdaq-100, SOX): a live quote while the US cash market is shut, in the Taiwan night (15:00-05:00) */
   if (wantIdx && (new Date(Date.now() + 8 * 3600e3).getUTCHours() >= 15 || new Date(Date.now() + 8 * 3600e3).getUTCHours() < 6)) {
     out.usf = {};
-    [["dji", "UDF"], ["spx", "SPF"], ["ixic", "UNF"], ["sox", "SOF"]].forEach(([k, cid]) => jobs.push(twCached("usf:" + cid, 3000, () => twFut(cid)).then(v => { out.usf[k] = v; })));
+    [["dji", "UDF"], ["spx", "SPF"], ["ixic", "UNF"], ["sox", "SXF"]].forEach(([k, cid]) => jobs.push(twCached("usf:" + cid, 3000, () => twFut(cid)).then(v => { out.usf[k] = v; })));
   }
   if (wantIdx) { jobs.push(twCached("fut", 900, twFut).then(v => { out.fut = v; })); jobs.push(twCached("exf", 900, () => twFut("EXF")).then(v => { out.exf = v; })); }
   await Promise.all(jobs.map(p => p.catch(e => { out.err = twClip(e && e.message, 80); })));
@@ -403,15 +403,15 @@ export async function twFutChip(env, json, fail) {
   const day = await twCached("futchip", 600000, async () => {
     const a = await (await twFetch("https://openapi.taifex.com.tw/v1/MarketDataOfMajorInstitutionalTradersDetailsOfFuturesContractsBytheDate", { headers: { "User-Agent": TW_UA, Accept: "application/json" } })).json();
     const rows = (Array.isArray(a) ? a : []).filter(r => /^(TX|臺股期貨|台股期貨)$/.test(String(r.ContractCode || r.ContractName || "").trim()));
-    if (!rows.length) return null;
+    if (!rows.length) throw new Error(Array.isArray(a) ? "沒有臺股期貨的資料（" + a.length + " 筆）" : "回傳的不是資料表");
     const date = String(rows[0].Date || "").trim(), g = { f: null, t: null, d: null };
     rows.forEach(r => {
       const it = String(r.Item || ""), k = /外資|陸資/.test(it) ? "f" : /投信/.test(it) ? "t" : /自營/.test(it) ? "d" : null; if (!k || String(r.Date || "").trim() !== date) return;
       g[k] = { long: twNum(r["OpenInterest(Long)"]), short: twNum(r["OpenInterest(Short)"]), net: twNum(r["OpenInterest(Net)"]) };
     });
     return { date: date.length === 8 ? date.slice(0, 4) + "-" + date.slice(4, 6) + "-" + date.slice(6) : date, ...g };
-  }).catch(() => null);
-  if (!day || !day.date) { twCache.delete("futchip"); return fail(502, "NO_DATA", "期交所的三大法人期貨未平倉暫時讀不到"); }
+  }).catch(e => ({ err: twClip(e && e.message, 80) }));
+  if (!day || !day.date) { twCache.delete("futchip"); return fail(502, "NO_DATA", "期交所的三大法人期貨未平倉暫時讀不到" + (day && day.err ? "：" + day.err : "")); }
   let hist = [];
   try {
     const was = await pmStore(env, "kv", { k: "futchip" }).then(r => r.v).catch(() => null);

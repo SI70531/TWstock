@@ -239,7 +239,7 @@ button:not(.pressing), .btn:not(.pressing), .chip:not(.pressing) { transition-ti
 
 /* index-card line: hidden while loading, one colour whatever the direction */
 :root .ixcard.ixwait svg.spark { display: none; }
-:root .ixcard svg.spark path, :root .ixcard svg.spark.up path, :root .ixcard svg.spark.down path { stroke: #3b82c4; }
+:root .ixcard svg.spark path, :root .ixcard svg.spark.up path, :root .ixcard svg.spark.down path { stroke: var(--line-c, #3b82c4); }
 
 /* the line draws left to right in the same 0.7 s (ease-out cubic) as the number count-up, so both finish together */
 /* drawn left to right with a clip (a dash on a non-scaling stroke breaks the line into pieces) */
@@ -497,7 +497,7 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
 /* 國際行情: a month of closes under each number (single blue line, dashed base); the line draws in once, not on every refresh */
 .wdcell { position: relative; }
 .wdcell .wdsp { display: block; width: 100%; height: 40px; margin-top: auto; overflow: visible; }
-.wdcell .wdsp path { fill: none; stroke: #3b82c4; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.wdcell .wdsp path { fill: none; stroke: var(--line-c, #3b82c4); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .wdcell .wdsp .spbase { vector-effect: non-scaling-stroke; }
 .wdcell .wdnone { margin-top: auto; font-size: var(--text-xs); color: var(--color-muted); }
 .wdgrid.wdin .wdsp path { animation: wddraw 1.5s var(--ease-out, ease-out) backwards; }

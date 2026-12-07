@@ -18,7 +18,7 @@
 .gbcell .gbv { font-size: var(--text-lg, 1.15rem); line-height: 1.2; font-weight: 600; }
 .gbp { font-style: normal; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 .gbsp { display: block; width: 100%; flex: 1 1 auto; min-height: 44px; margin-top: 8px; overflow: visible; }
-.gbsp path { fill: none; stroke: #3b82c4; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.gbsp path { fill: none; stroke: var(--line-c, #3b82c4); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .gbsp path.up { stroke: var(--color-up); } .gbsp path.down { stroke: var(--color-down); }
 .gbsp .gbbase { stroke: currentColor; opacity: .3; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
 .gbcell .spax { margin-top: 4px; flex: none; }

@@ -307,8 +307,8 @@ body { background: radial-gradient(120% 80% at 10% -10%, var(--bg-1), var(--bg-0
 
 .bd-strk .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .sk-row { grid-template-columns: minmax(0, 1fr) auto 56px; background-repeat: no-repeat; background-size: var(--w) 100%; }
-.bd-strk[data-sg="up"] .sk-row { background-image: linear-gradient(90deg, color-mix(in oklch, var(--color-up) 22%, transparent), color-mix(in oklch, var(--color-up) 6%, transparent)); }
-.bd-strk[data-sg="down"] .sk-row { background-image: linear-gradient(90deg, color-mix(in oklch, var(--color-down) 22%, transparent), color-mix(in oklch, var(--color-down) 6%, transparent)); }
+/* the streak bars share the theme's bar colour (the tab already says buying or selling) */
+.bd-strk .sk-row { background-image: linear-gradient(90deg, color-mix(in oklch, var(--color-cool) 22%, transparent), color-mix(in oklch, var(--color-cool) 8%, transparent)); }
 .sk-n { font-weight: 600; }
 
 .sflag { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: var(--r-pill); border: 1px solid; font: 600 var(--text-2xs)/17px var(--font-body); font-style: normal; vertical-align: 2px; white-space: nowrap; }
