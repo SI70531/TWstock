@@ -446,7 +446,7 @@
     });
   }
   function check(svg) {
-    if (svg.closest(".xghost, .side, .topbar, button") || !svg.isConnected) return;
+    if (svg.closest(".xghost, .side, .topbar, button, .fxpeek, .ctxmenu, .cxpk") || !svg.isConnected) return;   /* a hover or long-press preview is a new popup each time: it always draws itself */
     const r = svg.getBoundingClientRect(); if (r.width < 60 || r.height < 24) return;
     const k = keyOf(svg), was = seen.get(k), now = performance.now(); seen.set(k, now);
     /* drawn before at this place, and nobody asked for it just now: a data refresh */
