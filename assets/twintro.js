@@ -1,4 +1,4 @@
-/* TWstock opening intro: a market "sun" of daily bars sweeps out, the price traces a ring, the name flips up, an iris opens on the site.
+/* TWstock opening intro: a fly-through over a 3D forest of candlesticks that slows onto the mark, the name flips up, an iris opens on the site.
    Plays once per tab (a new tab or window); not in automated browsers unless ?intro=1. */
 (() => {
   const robot = navigator.webdriver && !/[?&]intro=1/.test(location.search);
@@ -57,67 +57,149 @@
   }
   const rectCenter = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 
-  /* ---------- opening intro: a stock chart draws itself, the name types out, an iris opens on the site ---------- */
+  /* ---------- opening intro: the camera flies through a 3D forest of candlesticks, slows down, and the mark rises on the horizon ---------- */
   function playIntro() {
-    const W = innerWidth, H = innerHeight;
     const el = document.createElement("div");
-    el.className = "intro intro2"; el.setAttribute("aria-hidden", "true");
-    let seed = 20261209;                                   /* the same picture every time */
-    const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    /* a market "sun": 56 days around a circle, each a bar that grows outward (up days in the accent colour, down days in the chart colour),
-       with the closing price traced as a ring inside them; the loading progress runs round the outside */
-    const N = 56, S = Math.min(W, H) * .64, R0 = S * .25, RB = S * .07, RP = S * .2;
-    const days = []; let px = 0;
-    for (let i = 0; i < N; i++) { const ch = (rnd() - .42) * 1.4; px += ch; days.push({ ch, v: .35 + rnd() * .65 }); }
-    const pmin = Math.min(...days.map((d, i) => days.slice(0, i + 1).reduce((s, x) => s + x.ch, 0))), pmax = Math.max(...days.map((d, i) => days.slice(0, i + 1).reduce((s, x) => s + x.ch, 0)));
-    let acc = 0, bars = "", pts = "";
-    days.forEach((d, i) => {
-      acc += d.ch;
-      const a = i / N * Math.PI * 2 - Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), len = RB * (.45 + d.v * 1.25), up = d.ch >= 0;
-      bars += `<line class="sb ${up ? "u" : "d"}" x1="${(ca * R0).toFixed(1)}" y1="${(sa * R0).toFixed(1)}" x2="${(ca * (R0 + len)).toFixed(1)}" y2="${(sa * (R0 + len)).toFixed(1)}" style="--i:${i}"/>`;
-      const r = RP - S * .05 + (acc - pmin) / (pmax - pmin || 1) * S * .07;
-      pts += (i ? "L" : "M") + (Math.cos(a) * r).toFixed(1) + " " + (Math.sin(a) * r).toFixed(1);
-    });
-    pts += "Z";
-    const codes = [["2330", "台積電"], ["2317", "鴻海"], ["2454", "聯發科"], ["2412", "中華電"], ["2881", "富邦金"], ["2882", "國泰金"], ["2603", "長榮"], ["0050", "元大台灣50"], ["2308", "台達電"], ["2891", "中信金"], ["3008", "大立光"], ["2382", "廣達"]];
-    const chips = codes.map((c, i) => { const up = rnd() > .4, x = rnd() * 100, d = .55 + rnd() * .45; return `<span class="fchip ${up ? "u" : "d"}" style="--x:${x.toFixed(1)}vw;--d:${d.toFixed(2)};--t:${(9 + rnd() * 7).toFixed(1)}s;--w:${(-rnd() * 12).toFixed(1)}s"><b>${c[0]}</b>${c[1]}<i>${up ? "▲" : "▼"}${(rnd() * 3.5).toFixed(2)}%</i></span>`; }).join("");
-    const CR = S * .46, CL = (2 * Math.PI * CR).toFixed(1);
-    el.innerHTML = '<div class="blob b1"></div><div class="blob b2"></div><div class="dots"></div><div class="chips">' + chips + '</div>' +
-      `<svg class="sun" viewBox="${-S / 2} ${-S / 2} ${S} ${S}" style="width:${S}px;height:${S}px"><g class="spin">${bars}</g>` +
-      `<circle class="orbit" r="${(R0 - S * .012).toFixed(1)}"/><path class="pr" d="${pts}"/><circle class="head" r="5" opacity="0"/>` +
-      `<circle class="prog0" r="${CR.toFixed(1)}"/><circle class="prog" r="${CR.toFixed(1)}" style="stroke-dasharray:${CL};stroke-dashoffset:${CL}"/></svg>` +
-      '<div class="center"><div class="mk">TW</div><div class="ti"></div></div>';
-    el.style.setProperty("--S", S + "px");
+    el.className = "intro intro3"; el.setAttribute("aria-hidden", "true");
+    el.innerHTML = '<canvas class="fly"></canvas><div class="halo"></div><div class="center"><div class="mk">TW</div><div class="ti"></div></div><i class="probe"></i>';
     document.body.appendChild(el);
-    const svg = el.querySelector(".sun"), C = el.querySelector(".center"), prog = el.querySelector(".prog");
-    const toScreen = (x, y) => { const r = svg.getBoundingClientRect(); return [r.left + r.width / 2 + x * r.width / S, r.top + r.height / 2 + y * r.height / S]; };
-    el.setProgress = p => { prog.style.strokeDashoffset = String(CL * (1 - p)); };
+    const cv = el.querySelector(".fly"), c = cv.getContext("2d"), C = el.querySelector(".center");
+    let W = 0, H = 0, HZ = 0, F = 0;
+    function size() {
+      W = innerWidth; H = innerHeight; const d = Math.min(devicePixelRatio || 1, 2);
+      cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0);
+      HZ = Math.round(H * .44); F = Math.max(W * .55, H * .75);
+      el.style.setProperty("--hz", HZ + "px");
+    }
+    size(); addEventListener("resize", size);
+    let seed = 20261209;                                   /* the same forest every time */
+    const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
-    /* the bars sweep out clockwise, the price ring traces after them with a glowing head throwing sparks */
-    el.querySelectorAll(".sb").forEach((b, i) => b.animate([{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "scale(1.12)", offset: .65 }, { opacity: 1, transform: "scale(1)" }],
-      { duration: 520, delay: 75 + i * 8, easing: "cubic-bezier(.2,1.2,.4,1)", fill: "both" }));
-    const pr = el.querySelector(".pr"), head = el.querySelector(".head"), L = pr.getTotalLength();
-    pr.style.strokeDasharray = L; pr.style.strokeDashoffset = L;
-    const T0 = performance.now(), T_LINE = 900, D_LINE = 1300;
-    let closed = false;
-    (function trace(now) {
-      if (closed) return;
-      const k = Math.min(Math.max((now - T0 - T_LINE) / D_LINE, 0), 1), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-      pr.style.strokeDashoffset = L * (1 - e);
-      if (k > 0 && k < 1) {
-        const pt = pr.getPointAtLength(L * e); head.setAttribute("cx", pt.x); head.setAttribute("cy", pt.y); head.setAttribute("opacity", "1");
-        const [sx, sy] = toScreen(pt.x, pt.y); spawn(sx, sy, 2, Object.assign({ v0: 20, v1: 110, l0: .3, l1: .7, s0: 1, s1: 2.4, c: ["#8EB69B", "#DAF1DE"], drag: .92, force: "dark" }, FULL));
-      } else if (k >= 1) head.setAttribute("opacity", "0");
-      if (k < 1 || now - T0 < T_LINE + D_LINE + 50) requestAnimationFrame(trace);
-    })(T0);
-    /* the mark drops into the middle of the sun; the name's letters flip up one by one */
+    /* theme colours as numbers (accent = up days, cool = down days), so the far candles can fade into the sky */
+    const probe = el.querySelector(".probe"), one = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+    one.canvas.width = one.canvas.height = 1;
+    const rgb = (css, fb) => { probe.style.color = fb; probe.style.color = css; const v = getComputedStyle(probe).color; one.clearRect(0, 0, 1, 1); one.fillStyle = fb; one.fillStyle = v; one.fillRect(0, 0, 1, 1); const d = one.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2]]; };
+    const LT = isLight();
+    const COL = { bg: rgb("var(--bg-0)", LT ? "#e9eff6" : "#05070c"), up: rgb("var(--color-accent)", "#e0a93a"), dn: rgb("var(--color-cool)", "#6f9fe0"), ink: rgb("var(--color-ink)", LT ? "#1d2433" : "#eef1f5") };
+    const shade = (a, k) => k > 1 ? a.map(v => v + (255 - v) * (k - 1)) : a.map(v => v * k);
+    const fogc = (a, f) => "rgb(" + (a[0] + (COL.bg[0] - a[0]) * f | 0) + "," + (a[1] + (COL.bg[1] - a[1]) * f | 0) + "," + (a[2] + (COL.bg[2] - a[2]) * f | 0) + ")";
+    const rgba = (a, al) => "rgba(" + (a[0] | 0) + "," + (a[1] | 0) + "," + (a[2] | 0) + "," + al.toFixed(3) + ")";
+
+    /* the forest: lanes of daily candles on both sides of an open road; each lane is one stock's chart, so neighbours in a row continue the same price walk */
+    const STEP = 1.15, NPER = 48, DEPTH = STEP * NPER, BW = .42, ROAD = 1.9, LANEW = 1.4;
+    const lanes = [];
+    for (let k = 0; k < 6; k++) for (const sg of [-1, 1]) lanes.push({ x: sg * (ROAD + k * LANEW), p: .9 + rnd() * 1.4 });
+    const nextC = (L, z, o) => { const op = L.p, ch = (rnd() - .48) * 1.15, cl = Math.min(3.6, Math.max(.3, op + ch)); L.p = cl;
+      o = o || {}; o.L = L; o.x = L.x; o.z = z; o.y0 = Math.min(op, cl); o.y1 = Math.max(op, cl) + .08; o.hi = o.y1 + .05 + rnd() * .4; o.lo = Math.max(.04, o.y0 - .05 - rnd() * .4); o.up = cl >= op; return o; };
+    const cands = [];
+    lanes.forEach(L => { for (let i = 0; i < NPER; i++) cands.push(nextC(L, 2 + i * STEP)); });
+    const dust = []; for (let i = 0; i < 160; i++) dust.push({ x: (rnd() - .5) * 16, y: rnd() * 5.5, z: rnd() * DEPTH });
+
+    /* the camera: starts high, banked and very fast, then eases down onto the road and almost stops; the reveal kicks it forward again */
+    const calm = !!(window.TWSet && TWSet.calm());
+    const TS = 2.9;                                        /* seconds of fly-in */
+    let camZ = 0, camY = 3.6, v = 0, boost = 0, progT = 0, progS = 0, closed = false;
+    const T0 = performance.now(); let last = T0;
+    const P = (x, y, z) => { const d = z - camZ; if (d < .2) return null; const s = F / d; return [W / 2 + x * s, HZ - (y - camY) * s, s, d]; };
+    const fogOf = d => Math.min(1, Math.max(0, (d - 6) / (DEPTH - 12))) ** .85;
+
+    function poly(pts, fill) { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.closePath(); c.fillStyle = fill; c.fill(); }
+    function candle(q) {
+      const d = q.z - camZ; if (d < .35 || d > DEPTH) return;
+      const f = fogOf(d), near = Math.min(1, (d - .35) / 1.2), x0 = q.x - BW / 2, x1 = q.x + BW / 2, z0 = q.z - BW / 2, z1 = q.z + BW / 2;
+      const a = P(x0, q.y1, z0), b = P(x1, q.y0, z0); if (!a || !b) return;
+      if (b[0] < -40 || a[0] > W + 40 || b[1] < -40 || a[1] > H + 40) return;
+      const base = q.up ? COL.up : COL.dn, al = (1 - f) * near;   /* far ones fade into the sky; the nearest ones fade too so they don't hit the lens */
+      c.globalAlpha = al;
+      /* speed streaks trail behind each candle while the camera is fast */
+      if (v > 5 && al > .1) {
+        const m = (q.y0 + q.y1) / 2, s0 = P(q.x, m, z0), s1 = P(q.x, m, z0 + Math.min(v * .085, 6));
+        if (s0 && s1) { c.strokeStyle = rgba(base, Math.min(.5, v / 70)); c.lineWidth = Math.max(1, s0[2] * BW * .22); c.beginPath(); c.moveTo(s0[0], s0[1]); c.lineTo(s1[0], s1[1]); c.stroke(); }
+      }
+      const w0 = P(q.x, q.hi, q.z), w1 = P(q.x, q.lo, q.z);
+      if (w0 && w1) { c.strokeStyle = fogc(shade(base, .85), 0); c.lineWidth = Math.max(1, w0[2] * .05); c.beginPath(); c.moveTo(w0[0], w0[1]); c.lineTo(w1[0], w1[1]); c.stroke(); }
+      const sx = q.x > 0 ? x0 : x1;                        /* the side that faces the road */
+      const s00 = P(sx, q.y0, z0), s01 = P(sx, q.y1, z0), s11 = P(sx, q.y1, z1), s10 = P(sx, q.y0, z1);
+      if (s00 && s11) poly([s00, s01, s11, s10], fogc(shade(base, .62), 0));
+      const ty = q.y1 < camY ? q.y1 : q.y0 > camY ? q.y0 : null;
+      if (ty != null) { const t0 = P(x0, ty, z0), t1 = P(x1, ty, z0), t2 = P(x1, ty, z1), t3 = P(x0, ty, z1); if (t0 && t2) poly([t0, t1, t2, t3], fogc(shade(base, ty === q.y1 ? 1.25 : .5), 0)); }
+      c.fillStyle = fogc(base, 0); c.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
+      c.globalAlpha = 1;
+    }
+
+    function frame(now) {
+      if (!el.isConnected) return;
+      const dt = Math.min((now - last) / 1000, .05); last = now;
+      const t = calm ? TS + 1 : (now - T0) / 1000, k = Math.min(t / TS, 1), e = 1 - Math.pow(1 - k, 3);
+      v = (calm ? 0 : .8 + 52 * Math.pow(Math.max(0, 1 - t / TS), 2.3)) + boost;
+      camZ += v * dt; camY = 3.6 - 2.25 * e;
+      const roll = (1 - e) * .16 * Math.sin(t * 2.2 + .6);
+      progS += (progT - progS) * Math.min(1, dt * 6);
+      /* recycle what the camera has passed to the far end, continuing that lane's chart */
+      for (const q of cands) if (q.z - camZ < .3) nextC(q.L, q.z + DEPTH, q);
+      for (const p of dust) if (p.z - camZ < .3) { p.z += DEPTH; p.x = (rnd() - .5) * 16; p.y = rnd() * 5.5; }
+
+      c.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+      c.fillStyle = "rgb(" + COL.bg.join(",") + ")"; c.fillRect(0, 0, W, H);
+      c.save(); c.translate(W / 2, HZ); c.rotate(roll); c.translate(-W / 2, -HZ);
+      /* sky glow at the vanishing point, brightening as we arrive */
+      const gl = c.createRadialGradient(W / 2, HZ, 0, W / 2, HZ, Math.max(W, H) * (.35 + .25 * e));
+      gl.addColorStop(0, rgba(COL.up, (LT ? .22 : .3) * (.4 + .6 * e))); gl.addColorStop(.45, rgba(COL.dn, LT ? .08 : .1)); gl.addColorStop(1, rgba(COL.bg, 0));
+      c.fillStyle = gl; c.fillRect(-W, -H, W * 3, H * 3);
+      /* the ground: lane lines running to the horizon and cross lines rushing past */
+      c.lineWidth = 1;
+      for (let i = -7; i <= 7; i++) {
+        const gx = i === 0 ? null : Math.sign(i) * (ROAD - LANEW / 2 + (Math.abs(i) - 1) * LANEW); if (gx == null) continue;
+        const n = P(gx, 0, camZ + .6), fz = P(gx, 0, camZ + DEPTH); if (!n || !fz) continue;
+        const lg = c.createLinearGradient(n[0], n[1], fz[0], fz[1]); lg.addColorStop(0, rgba(Math.abs(i) === 1 ? COL.up : COL.ink, Math.abs(i) === 1 ? .5 : .14)); lg.addColorStop(1, rgba(COL.ink, 0));
+        c.strokeStyle = lg; c.beginPath(); c.moveTo(n[0], n[1]); c.lineTo(fz[0], fz[1]); c.stroke();
+      }
+      for (let gz = Math.ceil(camZ / 2) * 2; gz < camZ + DEPTH; gz += 2) {
+        const l = P(-14, 0, gz), r = P(14, 0, gz); if (!l) continue;
+        c.strokeStyle = rgba(COL.ink, .12 * (1 - fogOf(gz - camZ))); c.beginPath(); c.moveTo(l[0], l[1]); c.lineTo(r[0], r[1]); c.stroke();
+      }
+      /* the price line runs down the middle of the road, glowing */
+      c.lineCap = "round"; c.lineJoin = "round";
+      let pv = null;
+      for (let z = Math.max(camZ + .5, Math.ceil(camZ * 2) / 2); z < camZ + DEPTH; z += .5) {
+        const y = .34 + .2 * Math.sin(z * .19) + .12 * Math.sin(z * .53 + 1), x = .35 * Math.sin(z * .11), p = P(x, y, z);
+        if (pv && p) { const al = (1 - fogOf(p[3])) * Math.min(1, (p[3] - .5) / 2); c.strokeStyle = fogc(COL.up, 1 - al); c.lineWidth = Math.max(1.2, p[2] * .045); c.beginPath(); c.moveTo(pv[0], pv[1]); c.lineTo(p[0], p[1]); c.stroke(); }
+        pv = p;
+      }
+      /* dust streaks give the speed */
+      if (!LT) c.globalCompositeOperation = "lighter";
+      c.lineCap = "round";
+      if (v > 3) for (const p of dust) {
+        const a = P(p.x, p.y, p.z), b = P(p.x, p.y, p.z + Math.min(v * .06, 4)); if (!a || !b) continue;
+        c.strokeStyle = rgba(LT ? COL.ink : COL.up, Math.min(.6, v / 60) * (1 - fogOf(a[3]))); c.lineWidth = Math.max(.6, a[2] * .012); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+      }
+      c.globalCompositeOperation = "source-over";
+      /* candles, far to near */
+      cands.sort((a, b) => b.z - a.z);
+      for (const q of cands) candle(q);
+      c.restore();
+      /* the loading progress is a light spreading along the horizon from the middle */
+      if (progS > .002) {
+        const half = W * .46 * progS, hg = c.createLinearGradient(W / 2 - half, 0, W / 2 + half, 0);
+        hg.addColorStop(0, rgba(COL.up, 0)); hg.addColorStop(.2, rgba(COL.up, .9)); hg.addColorStop(.5, rgba(shade(COL.up, LT ? .9 : 1.3), 1)); hg.addColorStop(.8, rgba(COL.up, .9)); hg.addColorStop(1, rgba(COL.up, 0));
+        c.strokeStyle = hg; c.lineCap = "butt";
+        c.globalAlpha = .28; c.lineWidth = 9; c.beginPath(); c.moveTo(W / 2 - half, HZ); c.lineTo(W / 2 + half, HZ); c.stroke();
+        c.globalAlpha = 1; c.lineWidth = 2; c.stroke();
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+    el.setProgress = p => { progT = Math.max(progT, Math.min(1, p)); };
+
+    /* the mark comes out of the vanishing point as we arrive (small and far, then close), the name's letters flip up under it */
     const mk = el.querySelector(".mk"), ti = el.querySelector(".ti");
-    mk.animate([{ transform: "translateY(-40px) scale(.4) rotate(-25deg)", opacity: 0, filter: "blur(8px)" }, { transform: "translateY(4px) scale(1.12) rotate(6deg)", opacity: 1, filter: "none", offset: .6 }, { transform: "none", opacity: 1 }],
-      { duration: 700, delay: 600, easing: "cubic-bezier(.3,1.3,.5,1)", fill: "both" });
-    setTimeout(() => { if (!closed) { const [mx, my] = rectCenter(mk); spawn(mx, my, 52, Object.assign({ v0: 80, v1: 380, l0: .5, l1: 1, s0: 1.2, s1: 3, c: GREENS, drag: .93, force: "dark" }, FULL)); } }, 1900);
+    mk.animate([{ transform: "scale(.06)", opacity: 0, filter: "blur(6px)" }, { transform: "scale(.3)", opacity: 1, filter: "blur(2px)", offset: .35 }, { transform: "scale(1.1)", opacity: 1, filter: "none", offset: .8 }, { transform: "none", opacity: 1 }],
+      { duration: 700, delay: 700, easing: "cubic-bezier(.5,0,.2,1)", fill: "both" });
+    setTimeout(() => { if (!closed) { const [mx, my] = rectCenter(mk); spawn(mx, my, 52, Object.assign({ v0: 80, v1: 380, l0: .5, l1: 1, s0: 1.2, s1: 3, c: GREENS, drag: .93, force: "dark" }, FULL)); } }, 2900);
     ti.innerHTML = "TWstock".split("").map((ch, i) => `<span style="--k:${i}">${ch}</span>`).join("");
     ti.querySelectorAll("span").forEach((sp, i) => sp.animate([{ transform: "translateY(.6em) rotateX(-90deg)", opacity: 0, filter: "blur(6px)" }, { transform: "translateY(-.08em) rotateX(12deg)", opacity: 1, filter: "none", offset: .7 }, { transform: "none", opacity: 1 }],
-      { duration: 620, delay: 900 + i * 35, easing: "cubic-bezier(.2,1,.3,1)", fill: "both" }));
+      { duration: 620, delay: 1300 + i * 35, easing: "cubic-bezier(.2,1,.3,1)", fill: "both" }));
+    el.querySelector(".halo").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 900, fill: "both" });
 
     /* the way out: a circle opens from the middle and the site shows through it */
     const ring = document.createElement("div");
@@ -127,8 +209,9 @@
       if (closed) return;
       closed = true;
       C.animate([{ transform: "none", opacity: 1 }, { transform: "scale(1.5)", opacity: 0 }], { duration: 520, easing: "cubic-bezier(.23,1,.32,1)", fill: "forwards" });
-      const sv = el.querySelector(".sun"); if (sv) sv.animate([{ transform: "scale(1) rotate(0deg)", opacity: 1 }, { transform: "scale(2.6) rotate(40deg)", opacity: 0 }], { duration: 900, easing: "cubic-bezier(.5,0,.2,1)", fill: "forwards" });   /* the sun bursts outward as the iris opens */
-      const R = Math.hypot(W, H) / 2 + 30, t0 = performance.now(), D = 1000;
+      (function kick(n) { if (!el.isConnected) return; boost = Math.min(70, boost + 4); if (n < 40) requestAnimationFrame(() => kick(n + 1)); })(0);   /* the camera surges forward as the iris opens */
+      el.querySelector(".halo").animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: "forwards" });
+      const R = Math.hypot(innerWidth, innerHeight) / 2 + 30, t0 = performance.now(), D = 1000;
       ring.style.opacity = "1";
       setTimeout(() => { if (window.twReplayPage) window.twReplayPage(); }, 120);
       (function frame(now) {
@@ -158,7 +241,7 @@
     }
     function hideDlg() { if (!dlg) return; const d = dlg; dlg = null; d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" }).onfinish = () => d.remove(); }
     const st = document.createElement("div"); st.className = "sk ld"; st.style.bottom = "84px"; el.appendChild(st);
-    const bar = { remove() {} };   /* the progress runs round the sun (el.setProgress) */
+    const bar = { remove() {} };   /* the progress is the light along the horizon (el.setProgress) */
     let preDone = false;
     let coreIn = false, preStarted = false;
     document.addEventListener("twdash:list", () => { listIn = true; }, { once: true });
