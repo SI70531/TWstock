@@ -1,5 +1,6 @@
 import { aiWhy, geminiJson } from "./ai.js";
 import { TW_UA, twCached, twFetch } from "./core.js";
+import { lineSend } from "./line.js";
 import { IDX_STEP, PM_FIXED, PM_SYMS, STK_STEP, WD, hesc, tgOn, twClip, twDayReport, twFlags, twFut, twHeadlines, twInstDay, twMis, twNum, twSession, twYahoo, twYahooTW } from "./data.js";
 import { pmStore } from "./do.js";
 
@@ -194,16 +195,9 @@ export async function premarket(env, notify, isMid) {
   if (notify) note.sent = await pmTelegram(env, a, day, isMid);
   return note;
 }
-/* Telegram: the bot token is the TG_TOKEN secret; the chat is whoever first sent the bot a message (kept after that) */
+/* the pre-market / midday analysis as a LINE message; the picks are about the owner's own holdings and watchlist, so they go to the owner only */
 export async function pmTelegram(env, a, day, isMid) {
-  if (!env.TG_TOKEN) return "no TG_TOKEN";
   if (!(await tgOn(env, "notes"))) return "off";
-  const api = m => "https://api.telegram.org/bot" + env.TG_TOKEN + "/" + m;
-  let { chat } = await pmStore(env, "chat");
-  if (!chat) {
-    try { const u = await (await fetch(api("getUpdates"))).json(); const m = (u.result || []).map(x => x.message || x.channel_post).find(x => x && x.chat); if (m) { chat = m.chat.id; await pmStore(env, "chat", { set: chat }); } } catch (e) {}
-  }
-  if (!chat) return "no chat yet: send the bot any message first";
   const esc = v => String(v == null ? "" : v).replace(/[<>&]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]);
   const ch = a.chances || {}, f = (Array.isArray(a.factors) ? a.factors : []).slice(0, 6);
   const text = [
@@ -215,25 +209,14 @@ export async function pmTelegram(env, a, day, isMid) {
     `<b>${isMid ? "今日盤勢" : "夜盤"}</b> ${esc(a.night || "—")}`, `<b>美股</b> ${esc(a.us || "—")}`, "",
     ...f.map(x => `${x.effect === "利多" ? "🔺" : x.effect === "利空" ? "🔻" : "▪️"} ${esc(x.name)}：${esc(x.note)}`), "",
     `<b>${isMid ? "今晚與開盤後盯" : "開盤後盯"}</b> ${esc((a.watch || []).slice(0, 3).join("；"))}`,
-    ...(Array.isArray(a.picks) && a.picks.length ? ["", "<b>推薦下單</b>", ...a.picks.map(x => `${/賣|減/.test(x.action) ? "🔻" : /觀望|續抱/.test(x.action) ? "▪️" : "🔺"} <b>${esc(x.name)}（${esc(x.code)}）${esc(x.action)}</b>　${esc(x.how || "")}\n　停損 ${esc(x.stop || "—")}｜目標 ${esc((x.targets || []).join("、") || "—")}｜${esc(x.rr || "")}`)] : []),
+    ...(Array.isArray(a.picks) && a.picks.length ? ["\u0001", "\u0001<b>推薦下單</b>", ...a.picks.map(x => `\u0001${/賣|減/.test(x.action) ? "🔻" : /觀望|續抱/.test(x.action) ? "▪️" : "🔺"} <b>${esc(x.name)}（${esc(x.code)}）${esc(x.action)}</b>　${esc(x.how || "")}\n\u0001　停損 ${esc(x.stop || "—")}｜目標 ${esc((x.targets || []).join("、") || "—")}｜${esc(x.rr || "")}`)] : []),
     `<a href="https://si70531.github.io/TWstock/">完整分析</a>｜研究參考，不保證漲跌`,
   ].join("\n").slice(0, 4000);
-  try { const r = await fetch(api("sendMessage"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true }) }); return r.ok ? "sent" : "telegram " + r.status; }
-  catch (e) { return "telegram failed"; }
+  return lineSend(env, text, isMid ? "owner" : "pm");
 }
 
 /* ---------- alerts during trading hours (day 09:00–13:30, night 15:00–05:00), cron every minute ---------- */
-export async function tgSend(env, text) {
-  if (!env.TG_TOKEN) return "no TG_TOKEN";
-  const api = m => "https://api.telegram.org/bot" + env.TG_TOKEN + "/" + m;
-  let { chat } = await pmStore(env, "chat");
-  if (!chat) {
-    try { const u = await (await fetch(api("getUpdates"))).json(); const m = (u.result || []).map(x => x.message || x.channel_post).find(x => x && x.chat); if (m) { chat = m.chat.id; await pmStore(env, "chat", { set: chat }); } } catch (e) {}
-  }
-  if (!chat) return "no chat";
-  try { const r = await fetch(api("sendMessage"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: chat, text: text.slice(0, 4000), parse_mode: "HTML", disable_web_page_preview: true }) }); return r.ok ? "sent" : "telegram " + r.status; }
-  catch (e) { return "telegram failed"; }
-}
+export async function tgSend(env, text, kind = "owner") { return lineSend(env, text, kind); }   /* the old name: every message now goes through LINE */
 export async function watchTick(env, now) {
   const ses = twSession(now); if (!ses || !env.DAILY) return;
   const st = await pmStore(env, "state"), S = st.day === ses.day ? st : { day: ses.day, lv: {}, seen: st.seen || [], newsAt: 0 };
@@ -445,7 +428,7 @@ export async function weekNote(env, notify, manual) {
       ...(L(a.next).length ? ["", "<b>下週要盯</b> " + L(a.next).map(hesc).join("；")] : []),
       `<a href="https://si70531.github.io/TWstock/">完整內容</a>｜研究參考，不保證漲跌`,
     ].join("\n");
-    note.sent = (await tgOn(env, "notes")) ? await tgSend(env, text) : "off";
+    note.sent = (await tgOn(env, "notes")) ? await tgSend(env, text, "week") : "off";
   }
   return note;
 }
@@ -516,12 +499,12 @@ export async function closeNote(env, notify, manual) {
       ...(L(a.lead).length ? ["", "<b>領漲</b> " + L(a.lead).map(hesc).join("；")] : []),
       ...(L(a.lag).length ? ["<b>落後</b> " + L(a.lag).map(hesc).join("；")] : []),
       ...(a.flows ? ["<b>法人</b> " + hesc(a.flows)] : []),
-      ...(Array.isArray(a.mine) && a.mine.length ? ["", "<b>你的股票</b>", ...a.mine.slice(0, 20).map(x => `${hesc(x.name || x.code)} ${hesc(x.pct || "")}　${hesc(x.note || "")}`)] : []),
-      ...(newly.length ? ["", "<b>⚠️ 新列入</b>", ...newly.map(x => `${hesc(nm(x.c))}（${x.c}）${x.f}${x.f === "處置股" ? "：交易受限制（分盤撮合、可能要預收款券）" : "：成交量或漲跌異常"}`)] : []),
+      ...(Array.isArray(a.mine) && a.mine.length ? ["\u0001", "\u0001<b>你的股票</b>", ...a.mine.slice(0, 20).map(x => `\u0001${hesc(x.name || x.code)} ${hesc(x.pct || "")}　${hesc(x.note || "")}`)] : []),
+      ...(newly.length ? ["\u0001", "\u0001<b>⚠️ 新列入</b>", ...newly.map(x => `\u0001${hesc(nm(x.c))}（${x.c}）${x.f}${x.f === "處置股" ? "：交易受限制（分盤撮合、可能要預收款券）" : "：成交量或漲跌異常"}`)] : []),
       ...(L(a.next).length ? ["", "<b>下個交易日盯</b> " + L(a.next).map(hesc).join("；")] : []),
       `<a href="https://si70531.github.io/TWstock/">完整內容</a>｜研究參考，不保證漲跌`,
     ].join("\n");
-    note.sent = (await tgOn(env, "notes")) ? await tgSend(env, text) : "off";
+    note.sent = (await tgOn(env, "notes")) ? await tgSend(env, text, "close") : "off";
   }
   return note;
 }

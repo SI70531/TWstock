@@ -1,5 +1,5 @@
 # Deploys the TWstock Worker (tools/twstock-worker.js + tools/wrangler.toml) to Cloudflare as "twstock-ai".
-# Repository secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and TELEGRAM_BOT_TOKEN for the pre-market notification.
+# Repository secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, and LINE_CHANNEL_TOKEN / LINE_CHANNEL_SECRET for the LINE notifications.
 name: Deploy Worker
 on:
   workflow_dispatch:
@@ -13,7 +13,8 @@ jobs:
       HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      LINE_TOKEN: ${{ secrets.LINE_CHANNEL_TOKEN }}
+      LINE_SECRET: ${{ secrets.LINE_CHANNEL_SECRET }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -24,10 +25,12 @@ jobs:
       - name: Skip when Cloudflare is not set up yet
         if: env.HAS_TOKEN != 'true'
         run: echo "Add the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets to deploy the Worker."
-      - name: Store the Telegram bot token
-        if: env.HAS_TOKEN == 'true' && env.TG_TOKEN != ''
+      - name: Store the LINE channel token and secret
+        if: env.HAS_TOKEN == 'true' && env.LINE_TOKEN != '' && env.LINE_SECRET != ''
         working-directory: tools
-        run: printf '%s' "$TG_TOKEN" | npx --yes wrangler@4 secret put TG_TOKEN
+        run: |
+          printf '%s' "$LINE_TOKEN" | npx --yes wrangler@4 secret put LINE_TOKEN
+          printf '%s' "$LINE_SECRET" | npx --yes wrangler@4 secret put LINE_SECRET
       - name: Deploy with Wrangler
         if: env.HAS_TOKEN == 'true'
         working-directory: tools

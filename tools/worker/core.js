@@ -9,6 +9,7 @@ import { premarket } from "./notes.js";
      GET  /tw/news?c=2330&n=台積電    news headlines and the company's material announcements
      GET  /tw/premarket              the latest pre-market note
      POST /tw/analyze {d, code, name, facts}   the AI analyst team (one AI call)
+     POST /tw/line                             LINE notification status for the signed-in account
      POST /tw/alerts/sync {d, watch, hold}     the codes the trading-hours alerts watch (the first device that syncs owns the list)
      POST /tw/premarket/run                    write a pre-market note now (one AI call, a few per hour for the whole site)
      GET  /tw/close                  the latest close summary
@@ -31,7 +32,7 @@ import { premarket } from "./notes.js";
      GET  /tw/lending                securities-lending short balance per stock and its change (TWSE TWT93U)
      GET  /tw/qfii                   foreign holding ratio per stock and its change over ~5 trading days (TWSE MI_QFIIS)
      GET  /health                    does GEMINI_KEY work
-   Secrets: GEMINI_KEY, TG_TOKEN (Telegram bot). Deployed by .github/workflows/worker.yml with tools/wrangler.toml.
+   Secrets: GEMINI_KEY, LINE_TOKEN and LINE_SECRET (LINE Official Account, Messaging API; webhook POST /line/hook). Deployed by .github/workflows/worker.yml with tools/wrangler.toml.
    Google does not offer Gemini in Hong Kong, so the Gemini call goes through the GeminiRelay Durable Object in North America. */
 export const ALLOWED = ["https://si70531.github.io"];
 export const MAX_BODY = 60000;

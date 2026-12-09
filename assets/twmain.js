@@ -1048,7 +1048,7 @@
       const j = await r.json().catch(() => null);
       if (!r.ok || !j || !j.analysis) throw new Error(aiLimitMsg(j) || (j && j.error && /[一-鿿]/.test(j.error.message || "") ? j.error.message : "暫時沒有回應，過幾分鐘再試"));
       clPaint({ note: j }, true);
-      const tg = j.sent === "sent" ? "已傳到 Telegram。" : j.sent && j.sent !== "off" ? "Telegram 沒有送出：" + j.sent : "";
+      const tg = j.sent === "sent" ? "已傳到 LINE。" : j.sent && j.sent !== "off" ? "LINE 沒有送出：" + j.sent : "";
       if (tg) el.insertAdjacentHTML("afterbegin", `<p class="runmsg sub ${j.sent === "sent" ? "" : "warn"}">${esc(tg)}</p>`);
       if (j.saveError) el.insertAdjacentHTML("afterbegin", `<p class="runmsg sub warn">這份摘要沒有存到伺服器，其他裝置看不到：${esc(j.saveError)}</p>`);
     } catch (e) {
@@ -2367,6 +2367,8 @@
 
   /* the watchlist and the held codes (codes only, never shares or costs) go to the Worker, which watches them during trading hours */
   let alertTimer = 0;
+  let lineFullP = null;   /* whether this account gets the trading-hours alerts (asked once per page) */
+  const lineFull = () => lineFullP || (lineFullP = fetch(WORKER + "/tw/line", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).then(r => r.json()).then(j => !!j.full).catch(() => false));
   function alertSync() {
     clearTimeout(alertTimer);
     alertTimer = setTimeout(async () => {
@@ -2379,7 +2381,7 @@
         const j = await r.json().catch(() => ({}));
         /* a Worker from before the switches answers without "opt": they are not applied yet */
         state = j.ok ? { ok: true, old: j.opt === undefined } : j.owner === false ? { ok: false, owner: false } : { ok: false };
-        if (el) el.textContent = j.ok ? `盤中警示：監控大盤、台指期與 ${j.n} 檔股票，有大漲跌或重大消息會傳 Telegram。`
+        if (el) el.textContent = j.ok ? (await lineFull() ? `盤中警示：監控大盤、台指期與 ${j.n} 檔股票，有大漲跌或重大消息會傳 LINE。` : "")
           : j.owner === false ? "盤中警示只監控擁有者裝置的股票。" : "盤中警示：同步失敗。";
       } catch (e) { if (el) el.textContent = "盤中警示：同步失敗。"; }
       document.dispatchEvent(new CustomEvent("twdash:alertsync", { detail: state }));
@@ -2627,7 +2629,7 @@
       if (mid && j && j.error && j.error.status === "MARKET_CLOSED") { MD_HOLIDAY = true; $$(".aiwait", el).forEach(x => x.remove()); b.disabled = false; b.textContent = "分析"; mdGate(); return; }
       if (!r.ok || !j || !j.analysis) throw new Error(aiLimitMsg(j) || (j && j.error && /[一-鿿]/.test(j.error.message || "") ? j.error.message : "暫時沒有回應，過幾分鐘再試"));
       pmPaint({ note: j }, true, mid);
-      const tg = j.sent === "sent" ? "已傳到 Telegram。" : j.sent && j.sent !== "off" ? "Telegram 沒有送出：" + j.sent : "";
+      const tg = j.sent === "sent" ? "已傳到 LINE。" : j.sent && j.sent !== "off" ? "LINE 沒有送出：" + j.sent : "";
       if (tg) el.insertAdjacentHTML("afterbegin", `<p class="runmsg sub ${j.sent === "sent" ? "" : "warn"}">${esc(tg)}</p>`);
     } catch (e) {
       /* a long run can outlast the connection while the Worker keeps going: wait for the new note (up to about 2 minutes) before saying it failed */

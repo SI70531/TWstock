@@ -1,4 +1,4 @@
-# TWstock Worker (name "twstock-ai"). Its own Cloudflare secrets: GEMINI_KEY (its own Gemini account) and TG_TOKEN.
+# TWstock Worker (name "twstock-ai"). Its own Cloudflare secrets: GEMINI_KEY (its own Gemini account), LINE_TOKEN and LINE_SECRET.
 name = "twstock-ai"
 main = "twstock-worker.js"
 compatibility_date = "2026-01-01"

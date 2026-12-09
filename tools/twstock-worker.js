@@ -3,6 +3,7 @@ import { ACCT_MAX, ALLOWED, CTX, LOGIN_DAY, LOGIN_HOUR, MAX_BODY, PM_DAY, PM_HOU
 import { ALERT_OPTS, CLOSE_CRON, MID_CRON, WEEK_CRON, twChart, twDayTrade, twGlobe, twFutChip, twHist, twHolders, twInstRank, twLending, twMargin, twMarginTop, twMis, twNewsRoute, twOpen, twOtc, twPe, twQfii, twRt, twSectorHist, twWorldRoute } from "./worker/data.js";
 import { guard, pmStore } from "./worker/do.js";
 import { twBook, twCb, twEtf, twIpo, twTaifex, twTpex } from "./worker/pro.js";
+import { lineHook, lineStatus } from "./worker/line.js";
 import { bellNotice, closeNote, closeRetry, premarket, reviewRows, spreadTick, tgSend, watchTick, weekNote } from "./worker/notes.js";
 export { AsiaRelay, GeminiRelay, Guard, ErrLog, Daily } from "./worker/do.js";
 
@@ -23,6 +24,7 @@ export default {
   },
   async fetch(req, env) {
     CTX.env = env;
+    if (new URL(req.url).pathname === "/line/hook" && req.method === "POST") return lineHook(env, req);   /* LINE's servers: checked by signature, not by origin */
     const origin = req.headers.get("Origin") || "";
     const ok = ALLOWED.includes(origin);
     const cors = {
@@ -136,6 +138,7 @@ export default {
       await pmStore(env, "kv", { k: "errlog", set: log.slice(-60) }); return json({ ok: 1 });
     }
     if (url.pathname === "/tw/err" && req.method === "GET") return json({ log: ((await pmStore(env, "kv", { k: "errlog" })).v) || [] }, 200, { "Cache-Control": "no-store" });
+    if (url.pathname === "/tw/line" && req.method === "POST") return json(await lineStatus(env, await acctOf()), 200, { "Cache-Control": "no-store" });
     if (url.pathname === "/tw/alerts/sync" && req.method === "POST") {
       let b; try { b = JSON.parse(bodyText); } catch (e) { return fail(400, "BAD_JSON", "Body is not JSON"); }
       if (!dev) return fail(400, "BAD_DEVICE", "No device id");
