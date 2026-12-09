@@ -2972,7 +2972,7 @@
     inp.focus();
   }
   function palClose() {
-    if (!pal) return; const el = pal; pal = null; if (el._done) el._done();
+    if (!pal) return; const el = pal; pal = null; el.classList.add("closing"); if (el._done) el._done();
     el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 }).onfinish = () => el.remove();
   }
   document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") { e.preventDefault(); pal ? palClose() : palOpen(); } });
