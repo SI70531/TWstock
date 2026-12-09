@@ -528,7 +528,7 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
 /* sidebar clock: the time first (top of the box) and a little bigger, then the status chips */
 .side .sb-clock .trow { order: -2; }
 .side .sb-clock .s { order: -1; }
-.side .sb-clock .t { font-size: calc(var(--text-2xl) * 1.18); }
+.side .sb-clock .t { font-size: calc(var(--text-2xl) * 1.32); }
 
 /* 國際行情: the trend line takes the free height of the cell (the card is as tall as the one beside it), so there is no empty band between the number and the line */
 .wdcell .wdsp { flex: 1 1 auto; height: auto; min-height: 40px; margin-top: 8px; }
