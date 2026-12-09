@@ -6,7 +6,7 @@
   const t0 = performance.now();
 
   /* ---------- smooth scrolling for a mouse wheel ---------- */
-  let target = 0, cur = 0, raf = 0, own = false;
+  let target = 0, cur = 0, raf = 0, own = false, pad = false, lastWheel = 0;
   const maxY = () => Math.max(0, root.scrollHeight - innerHeight);
   const SKIP = ".pal, .kbhelp, .wlcf-ov, .ctxmenu, textarea, input[type=range], select";
   function inner(el, dy) {   if (!(el instanceof Element)) return false;   /* an element in between that can scroll itself this way takes the wheel */
@@ -26,9 +26,13 @@
   }
   addEventListener("wheel", e => {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || calm() || document.hidden) return;
+    /* a touchpad sends a stream of small, uneven (often fractional or sideways) steps, with bigger ones when flicked:
+       once a stream shows any of that, the whole stream is left to the browser, or the two would fight and the page shakes */
+    const now = performance.now(), dy = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY;
+    if (now - lastWheel > 400) pad = false; lastWheel = now;
+    if (e.deltaMode === 0 && (e.deltaX !== 0 || !Number.isInteger(e.deltaY) || Math.abs(dy) < 50)) pad = true;
+    if (pad) { if (raf) { cancelAnimationFrame(raf); raf = 0; own = false; } cur = target = scrollY; return; }
     if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-    const dy = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY;
-    if (e.deltaMode === 0 && Math.abs(dy) < 40) return;   /* a trackpad: small steps, leave it alone */
     if (e.target.closest && e.target.closest(SKIP)) return;
     if (inner(e.target, dy)) return;
     if (!raf) { cur = target = scrollY; }
