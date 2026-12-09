@@ -72,7 +72,7 @@
       anim = requestAnimationFrame(f);
     })(T0);
   }
-  document.addEventListener("twdash:tab", sweep);
+  /* the particle sweep on a page change was removed at the user's request (sweep() is kept but not called) */
 
   /* ---------- a soft light that follows the cursor ---------- */
   let glow = null, gx = -999, gy = -999, tx = -999, ty = -999, graf = 0;
