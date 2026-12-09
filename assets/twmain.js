@@ -2687,6 +2687,7 @@
     pal = document.createElement("div"); pal.className = "pal"; pal.setAttribute("role", "dialog"); pal.setAttribute("aria-modal", "true"); pal.setAttribute("aria-label", "搜尋");
     pal.innerHTML = `<div class="pal-box"><div class="pal-in"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="text" placeholder="代號、名稱或頁面…" aria-label="搜尋股票或頁面" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></div><div class="pal-list" role="listbox"></div><p class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> 選擇</span><span><kbd>Enter</kbd> 開啟</span><span>右鍵任何股票可加自選</span></p></div>`;
     document.body.appendChild(pal);
+    { const bud = document.createElement("span"); bud.className = "pal-bud"; bud.setAttribute("aria-live", "polite"); $(".pal-in", pal).appendChild(bud); }
     const inp = $("input", pal), list = $(".pal-list", pal);
     let items = [], on = 0;
     const T = window.__twTheme;
@@ -2707,6 +2708,11 @@
       items = [...stocks.map(stk), ...wl.map(stk), ...pages, ...quick, ...(q ? acts : [])];
       list.innerHTML = sec(q ? "股票" : "最近看過", stocks.map(stk)) + sec("自選股", wl.map(stk)) + sec("頁面", pages) + sec("快速動作", quick) + (q ? sec("外觀", acts) : "") || `<p class="pal-empty">找不到「${esc(inp.value)}」。試試代號，例如 2330。</p>`;
       on = clamp(on, 0, Math.max(0, items.length - 1)); mark();
+      /* a count bud rises above the box while typing: how many stocks match */
+      { const n = q ? DB.list.filter(s => s.code.toLowerCase().startsWith(q) || s.name.toLowerCase().includes(q)).length : -1, bud = $(".pal-bud", pal), was = bud.dataset.n;
+        bud.dataset.n = String(n); bud.classList.toggle("none", n === 0); bud.classList.toggle("on", n >= 0);
+        bud.innerHTML = n < 0 ? "" : `<i></i>${n ? n.toLocaleString("en-US") + " 檔股票" : "沒有符合的股票"}`;
+        if (n >= 0 && was !== String(n) && !(window.TWSet && window.TWSet.calm())) bud.animate([{ transform: "translateY(-50%) scale(1)" }, { transform: "translateY(-62%) scale(1.08, .94)" }, { transform: "translateY(-50%) scale(1)" }], { duration: 300, easing: "cubic-bezier(.2,1.4,.4,1)" }); }
     };
     const mark = () => { $$(".pal-it", list).forEach((b, i) => { b.classList.toggle("on", i === on); b.setAttribute("aria-selected", String(i === on)); }); const b = $$(".pal-it", list)[on]; b && b.scrollIntoView({ block: "nearest" }); };
     const run = k => {

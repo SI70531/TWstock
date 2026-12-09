@@ -462,15 +462,22 @@
     const TABS = [["look", "顯示", grp(["theme", "acc", "ud", "motion"])],
       ["feed", "行情與通知", `<div class="setsec"><b>Telegram 通知</b>${TG.map(([k, t]) => `<label class="lcheck"><input type="checkbox" data-tg="${k}" ${opt[k] === false ? "" : "checked"}><span>${t}</span></label>`).join("")}<p class="sub settg" role="status"></p></div>`],
       ["help", "說明", `<div class="sethelp-box"><h4 class="sethelp-h">分頁怎麼用</h4><details class="sethelp"><summary>每個分頁各是什麼？</summary><p>「總覽」看大盤指數、法人買賣超與漲跌分布；「他國股市概況」看美國、中國、日本、韓國的指數、期貨與龍頭股，每張卡片點開有圖和說明；「籌碼」看期貨籌碼、法人與融資融券排行；「產業」看類股熱力圖、產業強弱與估值；「股票」有自選股清單、排行、比較與選股；「持股與損益」記錄持股並可模擬交易；「分析」放收盤、盤前、盤中和週回顧的分析；「復盤」把先前的分析判斷和實際結果拿來對照；「市場日曆」看除權息、股東會和休市日。點任一檔股票就會打開它的個股分析。</p></details><details class="sethelp"><summary>怎麼加入自選股？</summary><p>在股票清單中把該列向左滑（手機）或使用該列的星號，就會加入自選股。</p></details><h4 class="sethelp-h">分析</h4><details class="sethelp"><summary>什麼時候會自動分析？</summary><p>時間都是台北時間。盤前分析在週一到週五清晨 05:30 左右產生；盤中分析在交易日 13:00；收盤摘要在交易日 15:30；週回顧在週六早上 09:00。這些會傳到 Telegram，各種通知可以在「設定」裡開關。</p></details><details class="sethelp"><summary>為什麼「盤中」不能按？</summary><p>盤中分析只在交易日開盤時間可以手動執行；非開盤時間或休市日會顯示無法分析。</p></details><details class="sethelp"><summary>分析失敗或顯示額度用完？</summary><p>分析使用的是免費額度，各模型每天有上限，約在台北時間下午 3、4 點重置。稍後再試，或等下一次自動分析。</p></details><h4 class="sethelp-h">資料與外觀</h4><details class="sethelp"><summary>資料從哪裡來？</summary><p>行情與報表主要來自證交所、櫃買中心、期交所和集保的公開資料；美股與國際行情來自 Yahoo Finance，新聞來自 Google 新聞。資料可能有延遲或缺漏，請以券商與交易所為準。讀不到時會直接顯示「讀不到」，不會用舊數字或示意數字代替。</p></details><details class="sethelp"><summary>可以換深色或淺色嗎？</summary><p>可以。在「設定」的「顯示」分頁選擇；選「系統」會跟著裝置設定。</p></details><details class="sethelp"><summary>覺得動畫太多？</summary><p>本站不會跟隨裝置的「減少動態效果」，動畫預設都會播放。想關掉可以到「設定」的「顯示」分頁，打開「減少動態效果」。</p></details><details class="sethelp"><summary>這是投資建議嗎？</summary><p>不是。本站僅供個人研究與參考，分析可能出錯，投資請自行判斷並承擔風險。</p></details></div>`],
-      ["data", "資料", `<div class="setsec"><b>帳號</b><div class="xrow"><span class="acctcode">登入碼 <b>${window.twAcct && window.twAcct.get() ? window.twAcct.get() : "—"}</b></span><button type="button" class="btn" data-logout>登出</button></div><p class="sub acctq" role="status"></p><p class="sub">這個帳號的持股、自選股、模擬交易和設定會同步到用同一組登入碼的裝置。登出會清掉這台裝置上的這些資料（帳號裡的不受影響），之後要重新輸入登入碼。</p></div><div class="setsec"><b>備份與清除</b><div class="xrow"><button type="button" class="aigo" data-backup>下載備份</button><label class="btn xfile">選擇備份檔還原<input type="file" accept=".json,application/json" hidden></label><button type="button" class="btn" data-restore hidden>確認還原</button><button type="button" class="btn" data-syncundo>還原同步前的資料</button><button type="button" class="btn" data-wipe>清除本機資料</button></div><p class="sub setlast"></p><p class="sub setmsg" role="status"></p></div>`]];
+      ["data", "資料", `<div class="setsec"><b>帳號</b><div class="xrow"><span class="acctcode">登入碼 <b>${window.twAcct && window.twAcct.get() ? window.twAcct.get() : "—"}</b></span><button type="button" class="btn phold" data-logout data-hold="1100" data-hold-done="登出中">按住登出</button></div><p class="sub acctq" role="status"></p><p class="sub">這個帳號的持股、自選股、模擬交易和設定會同步到用同一組登入碼的裝置。登出會清掉這台裝置上的這些資料（帳號裡的不受影響），之後要重新輸入登入碼。</p></div><div class="setsec"><b>備份與清除</b><div class="xrow"><button type="button" class="aigo" data-backup>下載備份</button><label class="btn xfile">選擇備份檔還原<input type="file" accept=".json,application/json" hidden></label><button type="button" class="btn" data-restore hidden>確認還原</button><button type="button" class="btn" data-syncundo>還原同步前的資料</button><button type="button" class="btn phold" data-wipe data-hold="1400" data-hold-done="清除中">按住清除本機資料</button></div><p class="sub setlast"></p><p class="sub setmsg" role="status"></p></div>`]];
     el.innerHTML = `<div class="kbcard setcard"><h3>設定</h3><div class="settabs" role="tablist">${TABS.map(([k, t], i) => `<button type="button" class="chip" role="tab" data-tab="${k}" aria-pressed="${i === 0}">${t}</button>`).join("")}</div>${TABS.map(([k, , h], i) => `<div class="setpane" data-pane="${k}"${i ? " hidden" : ""}>${h}</div>`).join("")}</div>`;
     let done = null, closing = false;
     const shut = () => { if (closing) return; closing = true; done(); el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "forwards" }).onfinish = () => el.remove(); };
-    let wipeT = 0;
+    /* hold buttons (twpill.js): sign out, wipe this device's data */
+    el.addEventListener("hold:done", e => {
+      if (e.target.closest("[data-logout]")) { window.twAcct && window.twAcct.logout(); return; }
+      if (e.target.closest("[data-wipe]")) {
+        const dead = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^tw/.test(k) && k !== "twstock-device") dead.push(k); }
+        dead.forEach(k => localStorage.removeItem(k)); try { sessionStorage.clear(); } catch (x) {}
+        location.reload();
+      }
+    });
     /* today's AI allowance for this account */
     (async () => { const q = $(".acctq", el); if (!q || !window.twAcct || !window.twAcct.get()) return; try { const r = await fetch(A.worker + "/tw/aiquota", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }); const j = await r.json(); if (!q.isConnected) return; q.textContent = r.ok ? "AI 分析今天還能用 " + j.left + " 次（每天 " + j.lim + " 次，分析團隊和提問合計；輪流用 " + (j.models || "—") + " 個免費模型）" : "AI 分析次數讀不到（" + ((j.error && j.error.message) || "HTTP " + r.status) + "）"; } catch (e) { if (q.isConnected) q.textContent = "AI 分析次數讀不到（連不上伺服器）"; } })();
     el.addEventListener("click", e => {
-      if (e.target.closest("[data-logout]")) { const bt = e.target.closest("[data-logout]"); if (bt.dataset.sure) { window.twAcct && window.twAcct.logout(); return; } bt.dataset.sure = "1"; bt.textContent = "再按一次確認登出"; setTimeout(() => { if (bt.isConnected) { delete bt.dataset.sure; bt.textContent = "登出"; } }, 4000); return; }
       if (!e.target.closest(".kbcard")) return shut();
       const tb = e.target.closest("[data-tab]");
       if (tb) {
@@ -487,14 +494,6 @@
       if (e.target.closest("[data-backup]")) return backup();
       if (e.target.closest("[data-syncundo]")) { const say = t => { const m = $(".setmsg"); if (m) m.textContent = t; }; say("還原中…"); fetch(A.worker + "/tw/sync", { method: "POST", headers: { "Content-Type": "application/json", "X-TW": "1" }, body: JSON.stringify({ undo: 1 }) }).then(r => r.json()).then(j => { const d = (j && j.data) || {}; Object.keys(d).forEach(k => { try { localStorage.setItem(k, JSON.stringify(d[k].v)); } catch (x) {} }); try { localStorage.removeItem("tw-sync-seen"); } catch (x) {} say("已還原，重新載入中…"); setTimeout(() => location.reload(), 700); }).catch(() => say("讀不到，還原失敗。")); return; }
       if (e.target.closest("[data-restore]")) return restore();
-      const w = e.target.closest("[data-wipe]");
-      if (w) {
-        if (!wipeT) { w.textContent = "再按一次確認清除"; wipeT = setTimeout(() => { wipeT = 0; w.textContent = "清除本機資料"; }, 4000); return; }
-        clearTimeout(wipeT);
-        const dead = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^tw/.test(k) && k !== "twstock-device") dead.push(k); }
-        dead.forEach(k => localStorage.removeItem(k)); try { sessionStorage.clear(); } catch (x) {}
-        location.reload();
-      }
     });
     el.addEventListener("input", e => { if (e.target.classList.contains("accpick")) { const v = e.target.value.toUpperCase(), i = $(".accin", el); if (i) i.value = v; accTake(el, v); } });
     el.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList.contains("accin")) accTake(el, e.target.value); });
@@ -561,12 +560,13 @@
       <div class="dcard"><h3>模擬交易</h3><div class="simsum"></div><p class="sub simsync"></p></div>
       <div class="dcard"><h3>下單</h3>
         <div class="lform"><label>股票 <input class="in" name="code" list="twstocks" autocomplete="off" placeholder="代號或名稱"></label>
-          <label>股數（1 張＝1000）<input class="in" name="qty" inputmode="numeric" placeholder="例如 1000"></label>
-          <button type="button" class="aigo simbuy" data-side="buy">模擬買進</button><button type="button" class="btn" data-side="sell">模擬賣出</button></div>
+          <label>股數（1 張＝1000）<span class="qbox"><button type="button" class="qst" data-q="-1" aria-label="少 1 張">−</button><input class="in" name="qty" inputmode="numeric" placeholder="例如 1000"><button type="button" class="qst" data-q="1" aria-label="多 1 張">＋</button></span></label>
+          <span class="simbtns"><button type="button" class="aigo simbuy" data-side="buy">模擬買進</button><button type="button" class="btn" data-side="sell">模擬賣出</button></span><div class="simslide" hidden></div></div>
         <p class="sub simquote"></p><p class="sub simmsg" role="status"></p></div>
       <div class="dcard"><h3>目前部位</h3><div class="simpos"></div></div>
-      <div class="dcard"><h3>成交紀錄</h3><div class="simlog"></div><div class="lform"><button type="button" class="btn" data-reset>重設帳戶</button></div></div>`;
-    const el = simBox(); let armed = 0;
+      <div class="dcard"><h3>成交紀錄</h3><div class="simlog"></div><div class="lform"><button type="button" class="btn phold" data-reset data-hold="1300" data-hold-done="已重設">按住重設帳戶</button></div></div>`;
+    const el = simBox();
+    el.addEventListener("hold:done", e => { if (e.target.closest("[data-reset]")) { save({ start: START, cash: START, pos: [], log: [], pick: "" }); input.value = ""; paintSim(); paintQuote(); } });
     const input = $('[name="code"]', el);
     input.value = "";   /* the order box always opens empty */
     el.addEventListener("input", e => {
@@ -574,14 +574,17 @@
       if (e.target.name === "qty") paintQuote();
     });
     el.addEventListener("click", e => {
-      const s = e.target.closest("[data-side]"); if (s) return order(s.dataset.side);
+      const s = e.target.closest("[data-side]"); if (s) return confirmOrder(s.dataset.side);
+      const st = e.target.closest("[data-q]");
+      if (st) {   /* ± one lot; a "+1 張" chip lifts off the button */
+        const q = $('[name="qty"]', el), cur = parseInt(q.value, 10) || 0, d = +st.dataset.q, nv = Math.max(0, cur + d * 1000);
+        if (nv === cur) return; q.value = nv ? String(nv) : ""; q.dispatchEvent(new Event("input", { bubbles: true }));
+        if (window.twPill) window.twPill.lift(st, (d > 0 ? "+1" : "−1") + " 張" + (nv ? " · 共 " + A.fmt(nv / 1000) + " 張" : ""));
+        if (!(window.TWSet && window.TWSet.calm())) q.animate([{ transform: "scale(1)" }, { transform: "scale(1.06)" }, { transform: "scale(1)" }], { duration: 260, easing: "ease-out" });
+        return;
+      }
       const p = e.target.closest("[data-simpick]");
       if (p) { const a = account(), h = a.pos.find(x => x.code === p.dataset.simpick); input.value = p.dataset.simpick; if (h) $('[name="qty"]', el).value = h.qty; a.pick = p.dataset.simpick; save(a); paintQuote(); input.scrollIntoView({ block: "center" }); return; }
-      const r = e.target.closest("[data-reset]");
-      if (r) {
-        if (Date.now() - armed > 4000) { armed = Date.now(); r.textContent = "再按一次確認清除"; setTimeout(() => { r.textContent = "重設帳戶"; }, 4000); return; }
-        armed = 0; r.textContent = "重設帳戶"; save({ start: START, cash: START, pos: [], log: [], pick: "" }); input.value = ""; paintSim(); paintQuote();
-      }
     });
   }
   function priceNote(s) { return s.rt ? A.quoteNote(s) : `收盤 ${slash(A.DB.date)}`; }
@@ -591,7 +594,16 @@
     const n = parseInt($('[name="qty"]', el).value, 10), v = n > 0 ? s.price * n : NaN;
     q.textContent = `${s.name} 成交價 ${A.fmt(s.price, A.dig(s.price))}（${priceNote(s)}）` + (ok(v) ? `・金額 ${money(v)}，手續費 ${money(feeOf(v, n))}，賣出時另扣證交稅 ${money(taxAmt(c, v))}` : "");
   }
-  async function order(side) {
+  /* checks the order, then asks for a slide to confirm before it is placed */
+  async function confirmOrder(side) {
+    const el = simBox(), chk = await order(side, true); if (!chk || !window.twPill) { if (chk) order(side); return; }
+    const btns = $(".simbtns", el), host = $(".simslide", el), verb = side === "buy" ? "買進" : "賣出";
+    btns.hidden = true;
+    const ok = await window.twPill.slide(host, { label: `滑動確認${verb} · ${chk.name} ${A.fmt(chk.n)} 股 · ${money(chk.v)}`, tone: side, doneText: `已${verb} · ${chk.name} ${A.fmt(chk.n)} 股` });
+    if (ok) await order(side);
+    setTimeout(() => { host.hidden = true; host.innerHTML = ""; btns.hidden = false; }, ok ? 1500 : 0);
+  }
+  async function order(side, dry) {
     const el = simBox(), say = (t, warn) => { const m = $(".simmsg", el); m.textContent = t; m.classList.toggle("warn", !!warn); };
     const c = findStock($('[name="code"]', el).value), raw = $('[name="qty"]', el).value.trim(), n = Number(raw);
     if (!A.DB.live) return say("讀不到資料。", true);
@@ -601,6 +613,8 @@
     const s = A.DB.by.get(c);
     if (!(s.price > 0)) return say("這檔目前沒有價格，不能成交。", true);
     const a = account(), v = s.price * n, fee = feeOf(v, n), h = a.pos.find(x => x.code === c);
+    if (side === "sell" && (!h || h.qty < n)) return say(h ? `只持有 ${A.fmt(h.qty)} 股。` : "沒有這檔部位（不支援放空）。", true);
+    if (dry) { say(""); return { name: s.name, n, v }; }
     const rec = { id: uid(), at: Date.now(), code: c, side, qty: n, price: s.price, fee, tax: 0, src: priceNote(s), pnl: null };
     if (side === "buy") {
       a.cash -= v + fee;

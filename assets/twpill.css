@@ -1,0 +1,67 @@
+/* liquid pill controls (twpill.js) */
+@property --hp { syntax: "<length-percentage>"; inherits: false; initial-value: 0%; }
+.pbub { position: fixed; z-index: 10050; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 35% 30%, #fff, color-mix(in oklch, var(--color-accent) 70%, white) 45%, color-mix(in oklch, var(--color-accent) 60%, transparent)); box-shadow: 0 0 8px color-mix(in oklch, var(--color-accent) 50%, transparent); }
+.plift { position: fixed; z-index: 10050; padding: 5px 12px; border-radius: 999px; font-size: .78rem; font-weight: 600; white-space: nowrap; pointer-events: none; transform: translate(-50%, 0);
+  color: var(--color-ink); background: color-mix(in oklch, var(--color-paper-2) 80%, transparent); border: 1px solid color-mix(in oklch, var(--color-accent) 55%, transparent); box-shadow: 0 8px 22px rgba(0,0,0,.18), 0 0 14px color-mix(in oklch, var(--color-accent) 30%, transparent); backdrop-filter: blur(10px); }
+.plift::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; vertical-align: 1px; background: var(--color-accent); }
+.plift.warn { border-color: color-mix(in oklch, var(--color-up) 60%, transparent); } .plift.warn::before { background: var(--color-up); }
+.pdone { display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: #fff !important; background: var(--color-accent) !important; border-color: transparent !important; box-shadow: 0 6px 20px color-mix(in oklch, var(--color-accent) 45%, transparent); }
+.pdone.danger { background: var(--color-up) !important; box-shadow: 0 6px 20px color-mix(in oklch, var(--color-up) 45%, transparent); }
+.pdone svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; stroke-dashoffset: 24; animation: pDraw .35s .1s ease-out forwards; }
+@keyframes pDraw { to { stroke-dashoffset: 0; } }
+
+/* hold to confirm */
+.phold { position: relative; overflow: visible; isolation: isolate; user-select: none; -webkit-user-select: none; touch-action: none; }
+.phold::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: linear-gradient(90deg, color-mix(in oklch, var(--color-up) 85%, transparent) var(--hp, 0%), transparent var(--hp, 0%)); }
+.phold.pholding { color: #fff; border-color: var(--color-up); box-shadow: 0 0 18px color-mix(in oklch, var(--color-up) 35%, transparent); }
+.pholdpct { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); padding: 2px 9px; border-radius: 999px; font: 600 .72rem var(--font-mono, ui-monospace, monospace); color: var(--color-up); background: color-mix(in oklch, var(--color-paper-2) 85%, transparent); border: 1px solid color-mix(in oklch, var(--color-up) 45%, transparent); pointer-events: none; animation: pRise .25s ease-out; }
+@keyframes pRise { from { opacity: 0; transform: translate(-50%, 6px) scale(.8); } to { opacity: 1; transform: translateX(-50%); } }
+
+/* slide to confirm */
+.simslide { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 6px; }
+.simslide[hidden], .simbtns[hidden] { display: none !important; }
+.simbtns { display: contents; }
+.pslide { --c: var(--color-up); position: relative; flex: 1; height: 50px; border-radius: 999px; overflow: hidden; display: flex; align-items: center; justify-content: center; touch-action: none;
+  background: color-mix(in oklch, var(--color-paper) 70%, transparent); border: 1px solid color-mix(in oklch, var(--c) 40%, var(--color-rule-2)); box-shadow: inset 0 2px 8px rgba(0,0,0,.12); }
+.pslide.sell { --c: var(--color-down); }
+.psfill { position: absolute; left: 0; top: 0; bottom: 0; width: 50px; border-radius: 999px; background: linear-gradient(90deg, color-mix(in oklch, var(--c) 55%, transparent), var(--c)); box-shadow: 0 0 22px color-mix(in oklch, var(--c) 50%, transparent); }
+.pslabel { position: relative; z-index: 1; padding: 0 56px; font-size: .86rem; font-weight: 600; color: var(--color-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity .15s; }
+.pslide.ok .pslabel { color: #fff; }
+.psknob { position: absolute; left: 4px; top: 4px; z-index: 2; width: 42px; height: 42px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: grab; color: var(--c);
+  background: radial-gradient(circle at 35% 30%, #fff, color-mix(in oklch, var(--color-paper-2) 85%, var(--c))); box-shadow: 0 4px 12px rgba(0,0,0,.25), inset 0 0 0 1px color-mix(in oklch, var(--c) 40%, transparent); }
+.pslide.drag .psknob { cursor: grabbing; }
+.psknob svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.pslide.ok .psfill { width: 100% !important; transition: width .25s ease-out; }
+.psring { position: absolute; right: 8px; top: 50%; width: 30px; height: 30px; margin-top: -15px; border-radius: 50%; border: 1.5px dashed color-mix(in oklch, var(--c) 55%, transparent); animation: pSpin 6s linear infinite; opacity: calc(1 - var(--sf, 0)); }
+@keyframes pSpin { to { transform: rotate(360deg); } }
+.pscancel { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--color-rule-2); background: var(--color-paper-2); color: var(--color-muted); cursor: pointer; }
+
+/* quantity stepper */
+.qbox { display: flex; align-items: stretch; gap: 0; }
+.qbox .in { border-radius: 0; text-align: center; min-width: 0; flex: 1; }
+.qst { flex: none; width: 38px; border: 1px solid var(--color-rule-2); background: var(--color-paper-2); color: var(--color-ink); font-size: 1.1rem; cursor: pointer; transition: background .15s, transform .12s; }
+.qst:first-child { border-radius: 10px 0 0 10px; border-right: 0; } .qst:last-child { border-radius: 0 10px 10px 0; border-left: 0; }
+.qst:hover { background: color-mix(in oklch, var(--color-accent) 18%, var(--color-paper-2)); } .qst:active { transform: scale(.92); }
+
+/* search count bud */
+.pal-in { position: relative; }
+.pal-bud { position: absolute; right: 14px; top: 50%; transform: translateY(-50%) scale(.6); opacity: 0; pointer-events: none; display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px; border-radius: 999px; font-size: .74rem; font-weight: 600; white-space: nowrap; color: var(--color-ink);
+  background: color-mix(in oklch, var(--color-accent) 18%, var(--color-paper-2)); border: 1px solid color-mix(in oklch, var(--color-accent) 50%, transparent); transition: opacity .25s, transform .35s cubic-bezier(.2,1.4,.4,1); }
+.pal-bud.on { opacity: 1; transform: translateY(-50%) scale(1); }
+.pal-bud i { width: 6px; height: 6px; border-radius: 50%; background: var(--color-accent); box-shadow: 0 0 6px var(--color-accent); }
+.pal-bud.none { border-color: color-mix(in oklch, var(--color-up) 50%, transparent); } .pal-bud.none i { background: var(--color-up); box-shadow: none; }
+
+/* the knob that slides and stretches between the choices of a settings row */
+.setrow.pk { position: relative; isolation: isolate; }
+.setrow.pk .chip[aria-pressed="true"] { background: transparent !important; border-color: transparent !important; }
+.pknob { position: absolute; left: 0; top: 0; z-index: -1; border-radius: 999px; pointer-events: none; transform-origin: 50% 50%;
+  background: color-mix(in oklch, var(--color-accent) 24%, transparent); border: 1px solid var(--color-accent); box-shadow: 0 0 14px color-mix(in oklch, var(--color-accent) 30%, transparent), inset 0 1px 0 rgba(255,255,255,.25); transition: opacity .2s; }
+
+/* share bloom */
+.pshare { display: inline-flex; align-items: center; gap: 5px; }
+.pshare svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.psorb { position: fixed; z-index: 10040; width: 0; height: 0; }
+.psat { position: absolute; left: -21px; top: -21px; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: var(--color-ink);
+  background: color-mix(in oklch, var(--color-paper-2) 85%, transparent); border: 1px solid color-mix(in oklch, var(--color-accent) 45%, var(--color-rule-2)); box-shadow: 0 8px 20px rgba(0,0,0,.2), 0 0 14px color-mix(in oklch, var(--color-accent) 25%, transparent); backdrop-filter: blur(10px); }
+.psat:hover { border-color: var(--color-accent); }
+.psat svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }

@@ -352,6 +352,10 @@ async def main():
         await pg.fill('.dcard:has(.simbuy) [name="code"]', "2330")
         await pg.fill('.dcard:has(.simbuy) [name="qty"]', "1000")
         await pg.click(".simbuy")
+        await pg.wait_for_timeout(700)
+        check(await pg.evaluate('!!document.querySelector(".simslide .psknob")'), "an order asks for a slide to confirm")
+        await pg.focus(".simslide .psknob")
+        await pg.keyboard.press("Enter")   # the keyboard way to confirm the slide
         await pg.wait_for_timeout(1500)
         q = await pg.evaluate('document.querySelector(\'.lform [name="qty"]\').value')
         pos = await pg.evaluate('(document.querySelector(".simpos")||{}).textContent||""')
