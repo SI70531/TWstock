@@ -337,3 +337,9 @@ body.idle-on #dpOverview .wd .wdcell .spax { flex: none; margin-top: 4px; }
   text-shadow: 0 2px 18px var(--bg-0, var(--color-paper-3)); }
 .intro3 .ti span { display: inline-block; transform-origin: 50% 100%; }
 .intro3 .sk.ld { position: absolute; left: 0; right: 0; top: calc(var(--hz) + 118px); bottom: auto !important; text-align: center; color: var(--color-ink-2); font-size: var(--text-sm); text-shadow: 0 1px 10px var(--bg-0, var(--color-paper-3)); }
+
+/* the clock's time (sidebar, and the phone's top clock) in Chakra Petch; everything else keeps Atkinson Hyperlegible Mono.
+   TWpetch is Chakra Petch (SIL OFL, assets/fonts/OFL-ChakraPetch.txt) with equal-width digits, so the seconds don't wobble */
+@font-face { font-family: "TWpetch"; src: url("fonts/twpetch-500.woff2") format("woff2"); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: "TWpetch"; src: url("fonts/twpetch-600.woff2") format("woff2"); font-weight: 600 700; font-display: swap; }
+.side .sb-clock .t, .mclock .mc-t .t { font-family: "TWpetch", var(--font-outlier); letter-spacing: 0; }
