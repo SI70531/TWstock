@@ -178,14 +178,6 @@
       cands.sort((a, b) => b.z - a.z);
       for (const q of cands) candle(q);
       c.restore();
-      /* the loading progress is a light spreading along the horizon from the middle */
-      if (progS > .002) {
-        const half = W * .46 * progS, hg = c.createLinearGradient(W / 2 - half, 0, W / 2 + half, 0);
-        hg.addColorStop(0, rgba(COL.up, 0)); hg.addColorStop(.2, rgba(COL.up, .9)); hg.addColorStop(.5, rgba(shade(COL.up, LT ? .9 : 1.3), 1)); hg.addColorStop(.8, rgba(COL.up, .9)); hg.addColorStop(1, rgba(COL.up, 0));
-        c.strokeStyle = hg; c.lineCap = "butt";
-        c.globalAlpha = .28; c.lineWidth = 9; c.beginPath(); c.moveTo(W / 2 - half, HZ); c.lineTo(W / 2 + half, HZ); c.stroke();
-        c.globalAlpha = 1; c.lineWidth = 2; c.stroke();
-      }
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
