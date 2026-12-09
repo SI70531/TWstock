@@ -64,13 +64,15 @@
   document.addEventListener("input", later, true);
   document.addEventListener("change", later, true);
   /* a dialog opening is a history entry of its own, so Back closes it */
-  let last = "", pushed = false;
+  let last = "", pushed = false, pushedPath = "";
+  const pathOf = h => (h || "").split("?")[0];
   const mo = new MutationObserver(() => {
     const d = dlgNow(), name = d ? d[0] : "";
     if (name === last) return;
     const a = A(); last = name; if (!a) return;
-    if (name && !applying) { a.navPush(); pushed = true; }
-    else if (!name && pushed && !applying) { pushed = false; if (/[?&]dlg=/.test(location.hash)) history.back(); else a.navSync(); }
+    if (name && !applying) { a.navPush(); pushed = true; pushedPath = pathOf(location.hash); }
+    /* step back only if still on the page the dialog opened on: when another page was opened while it was closing, going back would bounce there again */
+    else if (!name && pushed && !applying) { pushed = false; if (/[?&]dlg=/.test(location.hash) && pathOf(location.hash) === pushedPath) history.back(); else a.navSync(); }
     else if (!name) { pushed = false; a.navSync(); }
   });
   const start = () => mo.observe(document.body, { childList: true });

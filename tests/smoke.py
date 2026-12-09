@@ -399,8 +399,10 @@ async def main():
         check(chip is not None, "stock page has the alert chip")
         if chip:
             await chip.click()
-            box = await (await pg.query_selector("#dpStock .cbox")).bounding_box()
-            await pg.mouse.click(box["x"] + box["width"] * 0.5, box["y"] + box["height"] * 0.4)
+            # the page scrolls smoothly now, so the click waits for the chart to stop moving and aims at it then
+            cb = pg.locator("#dpStock .cbox").first
+            box = await cb.bounding_box()
+            await cb.click(position={"x": box["width"] * 0.5, "y": box["height"] * 0.4})
             await pg.wait_for_timeout(900)
             n = await pg.evaluate('(JSON.parse(localStorage.getItem("twfx-palert")||"{}")&&Object.values(JSON.parse(localStorage.getItem("twfx-palert")||"{}")).flat().length)||0')
             if os.environ.get("BROWSER") == "webkit" and n < 1:
