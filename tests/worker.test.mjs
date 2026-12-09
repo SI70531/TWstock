@@ -15,7 +15,15 @@ await t("a page on another site is refused", async () => eq((await call("/tw/syn
 await t("unknown path is a 404", async () => eq((await call("/nope")).status, 404));
 await t("preflight allows the guard header", async () => { const r = await call("/tw/sync", { method: "OPTIONS" }); if (!/X-TW/.test(r.headers.get("Access-Control-Allow-Headers") || "")) throw new Error("X-TW not allowed"); });
 await t("sync refuses a request without the guard header", async () => eq((await call("/tw/sync", { method: "POST", body: JSON.stringify({ set: {} }) })).status, 403));
-const sync = body => call("/tw/sync", { method: "POST", headers: { "X-TW": "1" }, body: JSON.stringify(body) }).then(r => r.json());
+const login = (a, mode) => call("/tw/login", { method: "POST", body: JSON.stringify({ a, mode }) });
+await t("login: an unknown code is refused, register opens it, registering it again is refused", async () => {
+  eq((await login("4321", "login")).status, 404);
+  const r = await login("4321", "register"); eq(r.status, 200); eq((await r.json()).isNew, true);
+  eq((await login("4321", "register")).status, 409);
+  const r2 = await login("4321", "login"); eq(r2.status, 200); eq((await r2.json()).isNew, false);
+});
+await t("sync needs a signed-in account", async () => eq((await call("/tw/sync", { method: "POST", headers: { "X-TW": "1" }, body: JSON.stringify({ set: {} }) })).status, 401));
+const sync = body => call("/tw/sync", { method: "POST", headers: { "X-TW": "1", "X-TW-A": "4321" }, body: JSON.stringify(body) }).then(r => r.json());
 await t("sync stores a value and returns it", async () => { const r = await sync({ set: { "twtrade-watch": { v: ["2330"], t: 1 } } }); eq(r.data["twtrade-watch"].v, ["2330"]); });
 await t("sync: the newer write wins, an older one is ignored", async () => {
   await sync({ set: { "twtrade-watch": { v: ["2330", "0050"], t: 5 } } });
@@ -25,7 +33,7 @@ await t("sync: the newer write wins, an older one is ignored", async () => {
 await t("sync refuses keys that are not the owner's data", async () => { const r = await sync({ set: { "evil-key": { v: 1, t: 9 }, "twh:2330:202610": { v: 1, t: 9 } } }); if ("evil-key" in r.data || "twh:2330:202610" in r.data) throw new Error("accepted"); });
 await t("sync keeps the overwritten value", async () => {
   await sync({ set: { "twlab-hold": { v: [1], t: 10 } } }); await sync({ set: { "twlab-hold": { v: [2], t: 11 } } });
-  const prev = (await (await env.DAILY.get().fetch("https://daily/kv", { method: "POST", body: JSON.stringify({ k: "syncprev" }) })).json()).v;
+  const prev = (await (await env.DAILY.get().fetch("https://daily/kv", { method: "POST", body: JSON.stringify({ k: "syncprev:4321" }) })).json()).v;
   eq(prev["twlab-hold"].map(x => x.v), [[1]]);
 });
 await t("undo brings back the value that was overwritten", async () => {
