@@ -408,7 +408,7 @@
 
   /* ---------------- 閒置畫面: after 5 minutes with no input the page shows only the sidebar clock and the eight index cards, filling the screen. They are the real, live elements (same updates, red / green frames and trend lines), just re-laid out by a body class. Any input, even a mouse move, brings the page back; switching tabs does not count as activity on its own ---------------- */
   (function idle() {
-    const IDLE = 30000; let last = Date.now(), on = false, shownAt = 0, px = -1, py = -1, prev = "";
+    const IDLE = 300000; let last = Date.now(), on = false, shownAt = 0, px = -1, py = -1, prev = "";
     const api = () => window.TWDash && window.TWDash.api;
     /* the clock card and every index card glide between their normal place and their idle place */
     const parts = () => [$(".side"), ...$$(".ixgrid .ixcard")].filter(Boolean);
