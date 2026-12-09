@@ -343,3 +343,10 @@ body.idle-on #dpOverview .wd .wdcell .spax { flex: none; margin-top: 4px; }
 @font-face { font-family: "TWpetch"; src: url("fonts/twpetch-500.woff2") format("woff2"); font-weight: 400 500; font-display: swap; }
 @font-face { font-family: "TWpetch"; src: url("fonts/twpetch-600.woff2") format("woff2"); font-weight: 600 700; font-display: swap; }
 .side .sb-clock .t, .mclock .mc-t .t { font-family: "TWpetch", var(--font-outlier); letter-spacing: 0; }
+
+/* sidebar clock: the time and the status chips always stay inside the box (the time scales with the box; chips are two equal columns that can shrink) */
+.side .sb-clock { container-type: inline-size; }
+.side .sb-clock .t { font-size: min(calc(var(--text-2xl) * 1.6), calc((100cqw - 34px) / 4.4)); white-space: nowrap; }
+.side .sb-clock .s { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; }
+.side .sb-clock .s .statuschip { width: 100% !important; max-width: 100%; padding: 4px 6px; gap: 5px; font-size: var(--text-2xs); justify-content: center; }
+.side .sb-clock .s .statuschip .ss { min-width: 0; }
