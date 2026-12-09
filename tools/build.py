@@ -8,7 +8,7 @@ import hashlib, os, re, shutil, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 A = os.path.join(ROOT, "assets")
 CSS = "tokens base twconsole twui twpulse twplay twextra twnew twfx twfx2 twfx3 twds twglobe twpill twpro".split()
-JS = "twi18n twind twlab twmain twdeep twmkt twapp twui twplay twmore twextra twnew twnew2 twfx twfx2 twfx3 twds twmotion twglobe twpill twurl".split()
+JS = "twi18n twind twlab twmain twdeep twmkt twapp twui twplay twmore twextra twnew twnew2 twfx twfx2 twfx3 twds twmotion twglobe twpill twurl twflow".split()
 
 
 def rd(p):

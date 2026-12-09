@@ -10,6 +10,7 @@ For research and learning only; not investment advice. The interface is in Tradi
 - Stock lists with watchlists, a screener (fundamental, technical, K-line patterns, custom formula) and revenue ranking.
 - Stock analysis for listed, OTC and emerging stocks: multi-period K-line, adjusted prices, 36 indicators, financials, flows, news.
 - ETF, derivatives (futures, options, warrants), IPOs and convertible bonds.
+- Smooth wheel scrolling, a particle sweep between pages and a cursor light (all off with reduce motion).
 - AI close summary, pre-market and midday notes, holdings and paper trading.
 - Every page, sub-tab, search box, screener condition and dialog has its own address, e.g. `#stock/2330/fin?iv=w`, `#/dpList/sc?yld=5&pe=20`.
 
