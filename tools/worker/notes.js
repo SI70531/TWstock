@@ -212,11 +212,26 @@ export async function pmTelegram(env, a, day, isMid) {
     ...(Array.isArray(a.picks) && a.picks.length ? ["\u0001", "\u0001<b>推薦下單</b>", ...a.picks.map(x => `\u0001${/賣|減/.test(x.action) ? "🔻" : /觀望|續抱/.test(x.action) ? "▪️" : "🔺"} <b>${esc(x.name)}（${esc(x.code)}）${esc(x.action)}</b>　${esc(x.how || "")}\n\u0001　停損 ${esc(x.stop || "—")}｜目標 ${esc((x.targets || []).join("、") || "—")}｜${esc(x.rr || "")}`)] : []),
     `<a href="https://si70531.github.io/TWstock/">完整分析</a>｜研究參考，不保證漲跌`,
   ].join("\n").slice(0, 4000);
-  return lineSend(env, text, isMid ? "owner" : "pm");
+  return tgSend(env, text, isMid ? "owner" : "pm");
 }
 
 /* ---------- alerts during trading hours (day 09:00–13:30, night 15:00–05:00), cron every minute ---------- */
-export async function tgSend(env, text, kind = "owner") { return lineSend(env, text, kind); }   /* the old name: every message now goes through LINE */
+/* Telegram (owner only) stays on next to LINE until the LINE setup is finished; lines marked \u0001 are the owner's, so Telegram keeps them */
+async function tgOnly(env, text) {
+  if (!env.TG_TOKEN) return "no TG_TOKEN";
+  const api = m => "https://api.telegram.org/bot" + env.TG_TOKEN + "/" + m;
+  let { chat } = await pmStore(env, "chat");
+  if (!chat) {
+    try { const u = await (await fetch(api("getUpdates"))).json(); const m = (u.result || []).map(x => x.message || x.channel_post).find(x => x && x.chat); if (m) { chat = m.chat.id; await pmStore(env, "chat", { set: chat }); } } catch (e) {}
+  }
+  if (!chat) return "no chat";
+  try { const r = await fetch(api("sendMessage"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: chat, text: String(text).replace(/\u0001/g, "").slice(0, 4000), parse_mode: "HTML", disable_web_page_preview: true }) }); return r.ok ? "sent" : "telegram " + r.status; }
+  catch (e) { return "telegram failed"; }
+}
+export async function tgSend(env, text, kind = "owner") {
+  const [t, l] = await Promise.all([tgOnly(env, text), lineSend(env, text, kind)]);
+  return t === "sent" || l === "sent" ? "sent" : env.LINE_TOKEN ? l : t;
+}
 export async function watchTick(env, now) {
   const ses = twSession(now); if (!ses || !env.DAILY) return;
   const st = await pmStore(env, "state"), S = st.day === ses.day ? st : { day: ses.day, lv: {}, seen: st.seen || [], newsAt: 0 };

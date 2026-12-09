@@ -1048,7 +1048,7 @@
       const j = await r.json().catch(() => null);
       if (!r.ok || !j || !j.analysis) throw new Error(aiLimitMsg(j) || (j && j.error && /[一-鿿]/.test(j.error.message || "") ? j.error.message : "暫時沒有回應，過幾分鐘再試"));
       clPaint({ note: j }, true);
-      const tg = j.sent === "sent" ? "已傳到 LINE。" : j.sent && j.sent !== "off" ? "LINE 沒有送出：" + j.sent : "";
+      const tg = j.sent === "sent" ? "通知已送出。" : j.sent && j.sent !== "off" ? "通知沒有送出：" + j.sent : "";
       if (tg) el.insertAdjacentHTML("afterbegin", `<p class="runmsg sub ${j.sent === "sent" ? "" : "warn"}">${esc(tg)}</p>`);
       if (j.saveError) el.insertAdjacentHTML("afterbegin", `<p class="runmsg sub warn">這份摘要沒有存到伺服器，其他裝置看不到：${esc(j.saveError)}</p>`);
     } catch (e) {
@@ -2629,7 +2629,7 @@
       if (mid && j && j.error && j.error.status === "MARKET_CLOSED") { MD_HOLIDAY = true; $$(".aiwait", el).forEach(x => x.remove()); b.disabled = false; b.textContent = "分析"; mdGate(); return; }
       if (!r.ok || !j || !j.analysis) throw new Error(aiLimitMsg(j) || (j && j.error && /[一-鿿]/.test(j.error.message || "") ? j.error.message : "暫時沒有回應，過幾分鐘再試"));
       pmPaint({ note: j }, true, mid);
-      const tg = j.sent === "sent" ? "已傳到 LINE。" : j.sent && j.sent !== "off" ? "LINE 沒有送出：" + j.sent : "";
+      const tg = j.sent === "sent" ? "通知已送出。" : j.sent && j.sent !== "off" ? "通知沒有送出：" + j.sent : "";
       if (tg) el.insertAdjacentHTML("afterbegin", `<p class="runmsg sub ${j.sent === "sent" ? "" : "warn"}">${esc(tg)}</p>`);
     } catch (e) {
       /* a long run can outlast the connection while the Worker keeps going: wait for the new note (up to about 2 minutes) before saying it failed */
