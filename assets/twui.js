@@ -114,14 +114,14 @@
     const us = !!(S && S.live("us", 6 * 60000, S.usOpen())), usf = !!(S && S.live("usf", 6 * 60000, S.usFutOpen()));
     /* four fixed places: 台股 (top left), 台指期 (top right), 美股 (bottom left), 美股期貨 (bottom right). A place shows only while its market trades;
        when none of the four does, 休市 takes the top left. The places stay reserved (hidden, not removed) so nothing moves. */
-    const twOpen = s === "day" || s === "pre", futOpen = !!fk && fk !== "closed", none = !twOpen && !futOpen && !us && !usf;
+    const ux = !us && S && S.usExt ? S.usExt() : "", twOpen = s === "day" || s === "pre", futOpen = !!fk && fk !== "closed", none = !twOpen && !futOpen && !us && !ux && !usf;
     const slot = (base, cls, text, on, st) => { let c = base.parentNode.querySelector(":scope > ." + cls); if (!c) { c = document.createElement("span"); c.className = "statuschip " + cls; c.innerHTML = "<i></i><span class=\"ss\"></span>"; }
       const ss = $(".ss", c); if (ss.textContent !== text) ss.textContent = text; c.dataset.s = st; c.classList.toggle("off", !on); return c; };
     $$(".statuschip:not(.futchip):not(.uschip):not(.usfchip)").forEach(c => {
       c.dataset.s = twOpen ? s : "closed"; const ss = $(".ss", c); const tx = twOpen ? label : "休市"; if (ss && ss.textContent !== tx) ss.textContent = tx;
       c.classList.toggle("off", !(twOpen || none));
       const tt = $(".tt", c); if (tt) tt.textContent = t.hms;
-      const f = slot(c, "futchip", "台指期" + (fl || "夜盤"), futOpen, fk || "closed"), u = slot(c, "uschip", "美股盤中", us, "night"), x = slot(c, "usfchip", us ? "美股期貨" : "美股夜盤", usf, "night");
+      const f = slot(c, "futchip", "台指期" + (fl || "夜盤"), futOpen, fk || "closed"), u = slot(c, "uschip", us ? "美股盤中" : "美股" + (ux || "盤中"), us || !!ux, "night"), x = slot(c, "usfchip", "美股期貨", usf, "night");
       let prev = c; [f, u, x].forEach(e => { if (prev.nextElementSibling !== e) prev.after(e); prev = e; });
     });
     const mc = $(".mclock"); if (mc) { $(".t", mc).textContent = t.hms; $(".sd", mc).textContent = t.md; }

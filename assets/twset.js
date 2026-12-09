@@ -135,6 +135,21 @@
     const tg = nth(y, 10, 4, 4), early = (m === 10 && d === tg + 1) || (m === 11 && d === 24);
     return t >= 570 && t < (early ? 780 : 960);
   }
+  /* since 2026-12-06 Nasdaq and NYSE Arca trade 23/5: Sunday 21:00 to Friday 20:00 New York time, paused 20:00-21:00 each night.
+     Besides the 09:30-16:00 regular session that adds 夜間 (21:00-04:00), 盤前 (04:00-09:30) and 盤後 (16:00-20:00). Returns that label while an extended session runs, "" otherwise
+     (a market holiday closes the whole day; the exchanges' own notices for the nights around a holiday are not modelled). */
+  function usExt(now) {
+    try {
+      const p = {}; new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", weekday: "short" }).formatToParts(new Date(now || Date.now())).forEach(x => { p[x.type] = x.value; });
+      const w = p.weekday, t = +p.hour * 60 + +p.minute;
+      if (w === "Sat" || (w === "Sun" && t < 1260) || (w === "Fri" && t >= 1200) || nyseHolidays(+p.year).has((+p.month - 1) + "-" + +p.day)) return "";
+      if (t >= 1200 && t < 1260) return "";
+      if (t < 240 || t >= 1260) return "夜間";
+      if (t < 570) return "盤前";
+      if (t >= 960) return "盤後";
+      return "";
+    } catch (e) { return ""; }
+  }
   /* Taiwan exchange holidays (TWSE schedule, read for this year and next and kept for the day) decide whether the Taiwan stock and futures sessions run;
      until they are read only weekends count. Nobody can know a typhoon day in advance. */
   const TWH = {}, pad2 = n => String(n).padStart(2, "0"), iso = (y, m0, d) => y + "-" + pad2(m0 + 1) + "-" + pad2(d);
@@ -166,5 +181,5 @@
   const setLive = (k, v) => { if (v === undefined || v === null) delete LIVE[k]; else LIVE[k] = { v: !!v, at: Date.now() }; };
   const live = (k, ttl, fallback) => { const x = LIVE[k]; return x && Date.now() - x.at < ttl ? x.v : fallback; };
   apply();
-  window.TWSet = { get, set, DEF, accParse, usOpen, usFutOpen, setLive, live, twTrading, twDay, calm: () => get("motion") === "1", k: () => +get("speed") || 1 };
+  window.TWSet = { get, set, DEF, accParse, usOpen, usExt, usFutOpen, setLive, live, twTrading, twDay, calm: () => get("motion") === "1", k: () => +get("speed") || 1 };
 })();
