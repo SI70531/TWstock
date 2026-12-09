@@ -201,14 +201,7 @@
     toast(/iPhone|iPad|iPod/.test(navigator.userAgent) ? "點瀏覽器的「分享」→「加入主畫面」" : "用瀏覽器選單的「安裝 App」或「加到主畫面」", 4200);
   }
   document.addEventListener("twdash:install", install);
-  function splash() {
-    if (!(matchMedia("(display-mode: standalone)").matches || navigator.standalone)) return;
-    const s = document.createElement("div"); s.className = "fxsplash"; s.innerHTML = `<img src="./assets/icon-192.png" width="96" height="96" alt=""><b>TWstock</b>`; document.body.appendChild(s);
-    const done = () => s.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" }).onfinish = () => s.remove();
-    document.addEventListener("twdash:list", () => setTimeout(done, 350), { once: true }); setTimeout(done, 4000);
-  }
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
-  splash();
 
   /* a panel that is rewritten by a refresh must not undo what the reader is doing in it:
      - open <details> stay open (matched by their heading)

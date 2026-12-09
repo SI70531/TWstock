@@ -323,3 +323,40 @@ body.idle-on #dpOverview .wd .wdcell .spax { flex: none; margin-top: 4px; }
 @keyframes lgShake { 0%,100% { transform: none; } 20% { transform: translateX(-9px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
 @keyframes lgPulse { 0%,100% { box-shadow: 0 0 10px color-mix(in oklch, var(--color-accent) 30%, transparent); } 50% { box-shadow: 0 0 28px color-mix(in oklch, var(--color-accent) 70%, transparent); } }
 @media (max-width: 480px) { .lgcard { padding: 22px 18px 16px; } .lgh { font-size: 1.3rem; } .lgcell input { height: 54px; } }
+
+/* opening intro (twintro.js): a market "sun" of daily bars, a traced price ring, the progress round the outside, drifting quote chips */
+.intro2 { background: var(--bg-0, var(--color-paper-3)); perspective: 900px; }
+.intro2 .blob { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; filter: blur(80px); opacity: .55; pointer-events: none; }
+.intro2 .b1 { left: -20vmax; top: -25vmax; background: radial-gradient(circle, color-mix(in oklch, var(--color-accent) 70%, transparent), transparent 65%); animation: inBlob1 14s ease-in-out infinite alternate; }
+.intro2 .b2 { right: -25vmax; bottom: -30vmax; background: radial-gradient(circle, color-mix(in oklch, var(--color-cool) 60%, transparent), transparent 65%); animation: inBlob2 17s ease-in-out infinite alternate; }
+@keyframes inBlob1 { to { transform: translate(18vmax, 12vmax) scale(1.15); } }
+@keyframes inBlob2 { to { transform: translate(-16vmax, -14vmax) scale(1.1); } }
+.intro2 .dots { position: absolute; inset: 0; background-image: radial-gradient(color-mix(in oklch, var(--color-ink) 18%, transparent) 1px, transparent 1.4px); background-size: 26px 26px;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 0, transparent var(--dr, 0%)); mask-image: radial-gradient(circle at 50% 50%, #000 0, transparent var(--dr, 0%)); animation: inDots 2.4s .2s cubic-bezier(.2,.8,.3,1) forwards; }
+@property --dr { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+@keyframes inDots { to { --dr: 75%; } }
+.intro2 .chips { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.fchip { position: absolute; left: var(--x); bottom: -40px; display: inline-flex; gap: 6px; align-items: baseline; padding: 5px 12px; border-radius: 999px; font: 500 13px var(--font-mono, ui-monospace, monospace); color: var(--color-ink); white-space: nowrap;
+  background: color-mix(in oklch, var(--color-paper-2) 70%, transparent); border: 1px solid var(--glass-line, rgba(127,127,127,.25)); backdrop-filter: blur(6px);
+  transform: scale(var(--d)); opacity: 0; filter: blur(calc((1 - var(--d)) * 4px)); animation: inChip var(--t) linear var(--w) infinite; }
+.fchip b { font-weight: 700; } .fchip i { font-style: normal; font-size: 12px; }
+.fchip.u i { color: var(--color-up); } .fchip.d i { color: var(--color-down); }
+@keyframes inChip { 0% { transform: translateY(0) scale(var(--d)); opacity: 0; } 12% { opacity: calc(var(--d) * .9); } 85% { opacity: calc(var(--d) * .9); } 100% { transform: translateY(-115vh) scale(var(--d)); opacity: 0; } }
+.intro2 .sun { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); overflow: visible; }
+.intro2 .sun > g.spin { transform-origin: 0 0; animation: inSpin 60s linear infinite; }
+@keyframes inSpin { to { transform: rotate(360deg); } }
+.intro2 .sb { stroke-width: 4.5; stroke-linecap: round; transform-box: fill-box; transform-origin: 50% 50%; }
+.intro2 .sb.u { stroke: var(--color-accent); } .intro2 .sb.d { stroke: color-mix(in oklch, var(--color-cool) 75%, transparent); }
+.intro2 .orbit { fill: none; stroke: color-mix(in oklch, var(--color-ink) 14%, transparent); stroke-width: 1; stroke-dasharray: 2 6; }
+.intro2 .pr { fill: color-mix(in oklch, var(--color-accent) 8%, transparent); stroke: var(--color-ink); stroke-width: 2.2; stroke-linejoin: round; }
+.intro2 .head { fill: var(--color-accent); filter: drop-shadow(0 0 6px var(--color-accent)); }
+.intro2 .prog0 { fill: none; stroke: color-mix(in oklch, var(--color-ink) 10%, transparent); stroke-width: 2; }
+.intro2 .prog { fill: none; stroke: var(--color-accent); stroke-width: 3; stroke-linecap: round; transform: rotate(-90deg); transition: stroke-dashoffset .4s ease; filter: drop-shadow(0 0 6px color-mix(in oklch, var(--color-accent) 60%, transparent)); }
+.intro2 .center { display: block; }
+.intro2 .mk { position: absolute; left: 50%; top: 50%; margin: -38px 0 0 -38px; }
+.intro2 .ti { position: absolute; left: 0; right: 0; top: calc(50% + var(--S) / 2 + 6px); justify-content: center; }
+.intro2 .sk.ld { top: calc(50% + var(--S) / 2 + 74px); bottom: auto !important; }
+.intro2 .mk { width: 76px; height: 76px; border-radius: 22px; box-shadow: 0 12px 30px color-mix(in oklch, var(--color-accent) 40%, transparent), inset 0 1px 0 rgba(255,255,255,.35); }
+.intro2 .ti { display: flex; font: 600 clamp(1.8rem, 6vw, 3rem) var(--font-outlier); letter-spacing: .04em; transform-style: preserve-3d; }
+.intro2 .ti span { display: inline-block; transform-origin: 50% 100%; }
+.intro2 .sk.ld { position: absolute; left: 0; right: 0; text-align: center; color: var(--color-muted); font-size: var(--text-sm); }

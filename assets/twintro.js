@@ -1,4 +1,4 @@
-/* TWstock opening intro: a stock chart draws itself, the name types out, an iris opens on the site.
+/* TWstock opening intro: a market "sun" of daily bars sweeps out, the price traces a ring, the name flips up, an iris opens on the site.
    Plays once per tab (a new tab or window); not in automated browsers unless ?intro=1. */
 (() => {
   const robot = navigator.webdriver && !/[?&]intro=1/.test(location.search);
@@ -61,67 +61,63 @@
   function playIntro() {
     const W = innerWidth, H = innerHeight;
     const el = document.createElement("div");
-    el.className = "intro"; el.setAttribute("aria-hidden", "true");
-    let seed = 20261029;                                   /* the same chart every time */
+    el.className = "intro intro2"; el.setAttribute("aria-hidden", "true");
+    let seed = 20261209;                                   /* the same picture every time */
     const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    const N = Math.max(12, Math.min(44, Math.round(W / 34)));
-    const top = H * .22, bot = H * .8;
-    const cs = []; let price = 0;
-    for (let i = 0; i < N; i++) {
-      const o = price, c = o + (rnd() - .4) + .12;
-      cs.push({ o, c, hi: Math.max(o, c) + rnd() * .5, lo: Math.min(o, c) - rnd() * .5 });
-      price = c;
-    }
-    const lo = Math.min(...cs.map(c => c.lo)), hi = Math.max(...cs.map(c => c.hi));
-    const Y = v => bot - (v - lo) / (hi - lo) * (bot - top);
-    const step = W / (N + 1), cw = Math.max(5, step * .5);
-    let candles = "", pts = "";
-    cs.forEach((c, i) => {
-      const x = step * (i + 1), up = c.c >= c.o, LT = isLight(), col = up ? (LT ? "#4f8a6e" : "#8EB69B") : (LT ? "#b9d6c4" : "#2c6354");
-      candles += '<g class="cd"><line x1="' + x + '" x2="' + x + '" y1="' + Y(c.hi) + '" y2="' + Y(c.lo) + '" stroke="' + (LT ? (up ? "#3f7a62" : "#7fa893") : (up ? "#8EB69B" : "#4f8a6e")) + '" stroke-width="1.6"/>' +
-        '<rect x="' + (x - cw / 2) + '" y="' + Y(Math.max(c.o, c.c)) + '" width="' + cw + '" height="' + Math.max(2, Math.abs(Y(c.o) - Y(c.c))) + '" rx="2" fill="' + col + '" stroke="' + (LT ? "#3f7a62" : "#8EB69B") + '" stroke-opacity=".5"/></g>';
-      pts += (i ? "L" : "M") + x + " " + Y(c.c);
+    /* a market "sun": 56 days around a circle, each a bar that grows outward (up days in the accent colour, down days in the chart colour),
+       with the closing price traced as a ring inside them; the loading progress runs round the outside */
+    const N = 56, S = Math.min(W, H) * .64, R0 = S * .25, RB = S * .07, RP = S * .2;
+    const days = []; let px = 0;
+    for (let i = 0; i < N; i++) { const ch = (rnd() - .42) * 1.4; px += ch; days.push({ ch, v: .35 + rnd() * .65 }); }
+    const pmin = Math.min(...days.map((d, i) => days.slice(0, i + 1).reduce((s, x) => s + x.ch, 0))), pmax = Math.max(...days.map((d, i) => days.slice(0, i + 1).reduce((s, x) => s + x.ch, 0)));
+    let acc = 0, bars = "", pts = "";
+    days.forEach((d, i) => {
+      acc += d.ch;
+      const a = i / N * Math.PI * 2 - Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), len = RB * (.45 + d.v * 1.25), up = d.ch >= 0;
+      bars += `<line class="sb ${up ? "u" : "d"}" x1="${(ca * R0).toFixed(1)}" y1="${(sa * R0).toFixed(1)}" x2="${(ca * (R0 + len)).toFixed(1)}" y2="${(sa * (R0 + len)).toFixed(1)}" style="--i:${i}"/>`;
+      const r = RP - S * .05 + (acc - pmin) / (pmax - pmin || 1) * S * .07;
+      pts += (i ? "L" : "M") + (Math.cos(a) * r).toFixed(1) + " " + (Math.sin(a) * r).toFixed(1);
     });
-    const codes = [["2330", "台積電"], ["2317", "鴻海"], ["2454", "聯發科"], ["2412", "中華電"], ["2881", "富邦金"], ["2882", "國泰金"], ["2603", "長榮"], ["0050", "元大台灣50"], ["2308", "台達電"], ["2891", "中信金"]];
-    const tape = off => { const one = codes.map((c, i) => "<span>" + c[0] + " " + c[1] + " <b>" + ((i + off) % 3 ? "▲" : "▼") + "</b></span>").join(""); return '<div class="track">' + one + one + one + one + '</div>'; };
-    el.innerHTML = '<div class="grid"></div>' +
-      '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '">' + candles +
-      '<path class="ln" d="' + pts + '" fill="none" stroke="var(--color-ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '<circle class="dot" r="6" fill="var(--color-accent)" opacity="0"/></svg>' +
-      '<div class="vig"></div>' +
-      '<div class="tape t">' + tape(0) + '</div><div class="tape b">' + tape(1) + '</div>' +
-      '<div class="center"><div class="mk">TW</div><div class="ti"><span class="tx"></span></div><div class="sub">台股研究</div></div>' +
-      '';
+    pts += "Z";
+    const codes = [["2330", "台積電"], ["2317", "鴻海"], ["2454", "聯發科"], ["2412", "中華電"], ["2881", "富邦金"], ["2882", "國泰金"], ["2603", "長榮"], ["0050", "元大台灣50"], ["2308", "台達電"], ["2891", "中信金"], ["3008", "大立光"], ["2382", "廣達"]];
+    const chips = codes.map((c, i) => { const up = rnd() > .4, x = rnd() * 100, d = .55 + rnd() * .45; return `<span class="fchip ${up ? "u" : "d"}" style="--x:${x.toFixed(1)}vw;--d:${d.toFixed(2)};--t:${(9 + rnd() * 7).toFixed(1)}s;--w:${(-rnd() * 12).toFixed(1)}s"><b>${c[0]}</b>${c[1]}<i>${up ? "▲" : "▼"}${(rnd() * 3.5).toFixed(2)}%</i></span>`; }).join("");
+    const CR = S * .46, CL = (2 * Math.PI * CR).toFixed(1);
+    el.innerHTML = '<div class="blob b1"></div><div class="blob b2"></div><div class="dots"></div><div class="chips">' + chips + '</div>' +
+      `<svg class="sun" viewBox="${-S / 2} ${-S / 2} ${S} ${S}" style="width:${S}px;height:${S}px"><g class="spin">${bars}</g>` +
+      `<circle class="orbit" r="${(R0 - S * .012).toFixed(1)}"/><path class="pr" d="${pts}"/><circle class="head" r="5" opacity="0"/>` +
+      `<circle class="prog0" r="${CR.toFixed(1)}"/><circle class="prog" r="${CR.toFixed(1)}" style="stroke-dasharray:${CL};stroke-dashoffset:${CL}"/></svg>` +
+      '<div class="center"><div class="mk">TW</div><div class="ti"></div></div>';
+    el.style.setProperty("--S", S + "px");
     document.body.appendChild(el);
+    const svg = el.querySelector(".sun"), C = el.querySelector(".center"), prog = el.querySelector(".prog");
+    const toScreen = (x, y) => { const r = svg.getBoundingClientRect(); return [r.left + r.width / 2 + x * r.width / S, r.top + r.height / 2 + y * r.height / S]; };
+    el.setProgress = p => { prog.style.strokeDashoffset = String(CL * (1 - p)); };
 
-    /* candles grow one after another */
-    el.querySelectorAll(".cd").forEach((g, i) => g.animate(
-      [{ transform: "scaleY(0)", opacity: 0 }, { transform: "scaleY(1.08)", opacity: 1, offset: .7 }, { transform: "scaleY(1)", opacity: 1 }],
-      { duration: 460, delay: 80 + i * (1000 / N), easing: "cubic-bezier(.2,1,.4,1)", fill: "both" }));
-    /* the closing-price line is traced after them, a bright dot at its head throwing sparks */
-    const ln = el.querySelector(".ln"), dot = el.querySelector(".dot"), L = ln.getTotalLength();
-    ln.style.strokeDasharray = L; ln.style.strokeDashoffset = L;
-    const T0 = performance.now(), T_LINE = 650, D_LINE = 1200;
+    /* the bars sweep out clockwise, the price ring traces after them with a glowing head throwing sparks */
+    el.querySelectorAll(".sb").forEach((b, i) => b.animate([{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "scale(1.12)", offset: .65 }, { opacity: 1, transform: "scale(1)" }],
+      { duration: 520, delay: 75 + i * 8, easing: "cubic-bezier(.2,1.2,.4,1)", fill: "both" }));
+    const pr = el.querySelector(".pr"), head = el.querySelector(".head"), L = pr.getTotalLength();
+    pr.style.strokeDasharray = L; pr.style.strokeDashoffset = L;
+    const T0 = performance.now(), T_LINE = 900, D_LINE = 1300;
     let closed = false;
     (function trace(now) {
       if (closed) return;
       const k = Math.min(Math.max((now - T0 - T_LINE) / D_LINE, 0), 1), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-      ln.style.strokeDashoffset = L * (1 - e);
+      pr.style.strokeDashoffset = L * (1 - e);
       if (k > 0 && k < 1) {
-        const pt = ln.getPointAtLength(L * e);
-        dot.setAttribute("cx", pt.x); dot.setAttribute("cy", pt.y); dot.setAttribute("opacity", "1");
-        spawn(pt.x, pt.y, 2, Object.assign({ v0: 20, v1: 110, l0: .3, l1: .7, s0: 1, s1: 2.4, c: ["#8EB69B", "#DAF1DE"], drag: .92, force: "dark" }, FULL));
-      } else if (k >= 1) dot.setAttribute("opacity", "0");
+        const pt = pr.getPointAtLength(L * e); head.setAttribute("cx", pt.x); head.setAttribute("cy", pt.y); head.setAttribute("opacity", "1");
+        const [sx, sy] = toScreen(pt.x, pt.y); spawn(sx, sy, 2, Object.assign({ v0: 20, v1: 110, l0: .3, l1: .7, s0: 1, s1: 2.4, c: ["#8EB69B", "#DAF1DE"], drag: .92, force: "dark" }, FULL));
+      } else if (k >= 1) head.setAttribute("opacity", "0");
       if (k < 1 || now - T0 < T_LINE + D_LINE + 50) requestAnimationFrame(trace);
     })(T0);
-
-    /* the mark pops, the name types itself out */
-    const mk = el.querySelector(".mk"), tx = el.querySelector(".tx"), sub = el.querySelector(".sub"), C = el.querySelector(".center");
-    mk.animate([{ transform: "scale(.3)", opacity: 0 }, { transform: "scale(1.18)", opacity: 1, offset: .6 }, { transform: "scale(1)", opacity: 1 }],
-      { duration: 620, delay: 1000, easing: "cubic-bezier(.3,1.3,.5,1)", fill: "both" });
-    setTimeout(() => { if (!closed) { const [mx, my] = rectCenter(mk); spawn(mx, my, 46, Object.assign({ v0: 80, v1: 360, l0: .5, l1: 1, s0: 1.2, s1: 3, c: GREENS, drag: .93, force: "dark" }, FULL)); } }, 1150);
-    "TWstock".split("").forEach((ch, i) => setTimeout(() => { if (!closed) tx.textContent += ch; }, 1550 + i * 85));
-    sub.animate([{ opacity: 0, letterSpacing: "1.3em" }, { opacity: 1, letterSpacing: ".5em" }], { duration: 700, delay: 2200, easing: "ease-out", fill: "both" });
+    /* the mark drops into the middle of the sun; the name's letters flip up one by one */
+    const mk = el.querySelector(".mk"), ti = el.querySelector(".ti");
+    mk.animate([{ transform: "translateY(-40px) scale(.4) rotate(-25deg)", opacity: 0, filter: "blur(8px)" }, { transform: "translateY(4px) scale(1.12) rotate(6deg)", opacity: 1, filter: "none", offset: .6 }, { transform: "none", opacity: 1 }],
+      { duration: 700, delay: 600, easing: "cubic-bezier(.3,1.3,.5,1)", fill: "both" });
+    setTimeout(() => { if (!closed) { const [mx, my] = rectCenter(mk); spawn(mx, my, 52, Object.assign({ v0: 80, v1: 380, l0: .5, l1: 1, s0: 1.2, s1: 3, c: GREENS, drag: .93, force: "dark" }, FULL)); } }, 1900);
+    ti.innerHTML = "TWstock".split("").map((ch, i) => `<span style="--k:${i}">${ch}</span>`).join("");
+    ti.querySelectorAll("span").forEach((sp, i) => sp.animate([{ transform: "translateY(.6em) rotateX(-90deg)", opacity: 0, filter: "blur(6px)" }, { transform: "translateY(-.08em) rotateX(12deg)", opacity: 1, filter: "none", offset: .7 }, { transform: "none", opacity: 1 }],
+      { duration: 620, delay: 900 + i * 35, easing: "cubic-bezier(.2,1,.3,1)", fill: "both" }));
 
     /* the way out: a circle opens from the middle and the site shows through it */
     const ring = document.createElement("div");
@@ -131,6 +127,7 @@
       if (closed) return;
       closed = true;
       C.animate([{ transform: "none", opacity: 1 }, { transform: "scale(1.5)", opacity: 0 }], { duration: 520, easing: "cubic-bezier(.23,1,.32,1)", fill: "forwards" });
+      const sv = el.querySelector(".sun"); if (sv) sv.animate([{ transform: "scale(1) rotate(0deg)", opacity: 1 }, { transform: "scale(2.6) rotate(40deg)", opacity: 0 }], { duration: 900, easing: "cubic-bezier(.5,0,.2,1)", fill: "forwards" });   /* the sun bursts outward as the iris opens */
       const R = Math.hypot(W, H) / 2 + 30, t0 = performance.now(), D = 1000;
       ring.style.opacity = "1";
       setTimeout(() => { if (window.twReplayPage) window.twReplayPage(); }, 120);
@@ -161,13 +158,12 @@
     }
     function hideDlg() { if (!dlg) return; const d = dlg; dlg = null; d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" }).onfinish = () => d.remove(); }
     const st = document.createElement("div"); st.className = "sk ld"; st.style.bottom = "84px"; el.appendChild(st);
-    const bar = document.createElement("div"); bar.style.cssText = "position:absolute;left:50%;bottom:64px;width:min(240px,60vw);height:3px;margin-left:calc(min(240px,60vw) / -2);border-radius:3px;background:rgba(127,127,127,.25);overflow:hidden";
-    const fill = document.createElement("i"); fill.style.cssText = "display:block;height:100%;width:0;background:var(--color-accent);border-radius:3px;transition:width .3s ease"; bar.appendChild(fill); el.appendChild(bar);
+    const bar = { remove() {} };   /* the progress runs round the sun (el.setProgress) */
     let preDone = false;
     let coreIn = false, preStarted = false;
     document.addEventListener("twdash:list", () => { listIn = true; }, { once: true });
     try { document.fonts.ready.then(() => { fontsIn = true; }); } catch (e) { fontsIn = true; }
-    setTimeout(() => { played = true; }, 3100);
+    setTimeout(() => { played = true; }, 3800);
     const T_START = performance.now(); let shown = 0;
     (function wait() {
       if (closed) return;
@@ -179,7 +175,7 @@
       const settled = coreIn && (preDone || now - T_START > 9000);
       const prog = Math.max(Math.min((now - T_START) / 20000, 1) * .35, net.total ? net.done / net.total : 0);
       shown = Math.max(shown, settled ? 1 : Math.min(prog, .96));   /* never moves backwards when more requests turn up */
-      fill.style.width = (shown * 100).toFixed(0) + "%";
+      el.setProgress(shown);
       st.textContent = "載入資料中…";
       const offline = navigator.onLine === false, noData = played && !listIn && now - T_START > 6000 && NET.fail > 0 && NET.pend === 0;
       if (!settled && (offline || noData)) showDlg(offline ? "目前沒有網路連線，讀不到資料。連上網路後按「重新嘗試」。" : "資料來源沒有回應，讀不到資料。請稍後按「重新嘗試」。"); else if (dlg && !offline && !noData) hideDlg();
