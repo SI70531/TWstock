@@ -91,6 +91,13 @@
       } else parts.push(`<div class="dcard">${miss("選擇權未平倉讀不到", opt.reason)}</div>`);
       put(out, parts.join(""), animate);
       const atm = $(".oit .atm", out); if (atm) { const box = atm.parentElement; box.scrollTop = Math.max(0, atm.offsetTop - box.clientHeight / 2); }
+      /* every bar grows from the strike price outwards, all together, and a row that scrolls into view draws its own bars */
+      const oit = $(".oit", out); if (oit) {
+        const grow = r => $$(".oic i, .oip i", r).forEach(i => i.animate([{ transform: "scaleX(0)" }, { transform: "none" }], { duration: 750, easing: "cubic-bezier(.3,.7,.3,1)", fill: "backwards" }));
+        const rows = $$(".oirow:not(.oih)", oit); rows.forEach(r => $$(".oic i", r).forEach(i => { i.style.transformOrigin = "right"; })); rows.forEach(r => $$(".oip i", r).forEach(i => { i.style.transformOrigin = "left"; }));
+        if (window.IntersectionObserver) { const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); grow(e.target); } }), { root: oit.scrollHeight > oit.clientHeight + 4 ? oit : null }); rows.forEach(r => io.observe(r)); }
+        else rows.forEach(grow);
+      }
       return;
     }
     if (k === "war") {
