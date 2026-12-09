@@ -35,6 +35,20 @@
       </form>
       <div class="lgwelcome" aria-hidden="true"></div>`;
     host.appendChild(wrap);
+    /* the theme: the aurora's colours come from the accent and the chart colour, the sky and the land take the accent's hue;
+       the light theme gets a dusk sky instead of black night */
+    const rgbOf = (css, f) => { try { const c = document.createElement("canvas"); c.width = c.height = 1; const x = c.getContext("2d"); x.fillStyle = f; x.fillStyle = css; x.fillRect(0, 0, 1, 1); const d = x.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2]]; } catch (e) { return null; } };
+    const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+    const LIGHT_T = document.documentElement.dataset.theme === "light";
+    const accR = rgbOf(cssv("--color-accent"), "#e0b040") || [224, 176, 64], coolR = rgbOf(cssv("--color-cool"), "#3b82c4") || [59, 130, 196];
+    const lift = (c, k) => c.map(v => Math.round(v + (255 - v) * k));
+    PAL.ok = [lift(accR, .15), [57, 235, 170], lift(coolR, .25), lift(accR, .45)];
+    const hueOf = c => { const [r, g, b] = c.map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (!d) return 220; let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return Math.round(h * 60 + 360) % 360; };
+    const HUE = hueOf(accR);
+    const SKY = LIGHT_T ? [`hsl(${HUE} 38% 26%)`, `hsl(${HUE} 42% 44%)`, `hsl(${(HUE + 30) % 360} 55% 72%)`] : [`hsl(${HUE} 45% 5%)`, `hsl(${HUE} 40% 11%)`, `hsl(${HUE} 35% 7%)`];
+    const MTN = LIGHT_T ? [[`hsl(${HUE} 18% 62%)`, `hsl(${HUE} 22% 30%)`], [`hsl(${HUE} 16% 48%)`, `hsl(${HUE} 20% 22%)`]] : [[`hsl(${HUE} 12% 40%)`, `hsl(${HUE} 18% 13%)`], [`hsl(${HUE} 12% 27%)`, `hsl(${HUE} 16% 8%)`]];
+    const LAKE = LIGHT_T ? [`hsla(${HUE}, 30%, 30%, .3)`, `hsla(${HUE}, 30%, 18%, .85)`] : [`hsla(${HUE}, 40%, 5%, .35)`, `hsla(${HUE}, 40%, 4%, .92)`];
+    wrap.style.background = SKY[1];
     const card = wrap.querySelector(".lgcard"), q = s => wrap.querySelector(s);
     const sets = [...wrap.querySelectorAll(".lgcells")], cells = g => [...g.querySelectorAll("input")], val = g => cells(g).map(x => x.value).join("");
     let busy = false, autoT = 0, alive = true;
@@ -80,10 +94,10 @@
         gr.addColorStop(0, top); gr.addColorStop(1, bot); g.fillStyle = gr; g.fill();
       };
       /* the lake: dark, see-through, so the aurora's reflection shows in it */
-      const lake = g.createLinearGradient(0, HOR, 0, H); lake.addColorStop(0, "rgba(6,12,24,.35)"); lake.addColorStop(1, "rgba(4,8,16,.92)");
+      const lake = g.createLinearGradient(0, HOR, 0, H); lake.addColorStop(0, LAKE[0]); lake.addColorStop(1, LAKE[1]);
       g.fillStyle = lake; g.fillRect(0, HOR, W, H - HOR);
-      fillRidge(R1, "#5b6478", "#1b2130"); fillRidge(R2, "#3a4256", "#11151f");
-      g.globalAlpha = .45; fillRidge(R1, "#1b2130", "rgba(10,14,22,0)", true); fillRidge(R2, "#11151f", "rgba(10,14,22,0)", true); g.globalAlpha = 1;
+      fillRidge(R1, MTN[0][0], MTN[0][1]); fillRidge(R2, MTN[1][0], MTN[1][1]);
+      g.globalAlpha = .45; fillRidge(R1, MTN[0][1], "rgba(0,0,0,0)", true); fillRidge(R2, MTN[1][1], "rgba(0,0,0,0)", true); g.globalAlpha = 1;
       /* ripples on the water */
       g.strokeStyle = "rgba(255,255,255,.06)"; g.lineWidth = 1;
       for (let i = 0; i < 9; i++) { const y = HOR + (H - HOR) * (i / 9) ** 1.6 + 6, o = Math.sin(t * .8 + i) * 30; g.beginPath(); g.moveTo(W * .1 + o, y); g.lineTo(W * .9 + o, y); g.stroke(); }
@@ -96,7 +110,7 @@
     function drawAurora(now) {
       const g = gA, w = cA.width, h = cA.height, hor = HOR / 2, t = (now - S.t0) / 1000;
       g.globalCompositeOperation = "source-over";
-      const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, "#03060f"); sky.addColorStop(.6, "#0a1426"); sky.addColorStop(1, "#050a14");
+      const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, SKY[0]); sky.addColorStop(.62, SKY[2]); sky.addColorStop(1, SKY[1]);
       g.fillStyle = sky; g.fillRect(0, 0, w, h);
       g.globalCompositeOperation = "lighter";
       const bands = 3;
@@ -155,7 +169,7 @@
     }
     size(); addEventListener("resize", size); requestAnimationFrame(frame);
     const flare = (v, ms) => { S.It = Math.max(S.It, v); clearTimeout(flare.t); flare.t = setTimeout(() => { if (!busy) S.It = .75; }, ms || 700); };
-    const spark = el => { const [x, y] = rectCenter(el); spawn(x, y, 12, { a0: 0, a1: 6.283, v0: 30, v1: 160, l0: .3, l1: .7, s0: .8, s1: 2.2, c: ["#9ff7dd", "#ffffff", "#b9a4ff"], drag: .9 }); };
+    const spark = el => { const [x, y] = rectCenter(el); spawn(x, y, 12, { a0: 0, a1: 6.283, v0: 30, v1: 160, l0: .3, l1: .7, s0: .8, s1: 2.2, c: [`rgb(${lift(accR, .4)})`, "#ffffff", `rgb(${lift(coolR, .4)})`], drag: .9 }); };
 
     /* ---------- the four boxes ---------- */
     sets.forEach((grp, gi) => {
@@ -224,7 +238,7 @@
       if (!calm()) {
         for (let i = 0; i < 520; i++) {   /* the card breaks into motes that drift up into the aurora */
           const x = r.left + Math.random() * r.width, y = r.top + Math.random() * r.height, a = -Math.PI / 2 + (Math.random() - .5) * 1.3;
-          P.push({ x, y, vx: Math.cos(a) * (40 + Math.random() * 180), vy: Math.sin(a) * (60 + Math.random() * 260), g: -40, drag: .985, life: 0, max: 1.2 + Math.random() * 1.2, s: .8 + Math.random() * 2, c: ["#ffffff", "#c9fff0", "#d9ccff", "#9ff7dd"][(Math.random() * 4) | 0] });
+          P.push({ x, y, vx: Math.cos(a) * (40 + Math.random() * 180), vy: Math.sin(a) * (60 + Math.random() * 260), g: -40, drag: .985, life: 0, max: 1.2 + Math.random() * 1.2, s: .8 + Math.random() * 2, c: ["#ffffff", `rgb(${lift(accR, .5)})`, `rgb(${lift(coolR, .5)})`, `rgb(${lift(accR, .2)})`][(Math.random() * 4) | 0] });
         }
       }
       card.classList.add("gone");

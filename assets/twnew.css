@@ -281,45 +281,45 @@ body.idle-on #dpOverview .wd .wdcell .spax { flex: none; margin-top: 4px; }
 
 /* sign-in (twlogin.js): an aurora over mountains and a lake; the card forms out of its light and dissolves back into it */
 .inlogsolo { position: fixed; inset: 0; z-index: 10000; }
-.lgwrap { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; overflow: auto; padding: 20px; background: #03060f; perspective: 1400px; transition: opacity .9s ease; }
+.lgwrap { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; overflow: auto; padding: 20px; background: var(--bg-0, #e9eff6); perspective: 1400px; transition: opacity .9s ease; }
 .lgwrap.out { opacity: 0; pointer-events: none; }
 .lgaur, .lgland, .lgfx { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; }
 .lgaur { filter: blur(7px) saturate(1.25); transform: scale(1.04); }
 .lgfx { z-index: 3; }
-.lgcard { position: relative; z-index: 2; width: min(100%, 400px); padding: 26px 24px 18px; border-radius: 22px; color: #eaf6ff;
-  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), rgba(160, 255, 225, .14), transparent 70%), linear-gradient(160deg, rgba(30, 60, 80, .52), rgba(12, 22, 40, .62));
-  border: 1px solid rgba(170, 240, 225, .28); box-shadow: 0 30px 80px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .12), 0 0 60px rgba(70, 220, 190, .12);
-  backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3);
+.lgcard { position: relative; z-index: 2; width: min(100%, 400px); padding: 26px 24px 18px; border-radius: 22px; color: var(--color-ink);
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), color-mix(in oklch, var(--color-accent) 22%, transparent), transparent 70%), color-mix(in oklch, var(--color-paper-2) 72%, transparent);
+  border: 1px solid color-mix(in oklch, var(--color-accent) 40%, transparent); box-shadow: 0 30px 80px rgba(0, 0, 0, .4), inset 0 1px 0 rgba(255, 255, 255, .18), 0 0 60px color-mix(in oklch, var(--color-accent) 25%, transparent);
+  backdrop-filter: blur(20px) saturate(1.3); -webkit-backdrop-filter: blur(20px) saturate(1.3);
   opacity: 0; transform: translateY(10px) scale(.97); filter: blur(8px); transition: opacity .7s ease, transform .7s cubic-bezier(.16,1,.3,1), filter .7s ease, border-color .5s, box-shadow .5s; }
 .lgcard.in { opacity: 1; transform: none; filter: none; }
 .lgcard.flip { transform: rotateY(90deg); transition-duration: .26s; }
 .lgcard.gone { opacity: 0; transform: translateY(-14px) scale(1.04); filter: blur(14px); transition-duration: .55s; }
-.lgcard.storm { border-color: rgba(255, 120, 90, .6); box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 0 70px rgba(255, 90, 60, .35); }
-.lgmark { width: 38px; height: 38px; margin-bottom: 14px; display: grid; place-items: center; border-radius: 11px; font: 700 13px var(--font-mono, ui-monospace, monospace); color: #04121a; background: linear-gradient(135deg, #7ff5d8, #8fb8ff); box-shadow: 0 0 18px rgba(120, 240, 210, .5); }
-.lgh { margin: 0 0 4px; font-size: 1.45rem; font-weight: 700; color: #fff; }
-.lgp { margin: 0 0 12px; font-size: .86rem; line-height: 1.6; color: rgba(220, 238, 250, .7); }
-.lglab { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 6px; font-size: .8rem; color: rgba(220, 238, 250, .7); }
-.lgeye { border: 0; background: none; color: rgba(220, 238, 250, .7); font: inherit; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
-.lgeye:hover { color: #fff; }
+.lgcard.storm { border-color: color-mix(in oklch, var(--color-up) 70%, transparent); box-shadow: 0 30px 80px rgba(0, 0, 0, .45), 0 0 70px color-mix(in oklch, var(--color-up) 40%, transparent); }
+.lgmark { width: 38px; height: 38px; margin-bottom: 14px; display: grid; place-items: center; border-radius: 11px; font: 700 13px var(--font-mono, ui-monospace, monospace); color: var(--color-accent-ink); background: var(--color-accent); box-shadow: 0 0 18px color-mix(in oklch, var(--color-accent) 60%, transparent); }
+.lgh { margin: 0 0 4px; font-size: 1.45rem; font-weight: 700; color: var(--color-ink); }
+.lgp { margin: 0 0 12px; font-size: .86rem; line-height: 1.6; color: var(--color-muted); }
+.lglab { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 6px; font-size: .8rem; color: var(--color-muted); }
+.lgeye { border: 0; background: none; color: var(--color-muted); font: inherit; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+.lgeye:hover { color: var(--color-ink); }
 .lgcells { display: flex; gap: 10px; }
 .lgcells.bad { animation: lgShake .4s; }
-.lgcells.bad input { border-color: rgba(255, 110, 90, .9); }
+.lgcells.bad input { border-color: var(--color-up); }
 .lgcell { flex: 1; }
-.lgcell input { width: 100%; height: 58px; padding: 0; text-align: center; font: 600 24px var(--font-mono, ui-monospace, monospace); color: #fff; background: rgba(4, 12, 24, .55); border: 1px solid rgba(170, 240, 225, .25); border-radius: 13px; caret-color: #7ff5d8; transition: border-color .2s, box-shadow .2s, transform .2s, background .2s; }
-.lgcell input:focus { outline: none; border-color: #7ff5d8; box-shadow: 0 0 0 4px rgba(127, 245, 216, .18), 0 0 22px rgba(127, 245, 216, .25); transform: translateY(-2px); }
-.lgcell input.on { border-color: rgba(127, 245, 216, .8); background: rgba(40, 110, 100, .35); box-shadow: 0 0 16px rgba(127, 245, 216, .3); }
+.lgcell input { width: 100%; height: 58px; padding: 0; text-align: center; font: 600 24px var(--font-mono, ui-monospace, monospace); color: var(--color-ink); background: color-mix(in oklch, var(--color-paper) 70%, transparent); border: 1px solid var(--color-rule-2); border-radius: 13px; caret-color: var(--color-accent); transition: border-color .2s, box-shadow .2s, transform .2s, background .2s; }
+.lgcell input:focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 4px color-mix(in oklch, var(--color-accent) 22%, transparent), 0 0 22px color-mix(in oklch, var(--color-accent) 30%, transparent); transform: translateY(-2px); }
+.lgcell input.on { border-color: var(--color-accent); background: color-mix(in oklch, var(--color-accent) 16%, var(--color-paper-2)); box-shadow: 0 0 16px color-mix(in oklch, var(--color-accent) 35%, transparent); }
 .lgcard.wait .lgcell input { animation: lgPulse 1s ease-in-out infinite; }
 .lgconfirm, .lggo { display: none; }
 .lgcard[data-mode="register"] .lgconfirm { display: block; }
 .lgcard[data-mode="register"] .lggo { display: flex; }
-.lggo { align-items: center; justify-content: center; width: 100%; min-height: 44px; margin-top: 16px; border: 0; border-radius: 12px; font: inherit; font-weight: 700; cursor: pointer; color: #04121a; background: linear-gradient(90deg, #7ff5d8, #8fb8ff); box-shadow: 0 0 22px rgba(127, 245, 216, .35); transition: filter .2s, transform .15s; }
+.lggo { align-items: center; justify-content: center; width: 100%; min-height: 44px; margin-top: 16px; border: 0; border-radius: 12px; font: inherit; font-weight: 700; cursor: pointer; color: var(--color-accent-ink); background: linear-gradient(90deg, var(--color-accent), color-mix(in oklch, var(--color-accent) 55%, var(--color-cool))); box-shadow: 0 0 22px color-mix(in oklch, var(--color-accent) 40%, transparent); transition: filter .2s, transform .15s; }
 .lggo:hover { filter: brightness(1.08); } .lggo:active { transform: scale(.98); }
-.lgmsg { min-height: 1.4em; margin: 10px 0 0; font-size: .86rem; color: rgba(220, 238, 250, .75); }
-.lgmsg.err { color: #ff9a85; }
-.lglinks { margin-top: 4px; font-size: .86rem; color: rgba(220, 238, 250, .7); }
-.lglink { border: 0; background: none; color: #fff; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 2px 0; font: inherit; }
+.lgmsg { min-height: 1.4em; margin: 10px 0 0; font-size: .86rem; color: var(--color-muted); }
+.lgmsg.err { color: var(--color-up); }
+.lglinks { margin-top: 4px; font-size: .86rem; color: var(--color-muted); }
+.lglink { border: 0; background: none; color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 2px 0; font: inherit; }
 .lgwelcome { position: fixed; left: 0; right: 0; top: 46%; z-index: 4; text-align: center; font-size: clamp(1.8rem, 5vw, 3.2rem); font-weight: 700; letter-spacing: .06em; color: #0b1a24; opacity: 0; filter: blur(12px); transform: translateY(16px); pointer-events: none; transition: opacity 1s .45s ease, filter 1s .45s ease, transform 1s .45s cubic-bezier(.16,1,.3,1); text-shadow: 0 0 30px rgba(255, 255, 255, .9); }
 .lgwelcome.on { opacity: 1; filter: none; transform: none; }
 @keyframes lgShake { 0%,100% { transform: none; } 20% { transform: translateX(-9px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
-@keyframes lgPulse { 0%,100% { box-shadow: 0 0 10px rgba(127, 245, 216, .25); } 50% { box-shadow: 0 0 26px rgba(127, 245, 216, .6); } }
+@keyframes lgPulse { 0%,100% { box-shadow: 0 0 10px color-mix(in oklch, var(--color-accent) 30%, transparent); } 50% { box-shadow: 0 0 28px color-mix(in oklch, var(--color-accent) 70%, transparent); } }
 @media (max-width: 480px) { .lgcard { padding: 22px 18px 16px; } .lgh { font-size: 1.3rem; } .lgcell input { height: 54px; } }
