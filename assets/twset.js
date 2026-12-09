@@ -55,8 +55,8 @@
       } catch (e) {}
       return of(u, o);
     };
-    async function login(a) {
-      const r = await of(W + "/tw/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ a }) }).catch(() => null);
+    async function login(a, mode) {
+      const r = await of(W + "/tw/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ a, mode: mode === "register" ? "register" : "login" }) }).catch(() => null);
       if (!r) throw new Error("連不上伺服器，請確認網路後再試。");
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) throw new Error((j.error && j.error.message) || "登入失敗（HTTP " + r.status + "）");

@@ -85,7 +85,10 @@ export default {
       const a = String((b && b.a) || ""); if (!/^\d{4}$/.test(a)) return fail(400, "BAD_CODE", "登入碼是 4 位數字");
       const g = await guard(env, "login:" + ip, "ai", { hr: LOGIN_HOUR, day: LOGIN_DAY });
       if (g.blocked) return fail(429, "RESOURCE_EXHAUSTED", "這個網路試太多次了，" + (g.day ? "明天" : "一小時後") + "再試", { "Retry-After": String(g.aiWait || 3600) });
+      const mode = b && b.mode === "register" ? "register" : b && b.mode === "login" ? "login" : "";
       const all = await accts(), isNew = !all[a];
+      if (mode === "login" && isNew) return fail(404, "NO_ACCOUNT", "沒有這組登入碼，要開新帳號請按「註冊」");
+      if (mode === "register" && !isNew) return fail(409, "TAKEN", "這組號碼已經有人用了，換一組");
       if (isNew) { if (Object.keys(all).length >= ACCT_MAX) return fail(403, "FULL", "帳號數已滿，請用已經有的登入碼"); all[a] = { t: Date.now() }; await pmStore(env, "kv", { k: "accts", set: all }); }
       return json({ ok: 1, isNew }, 200, { "Cache-Control": "no-store" });
     }

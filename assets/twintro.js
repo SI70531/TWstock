@@ -190,27 +190,9 @@
 
   /* the last step of the intro (or, when the intro does not play, a screen of its own): an account. A device that already signed in goes straight on; otherwise a 4-digit login code is asked for */
   function signIn(done, el) {
-    const A = window.twAcct; if (!A || A.get()) { done(); return; }
+    const A = window.twAcct; if (!A || A.get() || !window.twLogin) { done(); return; }
     if (el.classList.contains("intro")) el.removeAttribute("aria-hidden");
-    const box = document.createElement("div");
-    box.className = "inlog"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-labelledby", "inlogh");
-    box.innerHTML = '<form class="inlogc" novalidate><b id="inlogh">輸入登入碼</b><p class="inlogs">4 位數字。第一次用的號碼會開一個新帳號，之後在任何裝置輸入同一組號碼，就會看到同樣的持股、自選股和模擬交易。</p><input class="inlogi" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" aria-label="4 位數登入碼" placeholder="0000"><p class="inlogm" role="status"></p><button type="submit" class="inlogb">進入</button></form>';
-    el.appendChild(box);
-    const f = box.querySelector("form"), inp = box.querySelector(".inlogi"), msg = box.querySelector(".inlogm"), btn = box.querySelector(".inlogb");
-    f.animate([{ opacity: 0, transform: "translateY(16px) scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 500, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
-    setTimeout(() => inp.focus(), 60);
-    inp.addEventListener("input", () => { inp.value = inp.value.replace(/\D/g, "").slice(0, 4); msg.textContent = ""; });
-    f.addEventListener("submit", async e => {
-      e.preventDefault(); const a = inp.value;
-      if (!/^\d{4}$/.test(a)) { msg.textContent = "請輸入 4 位數字。"; f.animate([{ transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "none" }], { duration: 240 }); return; }
-      btn.disabled = true; msg.textContent = "登入中…";
-      try {
-        const r = await A.login(a);
-        if (r.reload) { location.reload(); return; }
-        box.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" }).onfinish = () => box.remove();
-        if (el.classList.contains("intro")) el.setAttribute("aria-hidden", "true"); done();
-      } catch (err) { btn.disabled = false; msg.textContent = (err && err.message) || "登入失敗，請再試一次。"; }
-    });
+    window.twLogin.open(el, r => { if (r && r.reload) { location.reload(); return; } if (el.classList.contains("intro")) el.setAttribute("aria-hidden", "true"); done(); });
   }
   function soloSignIn() {
     const go = () => { if (!window.twAcct || window.twAcct.get()) return; const host = document.createElement("div"); host.className = "inlogsolo"; document.body.appendChild(host); signIn(() => host.remove(), host); };
