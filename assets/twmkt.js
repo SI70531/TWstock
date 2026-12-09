@@ -95,7 +95,8 @@
       const oit = $(".oit", out); if (oit) {
         const grow = r => $$(".oic i, .oip i", r).forEach(i => i.animate([{ transform: "scaleX(0)" }, { transform: "none" }], { duration: 750, easing: "cubic-bezier(.3,.7,.3,1)", fill: "backwards" }));
         const rows = $$(".oirow:not(.oih)", oit); rows.forEach(r => $$(".oic i", r).forEach(i => { i.style.transformOrigin = "right"; })); rows.forEach(r => $$(".oip i", r).forEach(i => { i.style.transformOrigin = "left"; }));
-        if (window.IntersectionObserver) { const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); grow(e.target); } }), { root: oit.scrollHeight > oit.clientHeight + 4 ? oit : null }); rows.forEach(r => io.observe(r)); }
+        /* each row is its own unit: it draws when it comes into view, and again every time it is scrolled back into view (leaving for under 0.1 s does not count as leaving) */
+        if (window.IntersectionObserver) { const left = new WeakMap(), io = new IntersectionObserver(es => es.forEach(e => { const r = e.target; if (!e.isIntersecting) { left.set(r, performance.now()); return; } const t = left.get(r); if (t == null || performance.now() - t >= 100) grow(r); }), { root: oit }); rows.forEach(r => io.observe(r)); }
         else rows.forEach(grow);
       }
       return;
