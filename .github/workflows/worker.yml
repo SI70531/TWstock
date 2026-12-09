@@ -5,10 +5,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["tools/twstock-worker.js", "tools/worker/**", "tools/wrangler.toml", ".github/workflows/worker.yml"]
+    paths: ["tools/twstock-worker.js", "tools/worker/**", "tools/wrangler.toml", "tests/worker.test.mjs", ".github/workflows/worker.yml"]
 jobs:
   deploy:
-    continue-on-error: true
     runs-on: ubuntu-latest
     env:
       HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
