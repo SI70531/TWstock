@@ -477,6 +477,7 @@
       </div>`;
     const box = $("#dpOverview");
     $(".msearch", box).addEventListener("input", e => { VIEW.q = e.target.value.trim(); VIEW.dist = null; VIEW.shown = 50; paintTable(true); });
+    root.addEventListener("hold:done", e => { const st = e.target.closest(".wlbtn.in"); if (st) { toggleWatch(st.dataset.code, listIdx()); paintTable(false); } });   /* − held down: out of this list */
     root.addEventListener("click", e => {
       if (!e.target.closest("#dpOverview, #dpPre, #dpList, #dpChip, #dpInd, #dpRev")) return;
       const p = e.target.closest("[data-preset]");
@@ -565,7 +566,8 @@
     if (!/^w[1-5]$/.test(VIEW.preset)) return "";
     const n = listIdx() + 1, inL = LISTS[n - 1].includes(s.code);
     if (inL && ARM.code === s.code && ARM.list === n - 1) return `<button type="button" class="wlbtn in arm" data-code="${esc(s.code)}" aria-label="確定從自選${n}移除 ${esc(s.name)}">確定移除</button>`;
-    return `<button type="button" class="wlbtn${inL ? " in" : ""}" data-code="${esc(s.code)}" aria-label="${inL ? "從" : "加入"}自選${n}${inL ? "移除" : ""} ${esc(s.name)}">${inL ? "−" : "＋"}</button>`;
+    return inL ? `<button type="button" class="wlbtn in phold" data-code="${esc(s.code)}" data-hold="900" data-hold-done="已移除" title="按住移除" aria-label="按住從自選${n}移除 ${esc(s.name)}">−</button>`   /* hold to remove (twpill.js) */
+      : `<button type="button" class="wlbtn" data-code="${esc(s.code)}" aria-label="加入自選${n} ${esc(s.name)}">＋</button>`;
   };
   /* the ＋ on a search result opens a small menu: tap 自選1–5 to add or remove */
   let menuEl = null;
@@ -611,8 +613,10 @@
   /* the stock page's own button: 加入自選股 asks which list; 移出自選股 asks to confirm (and which list when it is in several) */
   function swlPaint() {
     const b = $("#dpStock .swl"); if (!b) return;
-    const inn = LISTS.some(l => l.includes(CODE)), t = inn ? "移出自選股" : "加入自選股";
+    const ins = LISTS.map((l, i) => l.includes(CODE) ? i : -1).filter(i => i >= 0), inn = ins.length > 0, one = ins.length === 1, t = one ? "按住移出自選股" : inn ? "移出自選股" : "加入自選股";
     b.setAttribute("aria-pressed", String(inn));
+    /* in one list: hold to take it out (twpill.js); in several, a click still asks which */
+    if (one) { b.dataset.hold = "1000"; b.dataset.holdDone = "已移出自選" + (ins[0] + 1); b.classList.add("phold"); } else { delete b.dataset.hold; delete b.dataset.holdDone; b.classList.remove("phold"); }
     if (b.textContent !== t) b.textContent = t;
   }
   function swlClick() {
@@ -1848,6 +1852,7 @@
     chartInput($(".cbox", box), box);
     $(".askform", box).addEventListener("submit", e => { e.preventDefault(); askRun($(".askin", box).value); });
     $(".askchips", box).addEventListener("click", e => { const c = e.target.closest("[data-q]"); if (c) askRun(c.dataset.q); });
+    box.addEventListener("hold:done", e => { if (!e.target.closest("[data-swl]")) return; const i = LISTS.findIndex(l => l.includes(CODE)); if (i >= 0) toggleWatch(CODE, i); swlPaint(); });
     box.addEventListener("click", e => {
       if (e.target.closest("#dpLab")) return;                 /* the research tools handle their own clicks */
       if (e.target.closest(".sback")) { goBack(); return; }

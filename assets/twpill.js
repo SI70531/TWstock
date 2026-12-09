@@ -137,8 +137,33 @@
     new MutationObserver(() => place(true)).observe(row, { subtree: true, attributes: true, attributeFilter: ["aria-pressed"] });
     new ResizeObserver(() => { last = null; place(false); }).observe(row);
   }
-  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; (n.matches && n.matches(".setrow") ? [n] : $$(".setrow", n)).forEach(r => { if ($$(".chip[data-v]", r).length > 1) knob(r); }); })))
-    .observe(document.body, { childList: true, subtree: true });
+  /* settings rows, and any row of chips where exactly one is chosen (sub-menus such as 外資連買 / 外資連賣) */
+  const knobbable = r => { const c = $$(":scope > .chip[aria-pressed]", r); return c.length > 1 && c.length === $$(":scope > .chip", r).length && c.filter(x => x.getAttribute("aria-pressed") === "true").length === 1; };
+  const scanKnobs = root => {
+    (root.matches && root.matches(".setrow") ? [root] : $$(".setrow", root)).forEach(r => { if ($$(".chip[data-v]", r).length > 1) knob(r); });
+    (root.matches && root.matches(".chips") ? [root] : $$(".chips", root)).forEach(r => { if (knobbable(r)) knob(r); });
+  };
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) scanKnobs(n); }))).observe(document.body, { childList: true, subtree: true });
+  scanKnobs(document.body);
+
+  /* ---------- the menus' own sliding highlights (sidebar, bottom bar, sub-tabs) stretch along the way, like a liquid switch ---------- */
+  const HL = ".side nav .sb-hl, .apppill > .ap-hl, .anasub > i, .hmseg > i";
+  const pos = el => { const m = (el.style.transform || "").match(/translate([XY]?)\(\s*(-?[\d.]+)px(?:\s*,\s*(-?[\d.]+)px)?/); if (!m) return null; return m[1] === "Y" ? { x: 0, y: +m[2] } : { x: +m[2], y: m[3] ? +m[3] : 0 }; };
+  function stretchy(el) {
+    if (el.__ps) return; el.__ps = true; let last = pos(el);
+    new MutationObserver(() => {
+      const p = pos(el); if (!p) return;
+      const was = last; last = p; if (!was || calm()) return;
+      const dx = p.x - was.x, dy = p.y - was.y, d = Math.hypot(dx, dy); if (d < 4) return;
+      if (el.parentElement && el.parentElement.classList.contains("dragging")) return;   /* a finger is dragging it: it follows the finger */
+      const k = Math.min(.45, .12 + d / 600), vert = Math.abs(dy) > Math.abs(dx);
+      const a = vert ? `${1 - k * .35} ${1 + k}` : `${1 + k} ${1 - k * .35}`, b = vert ? `${1 + k * .12} ${1 - k * .2}` : `${1 - k * .2} ${1 + k * .12}`;
+      el.animate([{ scale: "1 1" }, { scale: a, offset: .38 }, { scale: b, offset: .75 }, { scale: "1 1" }], { duration: 560, easing: "cubic-bezier(.3,.8,.3,1)" });
+    }).observe(el, { attributes: true, attributeFilter: ["style"] });
+  }
+  const scanHl = root => $$(HL, root).forEach(stretchy);
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (n.matches && n.matches(HL)) stretchy(n); scanHl(n); } }))).observe(document.body, { childList: true, subtree: true });
+  scanHl(document.body);
 
   /* ---------- share bloom on a stock page ---------- */
   const SAT = [["copy", '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>', "複製連結"],

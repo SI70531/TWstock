@@ -52,8 +52,8 @@
 .pal-bud.none { border-color: color-mix(in oklch, var(--color-up) 50%, transparent); } .pal-bud.none i { background: var(--color-up); box-shadow: none; }
 
 /* the knob that slides and stretches between the choices of a settings row */
-.setrow.pk { position: relative; isolation: isolate; }
-.setrow.pk .chip[aria-pressed="true"] { background: transparent !important; border-color: transparent !important; }
+.pk { position: relative; isolation: isolate; }
+.pk > .chip[aria-pressed="true"] { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
 .pknob { position: absolute; left: 0; top: 0; z-index: -1; border-radius: 999px; pointer-events: none; transform-origin: 50% 50%;
   background: color-mix(in oklch, var(--color-accent) 24%, transparent); border: 1px solid var(--color-accent); box-shadow: 0 0 14px color-mix(in oklch, var(--color-accent) 30%, transparent), inset 0 1px 0 rgba(255,255,255,.25); transition: opacity .2s; }
 
