@@ -5,7 +5,13 @@ const gemDay = () => new Date().toLocaleDateString("en-CA", { timeZone: "America
 /* how many Gemini requests a day the key can make, summed over the models in use (learned figures where known) */
 async function gemCapacity(env) {
   const cap = ((await pmStore(env, "kv", { k: "gemcap" })).v) || {};
-  return (await gemList(env)).reduce((s, m) => s + (cap[m] >= 0 && cap[m] !== undefined ? cap[m] : GEM_RPD_GUESS), 0);
+  return (await gemList(env)).reduce((s, m) => s + (cap[m] >= 0 && cap[m] !== undefined ? cap[m] : gemGuess(m)), 0);
+}
+/* a model's free requests per day before the Worker has seen it run out: the figures reported for the free tier (Gemma 4 1,500; 3.1 Flash-Lite 500; Flash 20) */
+function gemGuess(m) {
+  if (/^gemma/.test(m)) return 1500;
+  if (/^gemini-3\.1-flash-lite/.test(m)) return 500;
+  return GEM_RPD_GUESS;
 }
 /* each account's share of the day, never less than 1 */
 /* what an account has left today (for the settings page) */
@@ -14,7 +20,7 @@ export async function acctQuota(env, acct) {
   const used = u.day === gemDay() ? (u.n[acct] || 0) : 0;
   return { lim, used, left: Math.max(0, lim - used), models: (await gemList(env)).length };
 }
-export async function acctDaily(env) { return Math.max(1, Math.floor((await gemCapacity(env) - GEM_RESERVE) / ACCT_PLAN)); }
+export async function acctDaily(env) { const n = Object.keys(((await pmStore(env, "kv", { k: "accts" })).v) || {}).length; return Math.max(1, Math.floor((await gemCapacity(env) - GEM_RESERVE) / Math.max(ACCT_PLAN, n))); }   /* shared by at least ACCT_PLAN accounts, more if more have registered */
 /* count one Gemini answer per model for the day; when a model says its daily quota is spent, what it managed today becomes its learned capacity */
 async function gemNote(env, model, out) {
   try {

@@ -279,81 +279,47 @@ body.idle-on #dpOverview .wd .wdcell .spax { flex: none; margin-top: 4px; }
 .accmsg { flex-basis: 100%; margin: 0; color: var(--color-up); }
 .accmsg:empty { display: none; }
 
-/* sign-in (twlogin.js): a 4-digit login code, 登入 / 註冊 on one card, the orbit → ring → check animation */
+/* sign-in (twlogin.js): an aurora over mountains and a lake; the card forms out of its light and dissolves back into it */
 .inlogsolo { position: fixed; inset: 0; z-index: 10000; }
-.lgwrap { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; overflow: auto; padding: 20px; pointer-events: auto; perspective: 1400px; background: color-mix(in oklch, var(--color-paper, #111) 45%, transparent); backdrop-filter: blur(12px); transition: opacity .45s ease; }
+.lgwrap { position: fixed; inset: 0; z-index: 10000; display: grid; place-items: center; overflow: auto; padding: 20px; background: #03060f; perspective: 1400px; transition: opacity .9s ease; }
 .lgwrap.out { opacity: 0; pointer-events: none; }
-.lgwrap.out .lgcard { transform: scale(1.12); filter: blur(10px); transition: transform .5s cubic-bezier(.5,0,.8,.4), filter .5s ease; }
-.lgcard { position: relative; width: min(100%, 440px); overflow: hidden; border: 1px solid var(--glass-line-2, var(--color-rule-2)); border-radius: 22px;
-  background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 0%), color-mix(in oklch, var(--color-accent) 22%, transparent), transparent 70%), var(--glass-strong, var(--color-paper-2));
-  color: var(--color-ink); box-shadow: 0 30px 80px rgba(0,0,0,.35); backdrop-filter: blur(22px); transition: transform .26s ease, box-shadow .6s ease, border-color .6s ease; }
-.lgcard.flip { transform: rotateY(90deg); }
-.lgcard[data-glow="1"] { border-color: var(--color-accent); animation: lgGlow 1.2s ease-in-out infinite; }
-.lgmain { padding: 26px 26px 20px; }
-.lgprompt { font: 600 12.5px var(--font-mono, ui-monospace, monospace); color: var(--color-accent); }
-.lgprompt::before { content: "$ "; opacity: .6; }
-.lgh { margin: 6px 0; font-size: 1.5rem; line-height: 1.25; font-weight: 700; }
-.lgp { margin: 0 0 14px; color: var(--color-muted); font-size: .9rem; line-height: 1.6; }
-.lglab { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 6px; font-size: .82rem; color: var(--color-muted); }
-.lgeye { border: 0; background: none; color: var(--color-muted); font: inherit; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
-.lgeye:hover { color: var(--color-ink); }
+.lgaur, .lgland, .lgfx { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; }
+.lgaur { filter: blur(7px) saturate(1.25); transform: scale(1.04); }
+.lgfx { z-index: 3; }
+.lgcard { position: relative; z-index: 2; width: min(100%, 400px); padding: 26px 24px 18px; border-radius: 22px; color: #eaf6ff;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), rgba(160, 255, 225, .14), transparent 70%), linear-gradient(160deg, rgba(30, 60, 80, .52), rgba(12, 22, 40, .62));
+  border: 1px solid rgba(170, 240, 225, .28); box-shadow: 0 30px 80px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .12), 0 0 60px rgba(70, 220, 190, .12);
+  backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  opacity: 0; transform: translateY(10px) scale(.97); filter: blur(8px); transition: opacity .7s ease, transform .7s cubic-bezier(.16,1,.3,1), filter .7s ease, border-color .5s, box-shadow .5s; }
+.lgcard.in { opacity: 1; transform: none; filter: none; }
+.lgcard.flip { transform: rotateY(90deg); transition-duration: .26s; }
+.lgcard.gone { opacity: 0; transform: translateY(-14px) scale(1.04); filter: blur(14px); transition-duration: .55s; }
+.lgcard.storm { border-color: rgba(255, 120, 90, .6); box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 0 70px rgba(255, 90, 60, .35); }
+.lgmark { width: 38px; height: 38px; margin-bottom: 14px; display: grid; place-items: center; border-radius: 11px; font: 700 13px var(--font-mono, ui-monospace, monospace); color: #04121a; background: linear-gradient(135deg, #7ff5d8, #8fb8ff); box-shadow: 0 0 18px rgba(120, 240, 210, .5); }
+.lgh { margin: 0 0 4px; font-size: 1.45rem; font-weight: 700; color: #fff; }
+.lgp { margin: 0 0 12px; font-size: .86rem; line-height: 1.6; color: rgba(220, 238, 250, .7); }
+.lglab { display: flex; align-items: center; justify-content: space-between; margin: 12px 0 6px; font-size: .8rem; color: rgba(220, 238, 250, .7); }
+.lgeye { border: 0; background: none; color: rgba(220, 238, 250, .7); font: inherit; cursor: pointer; padding: 2px 6px; border-radius: 6px; }
+.lgeye:hover { color: #fff; }
 .lgcells { display: flex; gap: 10px; }
 .lgcells.bad { animation: lgShake .4s; }
-.lgcells.bad input { border-color: var(--color-up); }
+.lgcells.bad input { border-color: rgba(255, 110, 90, .9); }
 .lgcell { flex: 1; }
-.lgcell input { width: 100%; height: 62px; padding: 0; text-align: center; font: 600 26px var(--font-mono, ui-monospace, monospace); color: var(--color-ink); background: var(--color-paper-2); border: 1px solid var(--color-rule-2); border-radius: 14px; caret-color: var(--color-accent); transition: border-color .2s, box-shadow .2s, transform .2s, background .2s; }
-.lgcell input:focus { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 4px color-mix(in oklch, var(--color-accent) 25%, transparent); transform: translateY(-2px); }
-.lgcell input.on { border-color: var(--color-accent); background: color-mix(in oklch, var(--color-accent) 14%, var(--color-paper-2)); }
+.lgcell input { width: 100%; height: 58px; padding: 0; text-align: center; font: 600 24px var(--font-mono, ui-monospace, monospace); color: #fff; background: rgba(4, 12, 24, .55); border: 1px solid rgba(170, 240, 225, .25); border-radius: 13px; caret-color: #7ff5d8; transition: border-color .2s, box-shadow .2s, transform .2s, background .2s; }
+.lgcell input:focus { outline: none; border-color: #7ff5d8; box-shadow: 0 0 0 4px rgba(127, 245, 216, .18), 0 0 22px rgba(127, 245, 216, .25); transform: translateY(-2px); }
+.lgcell input.on { border-color: rgba(127, 245, 216, .8); background: rgba(40, 110, 100, .35); box-shadow: 0 0 16px rgba(127, 245, 216, .3); }
+.lgcard.wait .lgcell input { animation: lgPulse 1s ease-in-out infinite; }
 .lgconfirm, .lggo { display: none; }
 .lgcard[data-mode="register"] .lgconfirm { display: block; }
 .lgcard[data-mode="register"] .lggo { display: flex; }
-.lggo { align-items: center; justify-content: center; width: 100%; min-height: 46px; margin-top: 18px; border: 0; border-radius: 12px; background: var(--color-accent); color: var(--color-accent-ink); font: inherit; font-weight: 700; cursor: pointer; transition: filter .2s, transform .15s; }
+.lggo { align-items: center; justify-content: center; width: 100%; min-height: 44px; margin-top: 16px; border: 0; border-radius: 12px; font: inherit; font-weight: 700; cursor: pointer; color: #04121a; background: linear-gradient(90deg, #7ff5d8, #8fb8ff); box-shadow: 0 0 22px rgba(127, 245, 216, .35); transition: filter .2s, transform .15s; }
 .lggo:hover { filter: brightness(1.08); } .lggo:active { transform: scale(.98); }
-.lgmsg { min-height: 1.4em; margin: 10px 0 0; font-size: .88rem; color: var(--color-muted); }
-.lgmsg.err { color: var(--color-up); }
-.lglinks { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 4px; font-size: .88rem; color: var(--color-muted); }
-.lglink { border: 0; background: none; color: var(--color-ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 2px 0; font: inherit; }
-.lgfx { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 10001; }
-.lgover { position: absolute; inset: 0; z-index: 2; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 24px; text-align: center; background: var(--glass-strong, var(--color-paper-2)); }
-.lgover[data-stage] { display: flex; animation: lgFade .3s ease-out; }
-.lgcard:has(.lgover[data-stage]) .lgmain { visibility: hidden; }
-.lgover h3 { margin: 6px 0 0; font-size: 1.3rem; }
-.lgover p { margin: 0; color: var(--color-muted); font-size: .88rem; }
-.lgverify, .lgdone { display: none; flex-direction: column; align-items: center; gap: 6px; }
-.lgover[data-stage="orbit"] .lgverify, .lgover[data-stage="verify"] .lgverify { display: flex; }
-.lgover[data-stage="done"] .lgdone { display: flex; }
-.lgorbit { display: none; position: relative; width: 190px; height: 150px; margin-bottom: 8px; background: radial-gradient(circle, color-mix(in oklch, var(--color-accent) 35%, transparent), transparent 62%); animation: lgBreathe 1s ease-in-out infinite; }
-.lgover[data-stage="orbit"] .lgring { display: none; }
-.lgover[data-stage="orbit"] .lgorbit { display: block; }
-.lgorbit .tile { position: absolute; left: 50%; top: 50%; width: 50px; height: 58px; margin: -29px 0 0 -25px; display: grid; place-items: center; border-radius: 13px; background: var(--color-paper-2); border: 1px solid var(--color-accent); font: 600 24px var(--font-mono, ui-monospace, monospace); color: var(--color-ink); box-shadow: 0 8px 22px rgba(0,0,0,.3), 0 0 14px color-mix(in oklch, var(--color-accent) 45%, transparent); will-change: transform; }
-.lgorbit::before, .lgorbit::after { content: ""; position: absolute; left: 50%; top: 50%; border-radius: 50%; border: 1.5px dashed color-mix(in oklch, var(--color-accent) 60%, transparent); }
-.lgorbit::before { width: 168px; height: 168px; margin: -84px 0 0 -84px; animation: lgSpin 3.4s linear infinite; }
-.lgorbit::after { width: 112px; height: 112px; margin: -56px 0 0 -56px; border-style: dotted; animation: lgSpin 2.2s linear infinite reverse; }
-.lgring { position: relative; width: 104px; height: 104px; margin-bottom: 8px; }
-.lgover[data-stage="verify"] .lgring { animation: lgRingPop .55s cubic-bezier(.2,1.5,.4,1); }
-.lgring::before { content: ""; position: absolute; inset: -11px; border-radius: 50%; border: 1.5px dashed color-mix(in oklch, var(--color-accent) 55%, transparent); animation: lgSpin 7s linear infinite; }
-.lgring::after { content: ""; position: absolute; inset: -22px; border-radius: 50%; border: 1px dotted color-mix(in oklch, var(--color-accent) 35%, transparent); animation: lgSpin 11s linear infinite reverse; }
-.lgring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-.lgring .trk { fill: none; stroke: var(--color-rule-2); stroke-width: 6; }
-.lgring .arc { fill: none; stroke: var(--color-accent); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 264; stroke-dashoffset: 264; filter: drop-shadow(0 0 6px color-mix(in oklch, var(--color-accent) 70%, transparent)); }
-.lgring .pct { position: absolute; inset: 0; display: grid; place-items: center; font: 600 24px var(--font-mono, ui-monospace, monospace); font-variant-numeric: tabular-nums; text-shadow: 0 0 14px color-mix(in oklch, var(--color-accent) 80%, transparent); }
-.lgcheck { width: 92px; height: 92px; margin-bottom: 8px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle, color-mix(in oklch, var(--color-accent) 55%, var(--color-paper-2)), color-mix(in oklch, var(--color-accent) 25%, var(--color-paper-2))); box-shadow: 0 0 0 8px color-mix(in oklch, var(--color-accent) 15%, transparent), 0 0 40px color-mix(in oklch, var(--color-accent) 50%, transparent); animation: lgCheckPop .5s cubic-bezier(.2,1.4,.4,1); }
-.lgcheck svg { width: 46px; height: 46px; fill: none; stroke: var(--color-ink); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 60; stroke-dashoffset: 60; animation: lgDraw .45s .2s ease-out forwards; }
-.lgdone h3 { animation: lgRise .5s .2s both cubic-bezier(.2,.9,.3,1); }
-.lgdone p { animation: lgRise .5s .32s both cubic-bezier(.2,.9,.3,1); }
-.lgbadge { margin-top: 8px; padding: 3px 14px; border-radius: 999px; background: var(--color-accent); color: var(--color-accent-ink); font-size: 12px; font-weight: 700; letter-spacing: .12em; animation: lgBadge .6s .45s both cubic-bezier(.2,1.6,.35,1); }
-.lgshock { position: absolute; z-index: 4; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; pointer-events: none; border: 2px solid var(--color-accent); box-shadow: 0 0 24px color-mix(in oklch, var(--color-accent) 80%, transparent); animation: lgShock .8s ease-out forwards; }
-.lgflash { position: absolute; inset: 0 !important; z-index: 4; pointer-events: none; background: radial-gradient(circle at var(--fx) var(--fy), color-mix(in oklch, var(--color-accent) 50%, white 20%), transparent 62%); animation: lgFlash .7s ease-out forwards; }
-@keyframes lgSpin { to { transform: rotate(360deg); } }
-@keyframes lgBreathe { 0%,100% { opacity: .75; } 50% { opacity: 1; } }
-@keyframes lgRingPop { from { transform: scale(.3) rotate(-120deg); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes lgRise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-@keyframes lgBadge { from { opacity: 0; transform: scale(.3) translateY(10px); } to { opacity: 1; transform: none; } }
-@keyframes lgShock { from { transform: scale(.3); opacity: .95; } to { transform: scale(11); opacity: 0; } }
-@keyframes lgFlash { from { opacity: 1; } to { opacity: 0; } }
-@keyframes lgGlow { 0%,100% { box-shadow: 0 30px 80px rgba(0,0,0,.35), 0 0 40px color-mix(in oklch, var(--color-accent) 35%, transparent); } 50% { box-shadow: 0 30px 80px rgba(0,0,0,.35), 0 0 90px color-mix(in oklch, var(--color-accent) 65%, transparent); } }
-@keyframes lgFade { from { opacity: 0; } to { opacity: 1; } }
+.lgmsg { min-height: 1.4em; margin: 10px 0 0; font-size: .86rem; color: rgba(220, 238, 250, .75); }
+.lgmsg.err { color: #ff9a85; }
+.lglinks { margin-top: 4px; font-size: .86rem; color: rgba(220, 238, 250, .7); }
+.lglink { border: 0; background: none; color: #fff; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 2px 0; font: inherit; }
+.lgwelcome { position: fixed; left: 0; right: 0; top: 46%; z-index: 4; text-align: center; font-size: clamp(1.8rem, 5vw, 3.2rem); font-weight: 700; letter-spacing: .06em; color: #0b1a24; opacity: 0; filter: blur(12px); transform: translateY(16px); pointer-events: none; transition: opacity 1s .45s ease, filter 1s .45s ease, transform 1s .45s cubic-bezier(.16,1,.3,1); text-shadow: 0 0 30px rgba(255, 255, 255, .9); }
+.lgwelcome.on { opacity: 1; filter: none; transform: none; }
 @keyframes lgShake { 0%,100% { transform: none; } 20% { transform: translateX(-9px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
-@keyframes lgCheckPop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-@keyframes lgDraw { to { stroke-dashoffset: 0; } }
-@media (max-width: 480px) { .lgmain { padding: 22px 18px 16px; } .lgh { font-size: 1.3rem; } .lgcell input { height: 56px; } }
+@keyframes lgPulse { 0%,100% { box-shadow: 0 0 10px rgba(127, 245, 216, .25); } 50% { box-shadow: 0 0 26px rgba(127, 245, 216, .6); } }
+@media (max-width: 480px) { .lgcard { padding: 22px 18px 16px; } .lgh { font-size: 1.3rem; } .lgcell input { height: 54px; } }

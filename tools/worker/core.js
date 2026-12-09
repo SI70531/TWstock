@@ -40,8 +40,8 @@ export const AI_HOUR = 30, AI_DAY = 200;        /* AI calls per IP address (call
 export const ACCT_AI_HOUR = 10;                 /* AI calls (分析團隊, 提問) per account per hour */
 /* the daily allowance per account is worked out from the Gemini key's own daily quota, so ACCT_PLAN accounts together can never use it up:
    (sum of each model's requests per day - GEM_RESERVE for the site's automatic notes) / ACCT_PLAN. Google does not publish the free tier's
-   per-day numbers in the API, so each model starts at GEM_RPD_GUESS and the Worker learns the real figure the first day a model runs out */
-export const ACCT_PLAN = 10, GEM_RESERVE = 8, GEM_RPD_GUESS = 20;
+   per-day numbers in the API, so each model starts at a published figure for its family (gemGuess in ai.js) and the Worker learns the real figure the first day a model runs out */
+export const ACCT_PLAN = 5, GEM_RESERVE = 8, GEM_RPD_GUESS = 20;
 export const ACCT_MAX = 40;                     /* accounts the site will hold */
 export const LOGIN_HOUR = 15, LOGIN_DAY = 40;   /* login attempts per IP address: a 4-digit code is only 10,000 tries away */
 export const PM_HOUR = 4, PM_DAY = 12;          /* manual pre-market notes for the whole site (each one also goes to Telegram) */
