@@ -1,0 +1,31 @@
+# Publishes tools/daily.py's files (warrants by underlying stock, the weekly 集保 history) to the `daily` branch:
+# every trading-day evening (TWSE and TPEx publish the warrant files after the close) and on Saturday for TDCC's new week.
+# The branch keeps one commit: the previous files are copied in first, so the 集保 history carries on from week to week.
+name: Daily data
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 11 * * *"
+    - cron: "0 2 * * 6"
+permissions:
+  contents: write
+concurrency: daily-data
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: The previous files
+        run: |
+          mkdir /tmp/pub
+          if git ls-remote --exit-code --heads origin daily >/dev/null; then
+            git fetch -q --depth 1 origin daily && git archive FETCH_HEAD | tar -x -C /tmp/pub
+          fi
+      - name: Fetch from TWSE, TPEx and TDCC
+        run: python3 tools/daily.py /tmp/pub
+      - name: Publish to the daily branch (one commit, history replaced)
+        run: |
+          cd /tmp/pub && rm -rf .git && git init -q -b daily
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" add -A
+          git -c user.name="github-actions" -c user.email="github-actions@users.noreply.github.com" commit -q -m "Daily data $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" daily

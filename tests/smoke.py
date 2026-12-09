@@ -367,8 +367,9 @@ async def main():
         await pg.keyboard.press("Enter")   # the keyboard way to confirm the slide
         await pg.wait_for_timeout(1500)
         q = await pg.evaluate('document.querySelector(\'.lform [name="qty"]\').value')
-        pos = await pg.evaluate('(document.querySelector(".simpos")||{}).textContent||""')
-        check(q == "" and "2330" in pos, f"simulated buy clears qty ({q!r}) and shows the position")
+        pos = await pg.evaluate('(document.querySelector(".simpos")||{}).textContent+"|"+(document.querySelector(".simord")||{}).textContent')
+        # in the session a market order fills at once; outside it waits in 委託中 for the next session
+        check(q == "" and "台積電" in pos, f"simulated buy clears qty ({q!r}) and shows the position or the open order")
 
         # personal data is sent to the Worker with the guard header, and script errors are reported
         await pg.evaluate('localStorage.setItem("twsim-test", JSON.stringify({a:1}))')

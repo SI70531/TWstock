@@ -99,6 +99,7 @@
   LISTS[0] = WATCH;
   const listIdx = () => (/^w[1-5]$/.test(VIEW.preset) ? +VIEW.preset[1] - 1 : 0);
   const IND = Object.assign({ ma: true, boll: false, vol: true, kd: true, macd: false, rsi: false }, store.get("twmain-ind", {}));
+  const IVS = [["d", "日"], ["w", "週"], ["m", "月"], ["1", "1分"], ["5", "5分"], ["15", "15分"], ["30", "30分"], ["60", "60分"]];
   let SPAN = store.get("twmain-span", 60);
   const VIEW = { q: "", preset: "w1", key: "ord", dir: 1, shown: 50 };
   let CODE = store.get("twmain-code", "2330");
@@ -1124,6 +1125,12 @@
     dl.insertAdjacentHTML("beforeend", `
       <div class="dcard sc" data-sub="sc"><div class="aihead"><div><h3>選股器</h3></div><span class="sub scn"></span></div>
         <div class="scform">${SC_F.map(f => `<label><span>${f.l}</span><select data-f="${f.k}">${f.o.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>`).join("")}</div>
+        <details class="scfx"${store.get("twmain-scfx", "") ? " open" : ""}><summary>自訂公式</summary>
+          <div class="scfxrow"><input class="in" name="scfx" type="text" spellcheck="false" autocomplete="off" placeholder="例如：close > ma(20) and rsi(14) < 70" aria-describedby="scfxhelp"><button type="button" class="chip scfxgo">套用</button></div>
+          <p class="sub scfxerr" role="status"></p>
+          <p class="sub" id="scfxhelp">序列：close open high low volume（收盤 開盤 最高 最低 成交量）、k d macd signal osc change。收盤價的指標：ma(20) ema(20) wma(20) rsi(14) bias(20) roc(12)；其他：cci(20) willr(14) atr(14) adx(14) pdi(14) mdi(14) mfi(14) highest(20) lowest(20) avgvol(20)。任一序列：avg(x,n) hhv(x,n) llv(x,n) ref(x,n) abs(x)、cross(a,b) crossdown(a,b) count(條件,n) every(條件,n)、pattern("晨星")。基本面：pe yield pb rev_yoy（本益比 殖利率 淨值比 營收年增）。運算：+ - * /、> < >= <= = !=、and or not（且 或 非）。例：<code>cross(ma(5), ma(20)) and volume > avgvol(20)*1.5</code>、<code>count(close > ref(close,1), 5) >= 4</code>。只含上市股票，用最近 61 個交易日的收盤資料。</p>
+          <div class="chips scfxex">${[["均線多頭排列", "ma(5) > ma(20) and ma(20) > ma(60)"], ["量增突破 20 日高", "close >= highest(20) and volume > avgvol(20)*1.5"], ["RSI 超賣回升", "cross(rsi(14), 30)"], ["KD 低檔黃金交叉", "cross(k, d) and k < 30"], ["連 3 紅 K＋低本益比", "every(close > open, 3) and pe < 15"], ["近 5 日出現晨星", "count(pattern(\"morning\"), 5) >= 1"]].map(([n, f]) => `<button type="button" class="chip" data-fxex="${esc(f)}">${n}</button>`).join("")}</div>
+        </details>
         <div class="scpre"><button type="button" class="chip scclr">清除目前條件</button><span class="scpl" hidden></span></div>
         <div class="scout"></div></div>
       <div class="dcard rv" data-sub="rv"><div class="aihead"><div><h3>月營收排行</h3></div><span class="sub rvn"></span></div>
@@ -1132,6 +1139,11 @@
         <div class="rvout"></div></div>
       <div class="dcard gp" data-sub="gp"><div class="aihead"><div><h3>族群／概念股</h3></div><span class="sub">自訂參考分類・今日平均漲跌</span></div><div class="gpout"></div></div>`);
     const sc = $(".sc", dl), st = store.get("twmain-sc", {});
+    const fxIn = $('[name="scfx"]', sc); fxIn.value = store.get("twmain-scfx", "") || "";
+    const fxSet = src => { fxIn.value = src; store.set("twmain-scfx", src.trim()); scPaint(true); };
+    sc.addEventListener("click", e => { if (e.target.closest(".scfxgo")) fxSet(fxIn.value); const ex = e.target.closest("[data-fxex]"); if (ex) fxSet(ex.dataset.fxex); });
+    sc.addEventListener("click", e => { if (e.target.closest(".scclr")) { fxIn.value = ""; store.set("twmain-scfx", ""); } }, true);
+    fxIn.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); fxSet(fxIn.value); } });
     $$("select", sc).forEach(sel => { if (st[sel.dataset.f] != null && [...sel.options].some(o => o.value === st[sel.dataset.f])) sel.value = st[sel.dataset.f]; });
     sc.addEventListener("change", e => { const o = {}; $$("select", sc).forEach(x => (o[x.dataset.f] = x.value)); store.set("twmain-sc", o); if (e.target.tagName === "SELECT") $$("[data-bi]", sc).forEach(x => x.setAttribute("aria-pressed", "false")); scPaint(true); });
     /* saved conditions: one tap brings a whole set of filters back (kept in this browser, up to 8) */
@@ -1178,20 +1190,26 @@
     { k: "ma", l: "均線（上市）", o: [["", "不限"], ["above20", "站上月線"], ["above60", "站上季線"]] },
     { k: "sig", l: "訊號（上市）", o: [["", "不限"], ["gold", "KD 黃金交叉（近 3 日）"], ["high60", "收盤創 60 日新高"]] },
     { k: "volx", l: "量能（上市）", o: [["0", "不限"], ["1.5", "≥ 20 日均量 1.5 倍"], ["2", "≥ 2 倍"], ["3", "≥ 3 倍"]] },
+    { k: "pat", l: "K 線型態（上市，今天）", o: [["", "不限"], ...(window.TWInd ? TWInd.PATS.map(([k, n]) => [k, n]) : [])] },
     { k: "px", l: "股價", o: [["", "不限"], ["le50", "≤ 50 元"], ["le100", "≤ 100 元"], ["le300", "≤ 300 元"], ["ge300", "≥ 300 元"], ["ge1000", "≥ 1,000 元"]] },
     { k: "ind", l: "產業", o: [["", "不限"], ...Object.entries(INDN).filter(([id]) => !/^(80|91)$/.test(id)).sort((a, b) => a[1].localeCompare(b[1], "zh-TW")).map(([id, n]) => [id, n])] },
     { k: "sort", l: "排序", o: [["vol", "成交量"], ["pct", "漲跌幅"], ["yld", "殖利率"], ["yoy", "營收年增"], ["pe", "本益比（低→高）"]] },
   ];
+  /* dry: made-up bars to try a formula on, so a wrong argument shows before any data is read */
+  const SCFX = { src: "", ast: null, dry: Array.from({ length: 61 }, (_, i) => ["d" + i, 100 + i % 7, 103 + i % 7, 98 + i % 7, 101 + i % 5, 1000 + i]) };
   async function scGo() { const el = $(".scout"); if (el && !FUND.map) el.innerHTML = `<p class="sub">讀取財務與法人資料…</p>`; await Promise.all([loadFund(), loadChip()]); scPaint(false); }
   function scPaint(animate) {
     const card = $("#dpList .sc"), el = $(".scout", card); if (!card) return;
     if (!DB.live) { el.innerHTML = `<p class="sub">讀不到資料。</p>`; return; }
     const v = {}; $$("select", card).forEach(x => (v[x.dataset.f] = x.value));
     const F = FUND.map || new Map(), C = CHIP.map || new Map(), rows = [];
+    const src = store.get("twmain-scfx", "") || "", errEl = $(".scfxerr", card); if (errEl) errEl.textContent = "";
+    if (src && window.TWInd) { try { if (SCFX.src !== src) { const ast = TWInd.parse(src); TWInd.test(ast, SCFX.dry, { pe: 10, yield: 3, pb: 1, rev_yoy: 5 }); SCFX.ast = ast; SCFX.src = src; } v.fx = SCFX.ast; } catch (e) { SCFX.src = ""; if (errEl) errEl.textContent = "公式有誤：" + (e.message || e); el.innerHTML = ""; $(".scn", card).textContent = ""; return; } }
+    const scalOf = code => { const f = F.get(code) || {}; return { pe: f.pe, yield: f.yld, pb: f.pb, rev_yoy: f.yoy }; };
     const tw = window.TWExtra && TWExtra.screenWants(v);
     if (tw && !TWExtra.screenReady(v, el, () => scPaint(false))) { $(".scn", card).textContent = ""; return; }
     DB.list.forEach(s => {
-      if (tw && !TWExtra.screenPass(s.code, v)) return;
+      if (tw && !TWExtra.screenPass(s.code, v, scalOf(s.code))) return;
       if (!stockish(s) || !(s.price > 0) || !(s.vol > 0)) return;
       const f = F.get(s.code) || {}, c = C.get(s.code) || {};
       if (+v.yld > 0 && !(f.yld >= +v.yld)) return;
@@ -1402,8 +1420,45 @@
     const sum = (x, y, k) => Math.round(L.filter(o => o.lv >= x && o.lv <= y).reduce((t, o) => t + (o[k] || 0), 0) * 100) / 100;
     return { code, date, levels: L, big1000: sum(15, 15, "pct"), big400: sum(12, 15, "pct"), small10: sum(1, 3, "pct"), bigPeople: sum(12, 15, "people"), totalPeople: sum(1, 15, "people") };
   }
+  /* 上櫃 and 興櫃: TWSE's reports do not have them, FinMind does (the same open data, per stock, readable from the page) */
+  const fmFrom = days => new Date(Date.now() + 8 * 3600e3 - days * 864e5).toISOString().slice(0, 10);
+  const fmData = (ds, code, days) => J(`https://api.finmindtrade.com/api/v4/data?dataset=${ds}&data_id=${encodeURIComponent(code)}&start_date=${fmFrom(days)}`).then(j => { if (j.status && j.status !== 200) throw new Error(j.msg || "FinMind"); return Array.isArray(j.data) ? j.data : []; });
+  async function fmMargin(code) {
+    const a = (await fmData("TaiwanStockMarginPurchaseShortSale", code, 20)).slice(-8);
+    if (!a.length) throw new Error("no margin");
+    return { code, rows: a.map(r => ({ d: r.date, fin: +r.MarginPurchaseTodayBalance || 0, finChg: (+r.MarginPurchaseTodayBalance || 0) - (+r.MarginPurchaseYesterdayBalance || 0), sht: +r.ShortSaleTodayBalance || 0, shtChg: (+r.ShortSaleTodayBalance || 0) - (+r.ShortSaleYesterdayBalance || 0) })) };
+  }
+  async function fmPe(code, n) {
+    const a = await fmData("TaiwanStockPER", code, n * 31 + 5);
+    if (!a.length) throw new Error("no pe");
+    return { code, rows: a.map(r => [r.date, r.PER > 0 ? +r.PER : null, ok(+r.dividend_yield) ? +r.dividend_yield : null, ok(+r.PBR) ? +r.PBR : null]) };
+  }
+  const OTCF = new Map();
+  function otcFund(code) {
+    if (!OTCF.has(code)) OTCF.set(code, (async () => {
+      const out = {};
+      const [pe, rev, inst] = await Promise.allSettled([fmData("TaiwanStockPER", code, 14), fmData("TaiwanStockMonthRevenue", code, 430), fmData("TaiwanStockInstitutionalInvestorsBuySell", code, 12)]);
+      if (pe.status === "fulfilled" && pe.value.length) { const r = pe.value[pe.value.length - 1]; out.pe = r.PER > 0 ? +r.PER : NaN; out.yld = +r.dividend_yield; out.pb = +r.PBR; }
+      if (rev.status === "fulfilled" && rev.value.length) {
+        const a = rev.value, r = a[a.length - 1], ly = a.find(x => +x.revenue_year === +r.revenue_year - 1 && +x.revenue_month === +r.revenue_month);
+        out.rev = +r.revenue / 1e8; out.ym = String(r.revenue_year - 1911) + String(r.revenue_month).padStart(2, "0"); out.yoy = ly && +ly.revenue > 0 ? (+r.revenue / +ly.revenue - 1) * 100 : NaN;
+      }
+      if (inst.status === "fulfilled" && inst.value.length) {
+        const a = inst.value, day = a.reduce((m, r) => (r.date > m ? r.date : m), ""), ch = { f: 0, t: 0, d: 0, a: 0, date: day.replace(/-/g, "") };
+        a.filter(r => r.date === day).forEach(r => { const v = ((+r.buy || 0) - (+r.sell || 0)) / 1000, n = String(r.name); if (/^Foreign/.test(n)) ch.f += v; else if (n === "Investment_Trust") ch.t += v; else if (/^Dealer/.test(n)) ch.d += v; });
+        ch.a = ch.f + ch.t + ch.d; out.ch = ch;
+      }
+      if (!Object.keys(out).length) throw new Error("no data");
+      return out;
+    })().catch(e => { OTCF.delete(code); throw e; }));
+    return OTCF.get(code);
+  }
   const xtGet = (kind, code, q) => {
     const k = kind + ":" + code + (q || "");
+    const mk = (DB.by.get(code) || {}).mkt;
+    if (!XT.has(k) && (mk === "otc" || mk === "esb") && kind !== "holders") {
+      XT.set(k, (kind === "margin" ? fmMargin(code) : fmPe(code, +((q || "").match(/m=(\d+)/) || [0, 12])[1])).catch(e => { XT.delete(k); throw e; }));
+    }
     if (!XT.has(k)) {
       const direct = kind === "margin" ? () => directMargin(code) : kind === "pe" ? () => directPe(code, +((q || "").match(/m=(\d+)/) || [0, 12])[1]) : () => directHolders(code);
       XT.set(k, within(J(`${WORKER}/tw/${kind}?c=${encodeURIComponent(code)}${q || ""}`), 7000).catch(() => direct()).catch(e => { XT.delete(k); throw e; }));
@@ -1644,11 +1699,14 @@
     const N0 = Math.min(span, all.length), off = clamp(all.length - N0 - (end || 0), 0, Math.max(0, all.length - N0));
     const I = calc(all), cs = all.slice(off, off + N0), N = cs.length;
     const PL = 8, PR = 60, gap = 14;
+    /* the extra indicators, worked out over the whole history so a long period has its warm-up */
+    const XT = window.TWInd ? IND2.map(x => ({ x, d: window.TWInd.BY[x.k], r: window.TWInd.run(x.k, all, x.p), lab: window.TWInd.label(x.k, x.p) })).filter(e => e.d && e.r) : [];
     const panes = [{ k: "price", h: 250 }];
     if (IND.vol) panes.push({ k: "vol", h: 64 });
     if (IND.kd) panes.push({ k: "kd", h: 84 });
     if (IND.macd) panes.push({ k: "macd", h: 84 });
     if (IND.rsi) panes.push({ k: "rsi", h: 84 });
+    XT.filter(e => e.d.kind === "pane").forEach(e => panes.push({ k: "x", e, h: 84 }));
     let y0 = 8; panes.forEach(p => { p.y = y0; y0 += p.h + gap; });
     const H = y0 + 8;
     const svg = document.createElementNS(NS, "svg");
@@ -1663,6 +1721,7 @@
       const top = p.y, bot = p.y + p.h;
       if (p.k === "price") {
         const extra = IND.boll ? [...sl(I.bu), ...sl(I.bl)].filter(v => v != null) : [];
+        XT.filter(e => e.d.kind === "over").forEach(e => { (e.r.lines || []).forEach(l => sl(l.v).forEach(v => { if (v != null && Number.isFinite(v)) extra.push(v); })); if (e.r.dots) sl(e.r.dots.v).forEach(v => { if (v != null) extra.push(v); }); });
         const hi = Math.max(...cs.map(c => c[2]), ...extra), lo = Math.min(...cs.map(c => c[3]), ...extra), pad = (hi - lo) * 0.06 || 1;
         const a = hi + pad, b = lo - pad, Y = v => top + p.h * (a - v) / (a - b);
         for (let g = 0; g <= 4; g++) { const y = top + p.h * g / 4, v = a - (a - b) * g / 4; add("line", { x1: PL, x2: W - PR, y1: y, y2: y }, "gridl"); add("text", { x: W - PR + 6, y: y + 4 }).textContent = fmt(v, dig(v)); }
@@ -1673,12 +1732,33 @@
         });
         if (IND.boll) { line(sl(I.bu), Y, "bb"); line(sl(I.bl), Y, "bb"); }
         if (IND.ma) { line(sl(I.ma5), Y, "ma5"); line(sl(I.ma20), Y, "ma20"); line(sl(I.ma60), Y, "ma60"); }
+        XT.filter(e => e.d.kind === "over").forEach(e => {
+          (e.r.fill || []).forEach(f => {   /* a shaded band between two lines (channels, the Ichimoku cloud), drawn where both have values */
+            const A = sl(f.a), Bf = sl(f.b); let seg = [];
+            const flush = () => { if (seg.length > 1) add("path", { d: "M" + seg.map(i => X(i).toFixed(1) + " " + Y(A[i]).toFixed(1)).join("L") + "L" + seg.slice().reverse().map(i => X(i).toFixed(1) + " " + Y(Bf[i]).toFixed(1)).join("L") + "Z" }, "xf c" + f.c); seg = []; };
+            A.forEach((v, i) => { if (v != null && Bf[i] != null) seg.push(i); else flush(); }); flush();
+          });
+          (e.r.lines || []).forEach(l => line(sl(l.v), Y, "xl c" + l.c + (l.dash ? " dash" : "")));
+          if (e.r.dots) { const dv = sl(e.r.dots.v), du = sl(e.r.dots.up); dv.forEach((v, i) => { if (v != null) add("circle", { cx: X(i).toFixed(1), cy: Y(v).toFixed(1), r: 1.8 }, "xd " + (du[i] ? "up" : "down")); }); }
+        });
         p.Y = Y; p.a = a; p.b = b;
       } else if (p.k === "vol") {
         const max = Math.max(...cs.map(c => c[5])) || 1, Y = v => bot - (p.h - 12) * v / max;
         cs.forEach((c, i) => add("rect", { x: X(i) - bw / 2, y: Y(c[5]), width: bw, height: Math.max(1, bot - Y(c[5])) }, (c[4] >= c[1] ? "tk-up" : "tk-down") + " volbar"));
         line(sl(I.vma20), Y, "ma20");
         add("text", { x: W - PR + 6, y: top + 10 }).textContent = fmt(max); label(p, "成交量（張）");
+      } else if (p.k === "x") {
+        const r = p.e.r, ser = (r.lines || []).map(l => [sl(l.v), "xl c" + l.c + (l.dash ? " dash" : "")]), hb = r.hist ? sl(r.hist.v) : null;
+        const vals = [...ser.flatMap(x => x[0]), ...(hb || []), ...(r.guides || [])].filter(v => v != null && Number.isFinite(v));
+        let lo = r.lo != null ? r.lo : Math.min(...vals), hi = r.hi != null ? r.hi : Math.max(...vals);
+        if (!Number.isFinite(lo) || !Number.isFinite(hi)) { lo = 0; hi = 1; }
+        if (hb && r.lo == null) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
+        const span2 = hi - lo || 1, Y = v => top + 4 + (p.h - 8) * (hi - v) / span2, dg = Math.abs(hi) >= 1000 ? 0 : Math.abs(hi - lo) < 5 ? 2 : 1;
+        (r.guides || []).forEach(v => { add("line", { x1: PL, x2: W - PR, y1: Y(v), y2: Y(v) }, "gridl"); add("text", { x: W - PR + 6, y: Y(v) + 4 }).textContent = String(v); });
+        if (!(r.guides || []).length) [hi, lo].forEach(v => { add("text", { x: W - PR + 6, y: Y(v) + (v === hi ? 10 : -2) }).textContent = fmt(v, dg); });
+        if (hb) hb.forEach((v, i) => { if (v != null) add("rect", { x: X(i) - bw / 2, y: Math.min(Y(v), Y(0)), width: bw, height: Math.max(1, Math.abs(Y(v) - Y(0))) }, (v >= 0 ? "tk-up" : "tk-down") + " volbar"); });
+        ser.forEach(([a, c]) => line(a, Y, c));
+        label(p, p.e.lab);
       } else {
         let series, lo, hi, bars = null, guides = [];
         if (p.k === "kd") { series = [[sl(I.K), "ik"], [sl(I.D), "id"]]; lo = 0; hi = 100; guides = [20, 80]; label(p, "KD(9)"); }
@@ -1690,7 +1770,7 @@
         series.forEach(([a, c]) => line(a, Y, c));
       }
     });
-    [0, Math.floor((N - 1) / 2), N - 1].forEach((i, k) => add("text", { x: X(i), y: H - 1, "text-anchor": k === 0 ? "start" : k === 2 ? "end" : "middle" }, "xlabel").textContent = shortDay(cs[i][0]));
+    [0, Math.floor((N - 1) / 2), N - 1].forEach((i, k) => add("text", { x: X(i), y: H - 1, "text-anchor": k === 0 ? "start" : k === 2 ? "end" : "middle" }, "xlabel").textContent = tLab(cs[i][0]));
     const clip = add("clipPath", { id: "kclip" }); add("rect", { x: PL, y: panes[0].y, width: W - PL - PR, height: panes[0].h }, "", clip);
     const tg = add("g", { "clip-path": "url(#kclip)" }, "tlines");
     const band = add("rect", { x: 0, y: 8, width: 6, height: H - 22, rx: 3 }, "kband"); band.style.opacity = 0;
@@ -1702,7 +1782,8 @@
     [hline, dot, ytag].forEach(e => { e.style.opacity = 0; });
     const at = i => {
       const j = off + i, c = cs[i], d = dig(c[4]), v = x => (x == null ? "—" : fmt(x, d));
-      return `${slash(c[0])}　開 ${fmt(c[1], d)}　高 ${fmt(c[2], d)}　低 ${fmt(c[3], d)}　收 ${fmt(c[4], d)}　量 ${fmt(c[5])} 張` +
+      const xv = XT.map(e => { const parts = [...(e.r.lines || []).map(l => [l.n, l.v[j]]), ...(e.r.hist ? [["", e.r.hist.v[j]]] : []), ...(e.r.dots ? [["SAR", e.r.dots.v[j]]] : [])].filter(q => q[1] != null && Number.isFinite(q[1])); return parts.length ? "　" + e.lab + " " + parts.map(q => (q[0] && parts.length > 1 ? q[0] + " " : "") + fmt(q[1], Math.abs(q[1]) >= 1000 ? 0 : 2)).join(" ") : ""; }).join("");
+      return `${tLab(c[0], true)}　開 ${fmt(c[1], d)}　高 ${fmt(c[2], d)}　低 ${fmt(c[3], d)}　收 ${fmt(c[4], d)}　量 ${fmt(c[5])} 張` + xv +
         (IND.ma ? `　MA5 ${v(I.ma5[j])}　MA20 ${v(I.ma20[j])}　MA60 ${v(I.ma60[j])}` : "") +
         (IND.kd ? `　K ${fmt(I.K[j], 1)}　D ${fmt(I.D[j], 1)}` : "") + (IND.rsi && I.rsi[j] != null ? `　RSI ${fmt(I.rsi[j], 1)}` : "") +
         (IND.macd ? `　DIF ${fmt(I.dif[j], 2)}　MACD ${fmt(I.dea[j], 2)}` : "");
@@ -1719,7 +1800,7 @@
       mark(i, e) {
         const bw = Math.max(3, (W - PL - PR) / N * 0.9);
         band.setAttribute("x", (X(i) - bw / 2).toFixed(1)); band.setAttribute("width", bw.toFixed(1)); band.style.opacity = 1;
-        { const tx = clamp(X(i), PL + 42, W - PR - 42); xtag.setAttribute("transform", `translate(${tx.toFixed(1)} 0)`); xtt.textContent = slash(cs[i][0]); xtag.style.opacity = 1; }
+        { const tx = clamp(X(i), PL + 42, W - PR - 42); xtag.setAttribute("transform", `translate(${tx.toFixed(1)} 0)`); xtt.textContent = tLab(cs[i][0], true); xtag.style.opacity = 1; }
         cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i)); cross.style.opacity = 1;
         dot.setAttribute("cx", X(i)); dot.setAttribute("cy", PP.Y(cs[i][4])); dot.setAttribute("class", "kdot " + (cs[i][4] >= cs[i][1] ? "up" : "down")); dot.style.opacity = 1;
         ring.setAttribute("cx", X(i)); ring.setAttribute("cy", PP.Y(cs[i][4])); ring.setAttribute("class", "kring " + (cs[i][4] >= cs[i][1] ? "up" : "down")); ring.style.opacity = 1;
@@ -1739,7 +1820,7 @@
   function showTip(c, i, e, host) {
     const b = c.cs[i], prev = i > 0 ? c.cs[i - 1][4] : (c.off > 0 ? null : null), d = dig(b[4]);
     const ch = prev ? (b[4] / prev - 1) * 100 : NaN, t = tone(b[4] - (prev || b[1]));
-    ktip.innerHTML = `<b>${slash(b[0])}</b><div><span>開</span><em>${fmt(b[1], d)}</em><span>高</span><em>${fmt(b[2], d)}</em><span>低</span><em>${fmt(b[3], d)}</em><span>收</span><em class="${t}">${fmt(b[4], d)}</em></div><p><i class="${tone(ch)}">${ok(ch) ? pct(ch) : ""}</i>　量 ${fmt(b[5])} 張</p>`;
+    ktip.innerHTML = `<b>${tLab(b[0], true)}</b><div><span>開</span><em>${fmt(b[1], d)}</em><span>高</span><em>${fmt(b[2], d)}</em><span>低</span><em>${fmt(b[3], d)}</em><span>收</span><em class="${t}">${fmt(b[4], d)}</em></div><p><i class="${tone(ch)}">${ok(ch) ? pct(ch) : ""}</i>　量 ${fmt(b[5])} 張</p>`;
     ktip.hidden = false;
     const r = host.getBoundingClientRect(), x = e.clientX - r.left + host.scrollLeft, y = e.clientY - r.top, w = ktip.offsetWidth || 180;
     ktip.style.transform = `translate(${Math.round(Math.max(host.scrollLeft + 4, x + 16 + w > r.width + host.scrollLeft ? x - w - 16 : x + 16))}px, ${Math.round(clamp(y - 30, 4, r.height - 90))}px)`;
@@ -1805,6 +1886,37 @@
 
   /* ---------------- 個股分析 ---------------- */
   const INDS = [["ma", "均線"], ["boll", "布林通道"], ["vol", "成交量"], ["kd", "KD"], ["macd", "MACD"], ["rsi", "RSI"]];
+  /* more indicators (assets/twind.js, TradingView's list): [{ id, k, p: params }] in the order they were added */
+  let IND2 = (store.get("twmain-ind2", []) || []).filter(x => x && window.TWInd && window.TWInd.BY[x.k]);
+  const saveInd2 = () => store.set("twmain-ind2", IND2);
+  /* 更多指標: pick from the list (searchable, grouped like TradingView's), or change one's settings */
+  function ind2Dialog(editId) {
+    if (!window.TWInd || document.querySelector(".i2-ov")) return;
+    const T = window.TWInd, ov = document.createElement("div"); ov.className = "wlcf-ov i2-ov";
+    const groups = ["趨勢", "動能", "波動", "量能"];
+    const listHTML = q => { q = String(q || "").trim().toLowerCase(); return groups.map(g => { const items = T.LIST.filter(d => d.g === g && (!q || (d.n + " " + d.en + " " + d.k).toLowerCase().includes(q))); return items.length ? `<h4>${g}</h4><div class="i2list">${items.map(d => { const on = IND2.filter(x => x.k === d.k).length; return `<button type="button" class="i2item" data-add="${d.k}"><b>${esc(d.n)}</b><span>${esc(d.en)}${d.kind === "over" ? "・疊在 K 線上" : "・獨立窗格"}${on ? `・已加 ${on}` : ""}</span></button>`; }).join("")}</div>` : ""; }).join("") || `<p class="sub">找不到「${esc(q)}」。</p>`; };
+    const formHTML = x => { const d = T.BY[x.k], p = Object.assign(T.defaults(x.k), x.p || {}); return `<h3>${esc(d.n)}</h3><p class="sub">${esc(d.en)}${d.ps.length ? "" : "・這個指標沒有可調的參數"}</p><form class="i2form">${d.ps.map(q => `<label>${esc(q.label)}<input class="in" type="number" name="${q.k}" value="${p[q.k]}" min="${q.min}" max="${q.max}" step="${q.step}" inputmode="decimal" required></label>`).join("")}<div class="wlcf-act"><button type="button" class="btn" data-a="del">移除</button><button type="button" class="btn" data-a="def">預設值</button><button type="submit" class="btn wlcf-ok">套用</button></div></form>`; };
+    ov.innerHTML = `<div class="wlcf-box i2box" role="dialog" aria-label="技術指標"></div>`;
+    const box = ov.firstElementChild;
+    const showList = () => { box.innerHTML = `<h3>技術指標</h3><p class="sub">點一下加到圖上；已加的指標在圖上方，點它可以改參數。</p><input class="in i2q" type="search" placeholder="搜尋指標，例如 RSI、布林、ATR" aria-label="搜尋指標" autocomplete="off"><div class="i2all">${listHTML("")}</div><div class="wlcf-act"><button type="button" class="btn" data-a="no">關閉</button></div>`; const q = $(".i2q", box); q.addEventListener("input", () => { $(".i2all", box).innerHTML = listHTML(q.value); }); setTimeout(() => q.focus(), 30); };
+    let cur = editId ? IND2.find(x => x.id === editId) : null;
+    const showForm = x => { cur = x; box.innerHTML = formHTML(x); const f = $(".i2form", box); f.addEventListener("submit", e => { e.preventDefault(); const d = T.BY[x.k], np = {}; d.ps.forEach(q => { const v = parseFloat(f.elements[q.k].value); np[q.k] = Number.isFinite(v) ? clamp(v, q.min, q.max) : q.def; }); x.p = np; saveInd2(); drawChart(false); close(); }); const first = f.querySelector("input"); if (first) setTimeout(() => first.focus(), 30); };
+    document.body.appendChild(ov);
+    ov.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
+    let done = null, closing = false;
+    const close = () => { if (closing) return; closing = true; done(); ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }).onfinish = () => ov.remove(); };
+    ov.addEventListener("click", e => {
+      if (e.target === ov) { close(); return; }
+      const add = e.target.closest("[data-add]");
+      if (add) { const x = { id: Math.random().toString(36).slice(2, 9), k: add.dataset.add, p: T.defaults(add.dataset.add) }; IND2.push(x); IND2 = IND2.slice(-12); saveInd2(); drawChart(false); if (window.twSay) window.twSay("已加入 " + T.label(x.k, x.p)); if (T.BY[x.k].ps.length) showForm(x); else close(); return; }
+      const b = e.target.closest("[data-a]"); if (!b) return;
+      if (b.dataset.a === "no") close();
+      else if (b.dataset.a === "del" && cur) { IND2 = IND2.filter(x => x !== cur); saveInd2(); drawChart(false); close(); }
+      else if (b.dataset.a === "def" && cur) { cur.p = T.defaults(cur.k); showForm(cur); }
+    });
+    if (cur) showForm(cur); else showList();
+    done = window.twDialog(ov, close);
+  }
   function buildStock() {
     $("#dpStock").innerHTML = `
       <div class="dcard shead"><i class="sglow" aria-hidden="true"></i>
@@ -1817,8 +1929,9 @@
       </div>
       <div class="scol">
       <div class="dcard schart">
-        <div class="chips"><span class="clab">區間</span>${[[60, "60 日"], [120, "120 日"]].map(([n, t]) => `<button type="button" class="chip" data-span="${n}">${t}</button>`).join("")}
-          <span class="clab">指標</span>${INDS.map(([k, t]) => `<button type="button" class="chip" data-ind="${k}">${t}</button>`).join("")}
+        <div class="chips civs" role="group" aria-label="K 線週期"><span class="clab">週期</span>${IVS.map(([k, t]) => `<button type="button" class="chip" data-iv="${k}" aria-pressed="false">${t}</button>`).join("")}<button type="button" class="chip" data-adj aria-pressed="false" title="把除權息前的股價依參考價等比例調整，配息不會看起來像下跌">還原權息</button></div>
+        <div class="chips"><span class="clab">區間</span>${[[60, "60"], [120, "120"]].map(([n, t]) => `<button type="button" class="chip" data-span="${n}"><span>${t}</span> <em class="spanu">日</em></button>`).join("")}
+          <span class="clab">指標</span>${INDS.map(([k, t]) => `<button type="button" class="chip" data-ind="${k}">${t}</button>`).join("")}<span class="ind2"></span><button type="button" class="chip ind2add" data-ind2add aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>更多指標</button>
           <span class="clab">畫線</span><button type="button" class="chip" data-draw aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19L20 5"/><circle cx="4" cy="19" r="2"/><circle cx="20" cy="5" r="2"/></svg>趨勢線</button><button type="button" class="chip" data-clrline hidden>清除</button></div>
         <div class="cbox"><p class="mempty">載入中…</p></div>
         <p class="sub cread"></p>
@@ -1852,6 +1965,7 @@
     chartInput($(".cbox", box), box);
     $(".askform", box).addEventListener("submit", e => { e.preventDefault(); askRun($(".askin", box).value); });
     $(".askchips", box).addEventListener("click", e => { const c = e.target.closest("[data-q]"); if (c) askRun(c.dataset.q); });
+    box.addEventListener("keydown", e => { const c = e.target.closest && e.target.closest(".i2chip"); if (c && e.target === c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); ind2Dialog(c.dataset.ind2); } });
     box.addEventListener("hold:done", e => { if (!e.target.closest("[data-swl]")) return; const i = LISTS.findIndex(l => l.includes(CODE)); if (i >= 0) toggleWatch(CODE, i); swlPaint(); });
     box.addEventListener("click", e => {
       if (e.target.closest("#dpLab")) return;                 /* the research tools handle their own clicks */
@@ -1859,6 +1973,10 @@
       if (e.target.closest("[data-swl]")) { swlClick(); return; }
       const sp = e.target.closest("[data-span]"); if (sp) { SPAN = +sp.dataset.span; KV.span = SPAN; KV.end = 0; store.set("twmain-span", SPAN); KV.morph = true; drawChart(false); return; }
       if (e.target.closest("[data-draw]")) { KV.draw = !KV.draw; drawChart(false); return; }
+      const iv = e.target.closest("[data-iv]"); if (iv) { setIv(iv.dataset.iv); return; }
+      if (e.target.closest("[data-adj]")) { KV.adj = !KV.adj; store.set("twmain-adj", KV.adj); KV.sig = null; drawChart(true); navSync(); return; }
+      if (e.target.closest("[data-ind2add]")) { ind2Dialog(); return; }
+      const i2 = e.target.closest("[data-ind2]"); if (i2) { if (e.target.closest(".i2x")) { IND2 = IND2.filter(x => x.id !== i2.dataset.ind2); saveInd2(); drawChart(false); } else ind2Dialog(i2.dataset.ind2); return; }
       if (e.target.closest("[data-clrline]")) { store.set(linesKey(), []); drawChart(false); return; }
       const ind = e.target.closest("[data-ind]"); if (ind) { IND[ind.dataset.ind] = !IND[ind.dataset.ind]; store.set("twmain-ind", IND); drawChart(true); return; }
       if (e.target.closest(".aigo")) analyze();
@@ -1892,6 +2010,87 @@
     })();
   }
   /* today's bar from the live quote is added to the history, or replaces today's bar */
+  /* ---------------- the chart's period (日 週 月 and minutes) and the dividend adjustment (還原權息) ----------------
+     日 is the TWSE / Yahoo daily history the page already keeps; 週 and 月 (years of them) and the minute bars come from Yahoo Taiwan
+     through the Worker (1 分 is today's session; 5–60 分 are built from 5-minute bars of the last ~8 sessions).
+     還原權息 scales every bar before each ex-dividend / ex-rights day by (reference price ÷ the close before it), from FinMind's list of
+     ex-dividend results, so a dividend does not show as a drop; volume is left as traded. */
+  const IVX = new Map();
+  function ivRows(code, iv) {
+    const p = { w: "w", m: "m", 1: "1m" }[iv] || "5d", k = code + ":" + p, mkt = (DB.by.get(code) || {}).mkt;
+    if (!IVX.has(k)) IVX.set(k, J(`${WORKER}/tw/hist?c=${encodeURIComponent(code)}&x=${mkt === "otc" || mkt === "esb" ? "TWO" : "TW"}&p=${p}`).then(j => { if (!j.rows || !j.rows.length) throw new Error("沒有資料"); return { at: Date.now(), rows: j.rows }; }).catch(e => { IVX.delete(k); throw e; }));
+    return IVX.get(k);
+  }
+  /* 5-minute bars (labelled by their end) into 15 / 30 / 60: each bucket is labelled by its end too, the session's last bar at 13:30 */
+  function aggregate(rows, mins) {
+    if (mins <= 5) return rows;
+    const out = []; let cur = null;
+    rows.forEach(r => {
+      const t = String(r[0]), m = +t.slice(8, 10) * 60 + +t.slice(10, 12), b = Math.min(810, 540 + Math.ceil(Math.max(1, m - 540) / mins) * mins), key = t.slice(0, 8) + String(Math.floor(b / 60)).padStart(2, "0") + String(b % 60).padStart(2, "0");
+      if (!cur || cur[0] !== key) { cur = [key, r[1], r[2], r[3], r[4], r[5] || 0]; out.push(cur); }
+      else { cur[2] = Math.max(cur[2], r[2]); cur[3] = Math.min(cur[3], r[3]); cur[4] = r[4]; cur[5] += r[5] || 0; }
+    });
+    return out;
+  }
+  const ADJ = new Map();
+  function adjEvents(code) {
+    if (!ADJ.has(code)) ADJ.set(code, J(`https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockDividendResult&data_id=${encodeURIComponent(code)}&start_date=1995-01-01`)
+      .then(j => (Array.isArray(j.data) ? j.data : []).map(r => ({ d: String(r.date || "").replace(/-/g, ""), f: r.before_price > 0 && r.after_price > 0 ? r.after_price / r.before_price : 1 })).filter(e => e.d && e.f > 0 && e.f < 1.0001).sort((a, b) => (a.d < b.d ? -1 : 1)))
+      .catch(e => { ADJ.delete(code); throw e; }));
+    return ADJ.get(code);
+  }
+  function adjust(bars, ev) {
+    if (!ev || !ev.length) return bars;
+    /* walking back from the newest bar, every ex-day passed multiplies the factor for the bars before it */
+    let k = 1, j = ev.length - 1; const out = bars.slice();
+    for (let i = bars.length - 1; i >= 0; i--) {
+      const day = String(bars[i][0]).slice(0, 8);
+      while (j >= 0 && day < ev[j].d) { k *= ev[j].f; j--; }
+      if (k !== 1) { const b = bars[i]; out[i] = [b[0], b[1] * k, b[2] * k, b[3] * k, b[4] * k, b[5]]; }
+    }
+    return out;
+  }
+  const IVSTATE = { msg: "" };
+  /* the bars the chart shows now; null while they are being read (the chart is drawn again when they arrive) */
+  function viewBars() {
+    const code = CODE; let bars;
+    if (KV.iv === "d") bars = barsOf(code);
+    else {
+      const p = { w: "w", m: "m", 1: "1m" }[KV.iv] || "5d", hit = IVX.get(code + ":" + p);
+      if (!hit || !hit.v) {
+        IVSTATE.msg = "讀取中…";
+        if (!hit || !hit.wait) { const pr = ivRows(code, KV.iv); pr.wait = true; pr.then(v => { pr.v = v; if (CODE === code) drawChart(true); }, e => { IVSTATE.msg = "這個週期的 K 線讀不到（" + whyOf(e) + "）。"; if (CODE === code) drawChart(false); }); }
+        return null;
+      }
+      /* minute bars go stale: read them again after a minute while the session is open */
+      if (/^\d+$/.test(KV.iv) && Date.now() - hit.v.at > 60000 && DB.live && mdOpenNow()) { const p2 = { 1: "1m" }[KV.iv] || "5d"; IVX.delete(code + ":" + p2); const pr = ivRows(code, KV.iv); pr.then(v => { pr.v = v; if (CODE === code) drawChart(false); }, () => {}); }
+      bars = /^\d+$/.test(KV.iv) ? aggregate(hit.v.rows, +KV.iv) : hit.v.rows;
+      /* this week's / month's bar carries on with today's live price */
+      const s = DB.by.get(code), last = bars[bars.length - 1];
+      if (s && s.rt && s.price > 0 && last && !/^\d+$/.test(KV.iv) && String(last[0]).slice(0, 8) === String(s.day || "")) {
+        bars = bars.slice(); const b = last.slice(); b[2] = Math.max(b[2], s.price); b[3] = Math.min(b[3], s.price); b[4] = s.price; bars[bars.length - 1] = b;
+      }
+    }
+    if (!bars) return null;
+    if (KV.adj) {
+      const ev = ADJ.get(code);
+      if (!ev || !ev.v) {
+        if (!ev || !ev.wait) { const pr = adjEvents(code); pr.wait = true; pr.then(v => { pr.v = v; if (CODE === code) drawChart(false); }, e => { pr.v = []; IVSTATE.adjErr = whyOf(e); if (CODE === code) drawChart(false); }); }
+        IVSTATE.msg = "讀取除權息資料…"; return null;
+      }
+      bars = adjust(bars, ev.v);
+    }
+    IVSTATE.msg = ""; return bars;
+  }
+  /* the time label of a bar for the axis and the readout */
+  const isMin = t => String(t).length > 8;
+  const tLab = (t, full) => { t = String(t); if (isMin(t)) return (full || KV.iv !== "1" ? +t.slice(4, 6) + "/" + +t.slice(6, 8) + " " : "") + t.slice(8, 10) + ":" + t.slice(10, 12); if (KV.iv === "m") return t.slice(0, 4) + "/" + +t.slice(4, 6); if (KV.iv === "w") return (full ? t.slice(0, 4) + "/" : t.slice(2, 4) + "/") + +t.slice(4, 6) + "/" + +t.slice(6, 8); return full ? slash(t) : shortDay(t); };
+  const IVSPAN = { d: 0, w: 104, m: 120, 1: 270, 5: 108, 15: 72, 30: 54, 60: 40 };
+  function setIv(iv) {
+    if (!IVS.some(x => x[0] === iv) || iv === KV.iv) return;
+    KV.iv = iv; store.set("twmain-iv", iv); KV.span = IVSPAN[iv] || SPAN; KV.end = 0; KV.sig = null; KV.morph = false;
+    drawChart(true); navSync();
+  }
   function barsOf(code) {
     const rec = HIST.get(code), s = DB.by.get(code); if (!rec) return null;
     const cs = rec.cs.slice();
@@ -1903,8 +2102,9 @@
   }
   let chartTok = 0;
   /* the chart's window: how many days (span) and how far back from the latest (end); dragged, zoomed with the wheel, double-click resets */
-  const KV = { span: SPAN, end: 0, code: null, c: null, len: 0, drag: null, draw: false, pen: null };
-  const linesKey = () => "twlines:" + CODE;
+  const KV = { span: SPAN, end: 0, code: null, c: null, len: 0, drag: null, draw: false, pen: null, iv: store.get("twmain-iv", "d"), adj: !!store.get("twmain-adj", false) };
+  if (!IVS.some(x => x[0] === KV.iv)) KV.iv = "d";
+  const linesKey = () => "twlines:" + CODE + (KV.iv !== "d" ? ":" + KV.iv : "");
   const NSL = (tag, attrs, cls, parent) => { const e = document.createElementNS(NS, tag); for (const a in attrs) e.setAttribute(a, attrs[a]); if (cls) e.setAttribute("class", cls); parent.appendChild(e); return e; };
   /* one trend line: the drawn part solid, carried on to the right edge dashed (where the trend would be now) */
   function lineEls(c, x1, y1, x2, y2, cls) {
@@ -1923,9 +2123,15 @@
     $(".cbox", box).classList.toggle("drawing", KV.draw);
   }
   function drawChart(animate, quick) {
-    const box = $("#dpStock"), host = $(".cbox", box), read = $(".cread", box), cs = barsOf(CODE);
+    const box = $("#dpStock"), host = $(".cbox", box), read = $(".cread", box);
     { const q0 = DB.by.get(CODE); if (q0 && q0.rtWait) return; }   /* still reading: nothing is drawn yet */
-    if (KV.code !== CODE) { KV.code = CODE; KV.span = SPAN; KV.end = 0; }
+    if (KV.code !== CODE) { KV.code = CODE; KV.span = KV.iv === "d" ? SPAN : IVSPAN[KV.iv] || SPAN; KV.end = 0; }
+    $$("[data-iv]", box).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.iv === KV.iv)));
+    $$("[data-adj]", box).forEach(b => b.setAttribute("aria-pressed", String(KV.adj)));
+    $$(".spanu", box).forEach(u => { u.textContent = KV.iv === "d" ? "日" : "根"; });
+    { const w = $(".ind2", box); if (w) { const h = IND2.map(x => `<span class="chip i2chip" data-ind2="${esc(x.id)}" role="button" tabindex="0" aria-label="${esc(window.TWInd.label(x.k, x.p))}，點一下改參數"><span>${esc(window.TWInd.label(x.k, x.p))}</span><button type="button" class="i2x" aria-label="移除 ${esc(window.TWInd.label(x.k, x.p))}">×</button></span>`).join(""); if (w.innerHTML !== h) w.innerHTML = h; } }
+    const cs = viewBars();
+    if (!cs) { if (IVSTATE.msg && (!KV.c || KV.c.iv !== KV.iv + KV.adj)) { host.innerHTML = `<p class="mempty">${esc(IVSTATE.msg)}</p>`; KV.c = null; KV.sig = null; } return; }
     { const sb = $$("[data-span]", box), near = sb.reduce((m, b) => (Math.abs(+b.dataset.span - KV.span) < Math.abs(+m.dataset.span - KV.span) ? b : m), sb[0]); sb.forEach(b => b.setAttribute("aria-pressed", String(b === near))); }
     $$("[data-ind]", box).forEach(b => b.setAttribute("aria-pressed", String(!!IND[b.dataset.ind])));
     $(".clegend", box).hidden = !IND.ma;
@@ -1935,10 +2141,10 @@
     const oldBox = oldSvg && oldSvg.getBoundingClientRect(), hostBox = host.getBoundingClientRect();
     KV.w = chartW(host);
     /* a redraw with nothing new (the same bars, range, width and settings, e.g. a live tick that changed no price) leaves the drawing alone */
-    const last0 = cs[cs.length - 1], sig = [CODE, cs.length, last0 && last0.join(","), KV.span, KV.end, KV.w, JSON.stringify(IND), KV.draw ? 1 : 0, (store.get(linesKey(), []) || []).length].join("|");
+    const last0 = cs[cs.length - 1], sig = [CODE, KV.iv, KV.adj ? 1 : 0, cs.length, last0 && last0.join(","), KV.span, KV.end, KV.w, JSON.stringify(IND), JSON.stringify(IND2), KV.draw ? 1 : 0, (store.get(linesKey(), []) || []).length].join("|");
     if (!animate && !KV.morph && !quick && oldC && KV.sig === sig && oldC.svg && oldC.svg.isConnected) return;
     KV.sig = sig;
-    const c = chartSVG(cs, KV.span, KV.end, KV.w); KV.c = c;
+    const c = chartSVG(cs, KV.span, KV.end, KV.w); KV.c = c; c.iv = KV.iv + KV.adj;
     if (!host.dataset.ro && window.ResizeObserver) {
       /* turning the phone or resizing the window (or showing a page drawn while hidden): draw again at the new width */
       host.dataset.ro = "1";
@@ -1959,7 +2165,7 @@
     }
     paintLines(c);
     document.dispatchEvent(new Event("twdash:chart"));
-    const zl = $(".czoom", box); if (zl) zl.textContent = `${c.N} 日${KV.end ? `・往前 ${KV.end} 日` : ""}`;
+    const unit = KV.iv === "d" ? "日" : "根", zl = $(".czoom", box); if (zl) zl.textContent = `${c.N} ${unit}${KV.end ? `・往前 ${KV.end} ${unit}` : ""}${KV.adj ? "・還原權息" + (IVSTATE.adjErr ? "（除權息資料讀不到，未調整）" : "") : ""}`;
     if (quick) return;
     read.textContent = c.read(c.N - 1); c.unmark(); ktip.hidden = true;
     /* the drawing is revealed from the left as one layer (cheap on a tablet), oldest day first */
@@ -1970,7 +2176,7 @@
       if (run) { const an = reveal(); try { an.currentTime = el; } catch (e) {} }
       else if ((animate || !oldC) && !fresh) { KV.animCode = CODE; KV.animAt = nowT; reveal(); }
     }
-    paintSnap(cs);
+    if (KV.iv === "d" && !KV.adj) paintSnap(cs); else { const d0 = barsOf(CODE); if (d0) paintSnap(d0); }
   }
   /* what the numbers say, in plain rules; the same figures are handed to the AI team */
   function facts(cs) {
@@ -2015,12 +2221,22 @@
   function paintFund() {
     const el = $("#dpStock .fundlist"); if (!el) return;
     if (!DB.live) { el.innerHTML = `<p class="sub">讀不到資料。</p>`; return; }
-    const f = FUND.map && FUND.map.get(CODE), ch = CHIP.map && CHIP.map.get(CODE), rows = [];
+    let f = FUND.map && FUND.map.get(CODE), ch = CHIP.map && CHIP.map.get(CODE), chDate = CHIP.date; const rows = [];
+    const mk = (DB.by.get(CODE) || {}).mkt;
+    if ((mk === "otc" || mk === "esb") && !f && !ch) {   /* 上櫃 / 興櫃: per stock from FinMind, drawn again when it arrives */
+      const code = CODE, hit = OTCF.get(code);
+      if (!hit || !hit.v) {
+        if (!hit || !hit.wait) { const pr = otcFund(code); pr.wait = true; pr.then(v => { pr.v = v; if (CODE === code) paintFund(); }, () => { pr.v = {}; if (CODE === code) paintFund(); }); }
+        el.innerHTML = `<p class="sub">讀取中…</p>`; return;
+      }
+      f = hit.v; ch = hit.v.ch || null; chDate = ch ? ch.date : "";
+      if (mk === "esb" && !ch) ch = null;
+    }
     const row = (k, val, t) => rows.push(`<div class="snap"><span>${k}</span><b class="${t || ""}">${val}</b></div>`);
     const lots = x => (ok(x) ? signed(Math.round(x), 0) + " 張" : "—");
     row("本益比", f && ok(f.pe) ? fmt(f.pe, 2) : "—"); row("殖利率", f && ok(f.yld) ? fmt(f.yld, 2) + "%" : "—"); row("股價淨值比", f && ok(f.pb) ? fmt(f.pb, 2) : "—");
     row("月營收（億）" + (f && f.ym ? " " + f.ym : ""), f && ok(f.rev) ? fmt(f.rev, 1) : "—"); row("營收年增率", f && ok(f.yoy) ? pct(f.yoy) : "—", f ? tone(f.yoy) : "");
-    row("外資買賣超" + (CHIP.date ? " " + shortDay(CHIP.date) : ""), ch ? lots(ch.f) : "—", ch ? tone(ch.f) : ""); row("投信買賣超", ch ? lots(ch.t) : "—", ch ? tone(ch.t) : "");
+    row("外資買賣超" + (chDate ? " " + shortDay(chDate) : ""), ch ? lots(ch.f) : mk === "esb" ? "興櫃沒有" : "—", ch ? tone(ch.f) : ""); row("投信買賣超", ch ? lots(ch.t) : "—", ch ? tone(ch.t) : "");
     row("自營商買賣超", ch ? lots(ch.d) : "—", ch ? tone(ch.d) : ""); row("三大法人合計", ch ? lots(ch.a) : "—", ch ? tone(ch.a) : "");
     el.innerHTML = rows.join("");
   }
@@ -2076,10 +2292,12 @@
     dpPre: { def: "", get: () => ANA, set: k => anaSub(k, false) },
   };
   const PENDING = {};   /* a page whose switch is not built yet takes its sub-tab when it is */
+  /* a stock's address carries its open section and the chart's period: #stock/2330/fin?iv=w&adj=1 */
+  const stockQuery = () => { const q = []; if (KV.iv !== "d") q.push("iv=" + KV.iv); if (KV.adj) q.push("adj=1"); const x = window.TWUrl ? window.TWUrl.get("dpStock") : ""; if (x) q.push(x); return q.length ? "?" + q.join("&") : ""; };
   const navHash = () => {
-    if (cur === "dpStock") return "#stock/" + CODE;
-    const s = SUBS[cur], k = s && s.get();
-    return "#/" + (cur || "dpOverview") + (k && k !== s.def ? "/" + k : "");
+    if (cur === "dpStock") { const s0 = SUBS.dpStock, k = s0 && s0.get(); return "#stock/" + CODE + (k && k !== s0.def ? "/" + k : "") + stockQuery(); }
+    const s = SUBS[cur], k = s && s.get(), q = window.TWUrl ? window.TWUrl.get(cur) : "";
+    return "#/" + (cur || "dpOverview") + (k && k !== s.def ? "/" + k : "") + (q ? "?" + q : "");
   };
   function navSync() {
     if (navLock || !cur || !history.state || !history.state.tw) return;
@@ -2096,15 +2314,21 @@
   }
   function navGo(h) {
     h = String(h || "").replace(/^#\/dp/, "#dp");   /* older bookmarks have no slash */
-    const part = /^#(dp\w+)(?:\/([a-z]+))?$/.exec(h);
-    const m = /^#stock\/([0-9A-Z]{4,6})$/.exec(h || ""), p = m ? "dpStock" : (part ? "#" + part[1] : h || "").slice(1).replace(/^dpWatch$/, "dpList").replace(/^dpMid$/, "dpPre"), k = part && part[2];
+    const part = /^#(dp\w+)(?:\/([a-z]+))?(?:\?(.*))?$/.exec(h);
+    const m = /^#stock\/([0-9A-Z]{4,6})(?:\/([a-z]+))?(?:\?(.*))?$/.exec(h || ""), p = m ? "dpStock" : (part ? "#" + part[1] : h || "").slice(1).replace(/^dpWatch$/, "dpList").replace(/^dpMid$/, "dpPre"), k = part && part[2];
+    if (m) {   /* the chart's period and adjustment from the address */
+      const q = new URLSearchParams(m[3] || ""), iv = q.get("iv") || "d", adj = q.get("adj") === "1";
+      if (IVS.some(x => x[0] === iv) && iv !== KV.iv) { KV.iv = iv; store.set("twmain-iv", iv); KV.span = IVSPAN[iv] || SPAN; KV.end = 0; KV.sig = null; }
+      if (adj !== KV.adj) { KV.adj = adj; store.set("twmain-adj", adj); KV.sig = null; }
+    }
     if (h === "#dpMid") anaSub("md", false);
     navLock = true;
     try {
-      if (m) { if (CODE !== m[1] || !HIST.get(m[1])) setStock(m[1], true); open("dpStock", true); }
+      if (m) { if (CODE !== m[1] || !HIST.get(m[1])) setStock(m[1], true); else drawChart(false); open("dpStock", true); const S0 = SUBS.dpStock; if (S0) S0.set(m[2] || S0.def); else if (m[2]) PENDING.dpStock = m[2]; }
       else if (tabs.some(t => t.dataset.p === p)) { open(p, true); if (SUBS[p]) { if (k || SUBS[p].def) SUBS[p].set(k || SUBS[p].def); } else if (k) PENDING[p] = k; }
       else open("dpOverview", true);
     } finally { navLock = false; }
+    if (window.TWUrl) window.TWUrl.apply(m ? "dpStock" : part ? part[1] : "", m ? m[3] : part && part[3]);
   }
   addEventListener("popstate", () => { const bk = BACK; navGo(location.hash); if (bk && cur === bk.tab) backTo(bk); });
   /* where a stock was opened from: the 返回 button (and the browser's back) returns there, at the same scroll position */
@@ -2686,7 +2910,7 @@
 
   /* ---------- the command palette (Ctrl+K): any stock, any tab, light / dark ---------- */
   let pal = null;
-  const PAGES = [["dpOverview", "總覽", "大盤、國際行情"], ["dpGlobe", "他國股市概況", "美國、中國、日本、韓國的指數、期貨與龍頭股"], ["dpChip", "籌碼", "籌碼溫度、法人、融資融券、注意股"], ["dpInd", "產業", "類股熱力圖、產業輪動、族群"], ["dpList", "股票", "清單與自選1–5、點股票看個股分析"], ["dpHold", "持股與損益", "持股、損益、風險"], ["dpPre", "分析", "收盤摘要、盤前與盤中分析"], ["dpRev", "復盤", "預測對帳與命中率"], ["dpCal", "市場日曆", "除權息、股東會、結算日"]];
+  const PAGES = [["dpOverview", "總覽", "大盤、國際行情"], ["dpGlobe", "他國股市概況", "美國、中國、日本、韓國的指數、期貨與龍頭股"], ["dpChip", "籌碼", "籌碼溫度、法人、融資融券、注意股"], ["dpInd", "產業", "類股熱力圖、產業輪動、族群"], ["dpList", "股票", "清單與自選1–5、點股票看個股分析"], ["dpHold", "持股與損益", "持股、損益、風險"], ["dpPre", "分析", "收盤摘要、盤前與盤中分析"], ["dpRev", "復盤", "預測對帳與命中率"], ["dpCal", "市場日曆", "除權息、股東會、法說會、結算日"], ["dpEtf", "ETF", "所有 ETF 的折溢價、規模與單位增減"], ["dpDeriv", "期權", "期貨各月份、選擇權 P/C 比與未平倉、權證搜尋"], ["dpNew", "新股與可轉債", "公開申購抽籤、可轉債轉換價值與溢價率"]];
   function palOpen() {
     if (pal) { $("input", pal).focus(); return; }
     pal = document.createElement("div"); pal.className = "pal"; pal.setAttribute("role", "dialog"); pal.setAttribute("aria-modal", "true"); pal.setAttribute("aria-label", "搜尋");
@@ -2769,7 +2993,7 @@
   note(); paintIdx(); paintStrip(); paintTable(false); paintWatch(false); paintHead();
   let saved = null; try { saved = sessionStorage.getItem("twdash-tab"); } catch (e) {}
   requestAnimationFrame(() => {
-    if (/^#(stock\/[0-9A-Z]{4,6}|\/?dp\w+(\/[a-z]+)?)$/.test(location.hash)) { navGo(location.hash); try { history.replaceState({ tw: 1, p: cur, code: CODE }, "", navHash()); } catch (e) {} }
+    if (/^#(stock\/[0-9A-Z]{4,6}(\/[a-z]+)?(\?.*)?|\/?dp\w+(\/[a-z]+)?(\?.*)?)$/.test(location.hash)) { navGo(location.hash); try { history.replaceState({ tw: 1, p: cur, code: CODE }, "", navHash()); } catch (e) {} }
     else { navLock = true; open(saved || "dpOverview", false); navLock = false; try { history.replaceState({ tw: 1, p: cur, code: CODE }, "", navHash()); } catch (e) {} }
   });
   window.TWDash = { replay: () => open(cur, false),
@@ -2779,7 +3003,7 @@
       groupMovers: () => { const seen = new Map(); GROUPS.forEach(([n, cs]) => cs.forEach(c => { const x = DB.by.get(c); if (x && x.price > 0 && ok(x.pct) && !seen.has(c)) seen.set(c, { s: x, g: n }); })); const a = [...seen.values()].sort((p, q) => q.s.pct - p.s.pct); return { up: a.slice(0, 8), down: a.slice(-8).reverse() }; },
       rowStar: code => { const i = listIdx(), had = LISTS[i].includes(code); toggleWatch(code, i); return !had; }, goBackNow: () => { const b = $("#dpStock .sback"); if (b && !b.hidden) b.click(); return !!(b && !b.hidden); }, whyOf, paintHeat, gpPaint, instLoad, ftLoad, paintStreak, heatGroups, heatTip, heatFocus, segMark, DB, FUND, CHIP, IDX, HIST, calc, sma, histMonth, loadHist, loadFund, loadChip, monthsBack, facts: code => { const h = HIST.get(code); if (!h) return null; const k = CODE; CODE = code; try { return facts(h.cs); } finally { CODE = k; } },
       refresh: () => Promise.all([rtPoll(), pmLoad(), pmLoad(true), clLoad()]).then(() => open(cur, true)),
-      subRoute, navSync, rtPoll, quoteNow, quoteNote, rtDay: () => DB.rtDay || "",
+      subRoute, navSync, navPush, palOpen, palClose, ind2Dialog, rtPoll, quoteNow, quoteNote, rtDay: () => DB.rtDay || "",
       tick: k => CH[k + ":tick"], store, worker: WORKER, openTab: p => open(p, true), lstSub: k => lstSub(k, true), tabNow: () => cur, ixk: () => IXV.k, openStock: code => openStock(code), toast: (code, lv) => { const x = DB.by.get(code); if (x) toast(x, lv); }, code: () => CODE, watch: () => WATCH.slice(), J, num, esc, fmt, signed, pct, tone, dig, wait, rise } };
   document.dispatchEvent(new Event("twdash:ready"));
 

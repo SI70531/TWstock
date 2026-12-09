@@ -41,7 +41,7 @@
   /* the account: a 4-digit login code kept on this device (not synced). Every POST to the Worker carries it, so the Worker keeps this account's data and counts its AI use */
   (function () {
     const AK = "acct.twstock", W = "https://twstock-ai.ta77199ta.workers.dev";
-    const SKIP = /^(twh:|twinst-|twdash-m-|twlog-|twstock-device|tw-sync|twmain-calc|twlab-backup-at|tw\.sbhide|twtrade-wl-seed|twres:|twbs$|twarch-close|twintro|twres)/;
+    const SKIP = /^(twh:|twinst-|twdash-m-|twlog-(?!ai$|pm$)|twstock-device|tw-sync|twmain-calc|twlab-backup-at|tw\.sbhide|twtrade-wl-seed|twres:|twbs$|twarch-close|twintro|twres)/;
     const mine = k => /^tw/.test(k) && !SKIP.test(k);
     const get = () => { try { const v = localStorage.getItem(AK); return /^\d{4}$/.test(v || "") ? v : ""; } catch (e) { return ""; } };
     const KEEP = /^(twmain-set|twstock-theme)$/;   /* this device's look (theme, colours, motion) stays when the account's data is cleared */

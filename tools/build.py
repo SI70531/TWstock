@@ -1,14 +1,14 @@
 """Builds the two files the page loads, from the sources in assets/:
-   assets/app.css  <- the 12 style sheets, in page order
+   assets/app.css  <- the style sheets, in page order
    (both are shrunk with esbuild: whitespace and syntax only, names are kept)
-   assets/app.js   <- the 14 scripts, in page order; each runs inside its own try/catch, so one failing
+   assets/app.js   <- the scripts, in page order; each runs inside its own try/catch, so one failing
                       script is reported (and goes to the Worker's error log) but does not stop the others.
 Run `python3 tools/build.py` after changing any source file (tests/smoke.py fails if the build is stale)."""
 import hashlib, os, re, shutil, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 A = os.path.join(ROOT, "assets")
-CSS = "tokens base twconsole twui twpulse twplay twextra twnew twfx twfx2 twfx3 twds twglobe twpill".split()
-JS = "twlab twmain twapp twui twplay twmore twextra twnew twnew2 twfx twfx2 twfx3 twds twmotion twglobe twpill".split()
+CSS = "tokens base twconsole twui twpulse twplay twextra twnew twfx twfx2 twfx3 twds twglobe twpill twpro".split()
+JS = "twi18n twind twlab twmain twdeep twmkt twapp twui twplay twmore twextra twnew twnew2 twfx twfx2 twfx3 twds twmotion twglobe twpill twurl".split()
 
 
 def rd(p):

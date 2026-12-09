@@ -2,6 +2,7 @@ import { acctQuota, health, twAnalyze, twAsk } from "./worker/ai.js";
 import { ACCT_MAX, ALLOWED, CTX, LOGIN_DAY, LOGIN_HOUR, MAX_BODY, PM_DAY, PM_HOUR } from "./worker/core.js";
 import { ALERT_OPTS, CLOSE_CRON, MID_CRON, WEEK_CRON, twChart, twDayTrade, twGlobe, twFutChip, twHist, twHolders, twInstRank, twLending, twMargin, twMarginTop, twMis, twNewsRoute, twOpen, twOtc, twPe, twQfii, twRt, twSectorHist, twWorldRoute } from "./worker/data.js";
 import { guard, pmStore } from "./worker/do.js";
+import { twBook, twCb, twEtf, twIpo, twTaifex, twTpex } from "./worker/pro.js";
 import { bellNotice, closeNote, closeRetry, premarket, reviewRows, spreadTick, tgSend, watchTick, weekNote } from "./worker/notes.js";
 export { AsiaRelay, GeminiRelay, Guard, ErrLog, Daily } from "./worker/do.js";
 
@@ -66,6 +67,12 @@ export default {
     if (url.pathname === "/tw/holders" && req.method === "GET") return twHolders(url, json, fail);
     if (url.pathname === "/tw/pe" && req.method === "GET") return twPe(url, json, fail);
     if (url.pathname === "/tw/open" && req.method === "GET") return twOpen(url, json, fail);
+    if (url.pathname === "/tw/book" && req.method === "GET") return twBook(url, json, fail);
+    if (url.pathname === "/tw/tpex" && req.method === "GET") return twTpex(url, json, fail);
+    if (url.pathname === "/tw/taifex" && req.method === "GET") return twTaifex(url, json, fail);
+    if (url.pathname === "/tw/etf" && req.method === "GET") return twEtf(url, json, fail);
+    if (url.pathname === "/tw/ipo" && req.method === "GET") return twIpo(url, json, fail);
+    if (url.pathname === "/tw/cb" && req.method === "GET") return twCb(url, json, fail);
 
     /* everything below: no sign-in; the page's random device id (d) and the caller's IP address */
     let bodyText = null, dev = "";
@@ -105,7 +112,7 @@ export default {
     /* each account's own data (holdings, cash, trades, events, alerts, watchlists, settings) shared by that account's devices: last write per key wins */
     if (url.pathname === "/tw/sync" && req.method === "POST") {
       let b; try { b = JSON.parse(bodyText); } catch (e) { return fail(400, "BAD_JSON", "Body is not JSON"); }
-      const ALLOW = { has: k => /^tw[\w.:-]{1,40}$/.test(k) && !/^(twh:|twinst-|twdash-m-|twlog-|twstock-device|tw-sync|twres|twbs$|twarch-close|twintro)/.test(k) };
+      const ALLOW = { has: k => /^tw[\w.:-]{1,40}$/.test(k) && !/^(twh:|twinst-|twdash-m-|twlog-(?!ai$|pm$)|twstock-device|tw-sync|twres|twbs$|twarch-close|twintro)/.test(k) };
       if (req.headers.get("X-TW") !== "1") return fail(403, "PERMISSION_DENIED", "Missing header");
       const acct = await acctOf(); if (!acct) return fail(401, "NO_ACCOUNT", "還沒登入");
       const SK = "sync:" + acct, PK = "syncprev:" + acct;

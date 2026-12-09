@@ -282,22 +282,26 @@ export async function twOtc(json, fail) {
   }).catch(e => ({ error: String(e.message || e) }));
   return out.error ? fail(502, "SOURCE", out.error) : json(out, 200, { "Cache-Control": "no-store" });
 }
-/* about a year of daily bars for one stock from Yahoo Taiwan (used for 上櫃 and 興櫃, whose TPEx reports pages cannot read) */
+/* bars of one stock from Yahoo Taiwan (上櫃 and 興櫃 have no TWSE report pages can read; 上市 uses it for weeks, months and minutes):
+   p=d about a year and a half of days, w about 7 years of weeks, m about 30 years of months, 1m today's 1-minute bars, 5d the last ~8 sessions' 1-minute bars.
+   Rows are [yyyymmdd or yyyymmddHHMM, open, high, low, close, shares]. The prices are as traded (not adjusted for dividends). */
 export async function twHist(url, json, fail) {
   const code = String(url.searchParams.get("c") || ""), ex = url.searchParams.get("x") === "TW" ? "TW" : "TWO";
+  const P = { d: ["day", "d"], w: ["day", "w"], m: ["day", "m"], "1m": ["tick", "1m"], "5d": ["tick", "5m"] }, pk = P[url.searchParams.get("p")] ? url.searchParams.get("p") : "d", [type, period] = P[pk];
   if (!/^[0-9A-Z]{4,6}$/.test(code)) return fail(400, "BAD_CODE", "Bad stock code");
-  const out = await twCached("hist:" + code + ex, 1800000, async () => {
-    const u = "https://tw.stock.yahoo.com/_td-stock/api/resource/FinanceChartService.ApacLibraCharts;symbols=" + encodeURIComponent(JSON.stringify([code + "." + ex])) + ";type=day;period=d";
+  const intra = type === "tick";
+  const out = await twCached("hist:" + code + ex + pk, intra ? 20000 : 1800000, async () => {
+    const u = "https://tw.stock.yahoo.com/_td-stock/api/resource/FinanceChartService.ApacLibraCharts;symbols=" + encodeURIComponent(JSON.stringify([code + "." + ex])) + ";type=" + type + ";period=" + period;
     const r = await fetch(u, { headers: { "User-Agent": TW_UA, Accept: "application/json" } });
     if (!r.ok) throw new Error("Yahoo " + r.status);
     const c = ((await r.json())[0] || {}).chart || {}, q = (c.indicators && c.indicators.quote && c.indicators.quote[0]) || {}, t = c.timestamp || [];
     const rows = [];
     t.forEach((ts, i) => {
-      const d = new Date((ts + 8 * 3600) * 1000).toISOString().slice(0, 10).replace(/-/g, "");
+      const iso = new Date((ts + 8 * 3600) * 1000).toISOString(), d = iso.slice(0, 10).replace(/-/g, "") + (intra ? iso.slice(11, 16).replace(":", "") : "");
       const o = q.open && q.open[i], h = q.high && q.high[i], l = q.low && q.low[i], cl = q.close && q.close[i];
       if (o > 0 && h > 0 && l > 0 && cl > 0) rows.push([d, o, h, l, cl, q.volume ? q.volume[i] || 0 : 0]);
     });
-    return { code, rows };
+    return { code, p: pk, rows };
   }).catch(e => ({ error: String(e.message || e) }));
   return out.error ? fail(502, "SOURCE", out.error) : json(out, 200, { "Cache-Control": "no-store" });
 }
@@ -577,16 +581,22 @@ export async function twInstRank(json, fail) {
 }
 
 /* TWSE open data relayed through the worker: the browser cannot always reach openapi.twse.com.tw directly (CORS), the worker can */
-export const TW_OPEN = new Set(["opendata/t187ap05_L", "opendata/t187ap38_L", "opendata/t187ap41_L", "exchangeReport/TWT48U_ALL", "exchangeReport/BWIBBU_ALL"]);
+export const TW_OPEN = new Set(["opendata/t187ap05_L", "opendata/t187ap38_L", "opendata/t187ap41_L", "exchangeReport/TWT48U_ALL", "exchangeReport/BWIBBU_ALL",
+  "opendata/t187ap11_L", "opendata/t187ap12_L", "opendata/t187ap13_L", "opendata/t187ap09_L", "opendata/t187ap11_P"]);
+/* the big per-company sets (董監持股 is about 10 MB) are only ever sent filtered to one company */
+const TW_OPEN_BIG = new Set(["opendata/t187ap11_L", "opendata/t187ap11_P", "opendata/t187ap09_L"]);
 export async function twOpen(url, json, fail) {
   const p = String(url.searchParams.get("p") || "");
   if (!TW_OPEN.has(p)) return fail(400, "bad_request", "not allowed");
+  const c = String(url.searchParams.get("c") || "").trim().toUpperCase();
+  if (c && !/^[0-9A-Z]{4,6}$/.test(c)) return fail(400, "BAD_CODE", "Bad code");
+  if (!c && TW_OPEN_BIG.has(p)) return fail(400, "bad_request", "c is needed for this data set");
   try {
     const v = await twCached("open:" + p, 3600000, async () => {
       const r = await twFetch("https://openapi.twse.com.tw/v1/" + p, { headers: { "User-Agent": TW_UA, Accept: "application/json" } });
       const a = await r.json(); if (!Array.isArray(a)) throw new Error("bad data"); return a;
     });
-    return json(v, 200, { "Cache-Control": "public, max-age=1800" });
+    return json(c ? v.filter(r => String(r["公司代號"] == null ? r["Code"] || "" : r["公司代號"]).trim() === c) : v, 200, { "Cache-Control": "public, max-age=1800" });
   } catch (e) { return fail(502, "upstream", "open data unavailable"); }
 }
 

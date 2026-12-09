@@ -24,9 +24,11 @@
       <span class="chips gbr"><span class="clab">區間</span>${R.map(([k, l]) => `<button type="button" class="chip" data-r="${k}" aria-pressed="${k === G.r}">${l}</button>`).join("")}</span></div></div>
       <div class="gbbody"><div class="dcard"><p class="sub">讀取中…</p></div></div>`;
     const seg = $(".gbc", panel);
-    seg.addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (!b || b.dataset.g === G.c) return; $$("[data-g]", seg).forEach(x => x.setAttribute("aria-pressed", String(x === b))); A.segMark && A.segMark(seg); G.c = b.dataset.g; save(); load(true); });
+    seg.addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (!b || b.dataset.g === G.c) return; $$("[data-g]", seg).forEach(x => x.setAttribute("aria-pressed", String(x === b))); A.segMark && A.segMark(seg); G.c = b.dataset.g; save(); load(true); A.navSync && A.navSync(); });
     $(".gbr", panel).addEventListener("click", e => { const b = e.target.closest("[data-r]"); if (!b || b.dataset.r === G.r) return; $$("[data-r]", panel).forEach(x => x.setAttribute("aria-pressed", String(x === b))); G.r = b.dataset.r; save(); load(true); });
     requestAnimationFrame(() => A.segMark && A.segMark(seg));
+    /* the country is in the address: #/dpGlobe/jp */
+    A.subRoute && A.subRoute("dpGlobe", C[0][0], () => G.c, k => { if (!C.some(x => x[0] === k) || k === G.c) return; G.c = k; $$("[data-g]", seg).forEach(x => x.setAttribute("aria-pressed", String(x.dataset.g === k))); A.segMark && A.segMark(seg); save(); load(true); });
     /* a card that scrolls away and comes back draws its lines again (its numbers count up through the shared observer) */
     if (window.IntersectionObserver) {
       const out = new WeakMap();

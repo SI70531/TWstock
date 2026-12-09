@@ -225,7 +225,7 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
   /* ================= the same data on every device of one account: holdings, cash, trades, alerts, watchlists (stored in the Worker under the account's login code) ================= */
   function syncInit() {
     /* every key of the owner's own data (watchlists, holdings, trades, alerts, simulated account, compare and screener picks, settings) — not the caches */
-    const SKIP = /^(twh:|twinst-|twdash-m-|twlog-|twstock-device|tw-sync|twmain-calc|twlab-backup-at|tw\.sbhide|twtrade-wl-seed|twres:|twbs$|twarch-close|twintro|twres)/, WATCHK = new Set(["twtrade-watch", "twtrade-wl"]);
+    const SKIP = /^(twh:|twinst-|twdash-m-|twlog-(?!ai$|pm$)|twstock-device|tw-sync|twmain-calc|twlab-backup-at|tw\.sbhide|twtrade-wl-seed|twres:|twbs$|twarch-close|twintro|twres)/, WATCHK = new Set(["twtrade-watch", "twtrade-wl"]);
     const mine = k => /^tw/.test(k) && !SKIP.test(k), TK = "tw-sync-t", SK = "tw-sync-seen";
     const rd = k => { try { return JSON.parse(localStorage.getItem(k) || "{}") || {}; } catch (e) { return {}; } }, wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
     const url = A.worker + "/tw/sync"; let pushT = 0, busy = false;
@@ -351,7 +351,7 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
     }
 
     /* ----- market calendar ----- */
-    let CY = new Date().getFullYear(), CM = new Date().getMonth(), CSEL = "", HOL = null, CMODE = "list", CMINE = false, AGM = null;
+    let CY = new Date().getFullYear(), CM = new Date().getMonth(), CSEL = "", HOL = null, CMODE = "list", CMINE = false, AGM = null, CONF = null;
     const ymd = (y, m, d) => y + "-" + String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0");
     async function holidays(y) {
       if (HOL && HOL.y === y) return HOL.m; const m = {};
@@ -369,6 +369,12 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
       if (!rows.some(r => r.d)) { try { const a = await openJ("opendata/t187ap41_L");
         rows = (Array.isArray(a) ? a : []).map(x => ({ code: String(x["公司代號"] || "").trim(), name: String(x["公司名稱"] || "").trim(), d: dvDate(x["開會日期"]), kind: String(x["股東常(臨)會"] || "").trim(), cash: 0 })); } catch (e) {} }
       return (AGM = rows.filter(r => r.code && r.d));
+    }
+    /* 法說會 from the daily material-information job (yyyy-mm-dd like the other events) */
+    async function confLoad() {
+      const P = window.TWPro; if (!P) return [];
+      const j = await P.raw("m/conf.json"); if (!j) return [];
+      return (j.rows || []).map(r => ({ code: r.c, name: r.n, d: r.d.slice(0, 4) + "-" + r.d.slice(4, 6) + "-" + r.d.slice(6), tm: r.tm, at: r.at, memo: r.memo, subj: r.subj }));
     }
     function legal(y) {
       const E = {}, add = (d, t) => (E[d] = E[d] || []).push(t);
@@ -388,7 +394,8 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
       /* the three sources are read side by side, and the last answer is kept for the day so the page opens at once and refreshes behind it */
       const day = taipei().iso, CK = "twmain-calc", C = store.get(CK, null), fresh = C && C.day === day && C.y === CY;
       const pull = async () => {
-        const [h, d, g] = await Promise.all([holidays(CY).catch(() => ({})), dvLoad().catch(() => []), agmLoad().catch(() => [])]);
+        const [h, d, g, cf] = await Promise.all([holidays(CY).catch(() => ({})), dvLoad().catch(() => []), agmLoad().catch(() => []), confLoad().catch(() => [])]);
+        CONF = cf;
         const m0 = day.slice(0, 8) + "01";
         if (d.length || g.length) store.set(CK, { day, y: CY, hol: h, dv: d.filter(r => !r.d || r.d >= m0), ag: g.filter(r => !r.d || r.d >= m0) });
         return [h, d, g];
@@ -398,7 +405,7 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
       else if (fresh && !HOL) { hol = C.hol; dv = C.dv; ag = C.ag; HOL = { y: CY, m: hol }; pull().then(() => { if (isOn("cal")) calPaint(); }); }
       else { [hol, dv, ag] = await pull(); if (!dv.length && !ag.length && C && C.y === CY) { dv = C.dv; ag = C.ag; } }   /* the sources are down: keep showing the last answer */
       const L = legal(CY), W = new Set(A.watch()), Hd = store.get(HK, []) || [], HM = new Map(Hd.map(h => [h.code, h.shares])), mine = c => W.has(c) || HM.has(c);
-      const ev = []; dv.forEach(r => ev.push({ ...r, t: "ex" })); ag.forEach(r => ev.push({ ...r, t: "agm" }));
+      const ev = []; dv.forEach(r => ev.push({ ...r, t: "ex" })); ag.forEach(r => ev.push({ ...r, t: "agm" })); (CONF || []).forEach(r => ev.push({ ...r, t: "conf" }));
       const shown = ev.filter(e => !CMINE || mine(e.code)), byD = {}; shown.forEach(e => (byD[e.d] = byD[e.d] || []).push(e));
       const T0 = taipei().iso, T1 = (() => { const d = new Date(T0 + "T00:00:00"); d.setMonth(d.getMonth() + 1); return ymd(d.getFullYear(), d.getMonth(), d.getDate()); })(), mp = CY + "-" + String(CM + 1).padStart(2, "0"), inM = shown.filter(e => CMODE === "list" ? (e.d >= T0 && e.d <= T1) : e.d.startsWith(mp)), exM = inM.filter(e => e.t === "ex"), agM = inM.filter(e => e.t === "agm");
       const myEx = ev.filter(e => e.t === "ex" && (CMODE === "list" ? (e.d >= T0 && e.d <= T1) : e.d.startsWith(mp)) && HM.has(e.code) && e.cash > 0), income = myEx.reduce((a, e) => a + e.cash * HM.get(e.code), 0);
@@ -408,6 +415,7 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
       $(".sbch b", root).textContent = CMODE === "list" ? `${T0.slice(5).replace("-", "/")} – ${T1.slice(5).replace("-", "/")}（未來一個月）` : `${CY} 年 ${CM + 1} 月`; $$("[data-cm]", root).forEach(b => { b.hidden = CMODE === "list"; });
       const evHTML = e => { const mineTag = mine(e.code) ? "<i>我的</i>" : "", sh = HM.get(e.code);
         if (e.t === "ex") return `<button type="button" class="sbev ex" data-go="${esc(e.code)}"><u class="dx"></u><b>${esc(e.name)}</b> ${esc(e.code)} 除${/權/.test(e.kind) && !/息/.test(e.kind) ? "權" : "息"}<span>${e.cash ? "現金 " + e.cash + " 元" : ""}${e.stock ? "　股票 " + e.stock : ""}${sh && e.cash > 0 ? "　預估領 " + Math.round(e.cash * sh).toLocaleString("en-US") + " 元（" + sh.toLocaleString("en-US") + " 股）" : ""}</span>${mineTag}</button>`;
+        if (e.t === "conf") return `<button type="button" class="sbev ag cf" data-go="${esc(e.code)}"><u class="dc"></u><b>${esc(e.name)}</b> ${esc(e.code)} 法說會${e.tm ? " " + esc(e.tm.replace(/時/, ":").replace(/分/, "")) : ""}${mineTag}<span>${esc(e.at || "")}${e.memo ? "・" + esc(e.memo.slice(0, 60)) : ""}</span></button>`;
         return `<button type="button" class="sbev ag" data-go="${esc(e.code)}"><u class="da"></u><b>${esc(e.name)}</b> ${esc(e.code)} ${esc(e.kind || "股東會")}<span>${e.cash ? "預擬現金股利 " + e.cash + " 元" : ""}${e.stop1 ? "　停止過戶 " + e.stop1.slice(5).replace("-", "/") + "–" + (e.stop2 || "").slice(5).replace("-", "/") : ""}</span>${mineTag}</button>`; };
       const dayHead = d => { const dt = new Date(d + "T00:00:00"); return `${dt.getMonth() + 1}/${dt.getDate()}（週${"日一二三四五六"[dt.getDay()]}）`; };
       const g = $(".sbgrid", root), out = $(".sbday", root);
@@ -424,8 +432,8 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
       const first = new Date(CY, CM, 1).getDay(), days = new Date(CY, CM + 1, 0).getDate(), today = taipei().iso;
       let cells = "日一二三四五六".split("").map(w => `<i class="sbw">${w}</i>`).join("");
       for (let i = 0; i < first; i++) cells += "<i></i>";
-      for (let d = 1; d <= days; d++) { const k = ymd(CY, CM, d), wd = new Date(CY, CM, d).getDay(), es = byD[k] || [], ex = es.filter(e => e.t === "ex"), ag2 = es.filter(e => e.t === "agm"), lg = L[k] || [], my = es.some(e => mine(e.code));
-        cells += `<button type="button" class="sbc${wd % 6 === 0 || hol[k] ? " off" : ""}${k === today ? " today" : ""}${k === CSEL ? " sel" : ""}${my ? " mine" : ""}" data-d="${k}"><span>${d}</span><em>${ex.length ? `<u class="dx"></u>${ex.length > 1 ? "<q>" + ex.length + "</q>" : ""}` : ""}${ag2.length ? `<u class="da"></u>${ag2.length > 1 ? "<q>" + ag2.length + "</q>" : ""}` : ""}${lg.length ? '<u class="dl"></u>' : ""}</em>${hol[k] ? `<small>${esc(hol[k])}</small>` : ""}</button>`; }
+      for (let d = 1; d <= days; d++) { const k = ymd(CY, CM, d), wd = new Date(CY, CM, d).getDay(), es = byD[k] || [], ex = es.filter(e => e.t === "ex"), ag2 = es.filter(e => e.t === "agm"), cf2 = es.filter(e => e.t === "conf"), lg = L[k] || [], my = es.some(e => mine(e.code));
+        cells += `<button type="button" class="sbc${wd % 6 === 0 || hol[k] ? " off" : ""}${k === today ? " today" : ""}${k === CSEL ? " sel" : ""}${my ? " mine" : ""}" data-d="${k}"><span>${d}</span><em>${ex.length ? `<u class="dx"></u>${ex.length > 1 ? "<q>" + ex.length + "</q>" : ""}` : ""}${ag2.length ? `<u class="da"></u>${ag2.length > 1 ? "<q>" + ag2.length + "</q>" : ""}` : ""}${cf2.length ? '<u class="dc"></u>' : ""}${lg.length ? '<u class="dl"></u>' : ""}</em>${hol[k] ? `<small>${esc(hol[k])}</small>` : ""}</button>`; }
       g.innerHTML = cells;
       g.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "cubic-bezier(.2,.8,.2,1)" });
       const sel = CSEL && CSEL.startsWith(mp) ? CSEL : "";
