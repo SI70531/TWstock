@@ -1,18 +1,18 @@
-import { ACCT_AI_HOUR, ACCT_PLAN, AI_DAY, AI_HOUR, GEM_RESERVE, GEM_RPD_GUESS, MODELS, twCached } from "./core.js";
+import { ACCT_AI_HOUR, ACCT_PLAN, AI_DAY, AI_HOUR, GEM_RESERVE, GEM_RPD_GUESS, MODELS, twCache, twCached } from "./core.js";
 /* the AI allowance: per account when the caller is signed in, per IP address otherwise */
 /* Gemini's day: its per-day quotas reset at midnight US Pacific time */
 const gemDay = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
 /* how many Gemini requests a day the key can make, summed over the models in use (learned figures where known) */
 async function gemCapacity(env) {
   const cap = ((await pmStore(env, "kv", { k: "gemcap" })).v) || {};
-  return MODELS.reduce((s, m) => s + (cap[m] > 0 ? cap[m] : GEM_RPD_GUESS), 0);
+  return (await gemList(env)).reduce((s, m) => s + (cap[m] >= 0 && cap[m] !== undefined ? cap[m] : GEM_RPD_GUESS), 0);
 }
 /* each account's share of the day, never less than 1 */
 /* what an account has left today (for the settings page) */
 export async function acctQuota(env, acct) {
   const lim = await acctDaily(env), u = ((await pmStore(env, "kv", { k: "aiacct" })).v) || {};
   const used = u.day === gemDay() ? (u.n[acct] || 0) : 0;
-  return { lim, used, left: Math.max(0, lim - used) };
+  return { lim, used, left: Math.max(0, lim - used), models: (await gemList(env)).length };
 }
 export async function acctDaily(env) { return Math.max(1, Math.floor((await gemCapacity(env) - GEM_RESERVE) / ACCT_PLAN)); }
 /* count one Gemini answer per model for the day; when a model says its daily quota is spent, what it managed today becomes its learned capacity */
@@ -20,7 +20,7 @@ async function gemNote(env, model, out) {
   try {
     const day = gemDay(), u = ((await pmStore(env, "kv", { k: "gemuse" })).v) || {};
     const cur = u.day === day ? u : { day, m: {} }; const x = cur.m[model] || (cur.m[model] = { n: 0, out: false });
-    if (out) { if (!x.out && x.n > 0) { const cap = ((await pmStore(env, "kv", { k: "gemcap" })).v) || {}; cap[model] = Math.max(x.n, Math.round(((cap[model] || x.n) + x.n) / 2)); await pmStore(env, "kv", { k: "gemcap", set: cap }); } x.out = true; }
+    if (out) { if (!x.out) {   /* a model that is out before answering once today has no free quota at all: it learns 0 */ const cap = ((await pmStore(env, "kv", { k: "gemcap" })).v) || {}; cap[model] = x.n ? Math.max(x.n, Math.round(((cap[model] || x.n) + x.n) / 2)) : 0; await pmStore(env, "kv", { k: "gemcap", set: cap }); } x.out = true; }
     else x.n++;
     await pmStore(env, "kv", { k: "gemuse", set: cur });
   } catch (e) {}
@@ -132,12 +132,30 @@ export function callGemini(env, target, body) {
   return fetch(target, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_KEY }, body });
 }
 
-/* one Gemini call that moves on to the next model when one is overloaded, over quota or retired */
+/* every text model the key can call: the preferred ones first (MODELS), then any other Gemini Flash / Flash-Lite and Gemma 4 model
+   the API lists, so each model's own free daily quota adds to the total. Gemma comes last (weaker at Chinese finance writing). Listed once every 6 hours */
+const GEM_EXTRA = /^(gemini-[\d.]+-flash(-lite)?(-preview(-[\d-]+)?)?|gemini-flash(-lite)?-latest|gemma-4[\w.-]*)$/, GEM_SKIP = /image|tts|audio|live|embed|vision|thinking|exp/i;
+async function gemList(env) {
+  try {
+    return await twCached("gemmodels", 6 * 3600e3, async () => {
+      const target = "https://generativelanguage.googleapis.com/v1beta/models?pageSize=200";
+      const r = env.RELAY ? await env.RELAY.get(env.RELAY.idFromName("gemini-relay-us"), { locationHint: "enam" }).fetch("https://relay/" + encodeURIComponent(target), { method: "GET" }) : await fetch(target, { headers: { "x-goog-api-key": env.GEMINI_KEY } });
+      if (!r.ok) throw new Error("list " + r.status);
+      const j = await r.json(), have = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent")).map(m => String(m.name || "").replace(/^models\//, ""));
+      const extra = have.filter(n => GEM_EXTRA.test(n) && !GEM_SKIP.test(n) && !MODELS.includes(n));
+      const gem = extra.filter(n => /^gemma/.test(n)), fl = extra.filter(n => !/^gemma/.test(n));
+      return MODELS.concat(fl, gem);
+    });
+  } catch (e) { twCache.delete("gemmodels"); return MODELS; }
+}
+/* one Gemini call that moves on to the next model when one is overloaded, over quota or retired; a model already out for today is skipped */
 export async function geminiJson(env, prompt, temperature, attempt) {
-  const body = JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature, responseMimeType: "application/json" } });
+  const list = await gemList(env), u = ((await pmStore(env, "kv", { k: "gemuse" })).v) || {}, outToday = new Set(u.day === gemDay() ? Object.keys(u.m || {}).filter(m => u.m[m].out) : []);
+  const models = list.filter(m => !outToday.has(m)), order = models.length ? models : list;
+  const mk = model => JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: /^gemma/.test(model) ? { temperature } : { temperature, responseMimeType: "application/json" } });   /* Gemma has no JSON mode: the prompt asks for JSON and the reply is cut out of the text */
   let last = { status: 502 }, n429 = 0, nDay = 0;   /* nDay: 429s that name a per-day quota (the free tier's daily cap) */
-  for (let k = 0; k < MODELS.length; k++) {
-    const model = MODELS[(attempt + k) % MODELS.length];
+  for (let k = 0; k < order.length; k++) {
+    const model = order[(attempt + k) % order.length], body = mk(model);
     const target = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
     let r;
     try {
@@ -145,7 +163,7 @@ export async function geminiJson(env, prompt, temperature, attempt) {
                     : await callGemini(env, target, body);
     } catch (e) { last = { status: 502 }; continue; }
     if (r.status === 429) { n429++; if (/PerDay/i.test(await r.text().catch(() => ""))) { nDay++; await gemNote(env, model, true); } }
-    if (!r.ok) { if (r.status !== 404 || last.status === 502) last = { status: r.status }; if ([404, 429, 500, 502, 503, 504].includes(r.status)) continue; return { error: last }; }   /* a retired model (404) must not hide the 429 / 503 the others gave */
+    if (!r.ok) { if (r.status !== 404 || last.status === 502) last = { status: r.status }; if ([400, 403, 404, 429, 500, 502, 503, 504].includes(r.status)) continue; return { error: last }; }   /* a retired model (404) must not hide the 429 / 503 the others gave */
     const j = await r.json().catch(() => null), c = j && j.candidates && j.candidates[0];
     const text = c && c.content && Array.isArray(c.content.parts) ? c.content.parts.filter(p => !p.thought).map(p => p.text || "").join("") : "";
     if (text.trim()) { await gemNote(env, model, false); return { text }; }
