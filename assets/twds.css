@@ -110,7 +110,7 @@
   :root .tape .tp { min-height: 44px; }
   :root .hmseg button { min-height: 40px; }
 }
-:root[data-theme="light"] .dash-note b { color: oklch(43% 0.1 65); }
+:root[data-theme="light"] .dash-note b { color: oklch(43% 0.13 258); }
 :root[data-theme="light"] .dash-note b.live { color: oklch(40% 0.11 150); }
 .tape { min-height: 40px; }
 .tape.wait { visibility: hidden; }

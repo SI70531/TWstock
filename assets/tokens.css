@@ -20,9 +20,9 @@
   --color-paper: oklch(17% 0.008 250); --color-paper-2: oklch(21% 0.009 250); --color-paper-3: oklch(13.5% 0.007 250);
   --color-ink: oklch(95% 0.005 250); --color-ink-2: oklch(83% 0.008 250); --color-muted: oklch(71% 0.01 250);
   --color-rule: oklch(31% 0.01 250); --color-rule-2: oklch(42% 0.012 250);
-  --color-accent: oklch(82% 0.15 80); --color-accent-ink: oklch(18% 0.04 75); --color-accent-soft: oklch(29% 0.05 80); --color-focus: oklch(82% 0.15 80);
+  --color-accent: oklch(76% 0.13 252); --color-accent-ink: oklch(18% 0.04 255); --color-accent-soft: oklch(29% 0.06 252); --color-focus: oklch(76% 0.13 252);
   --color-field: oklch(58% 0.012 250); --color-up: oklch(72% 0.17 25); --color-down: oklch(76% 0.15 150);
-  --color-cool: oklch(77% 0.12 245); --color-cool-soft: oklch(29% 0.05 245);
+  --color-cool: oklch(80% 0.1 205); --color-cool-soft: oklch(29% 0.05 205);
   --color-ok: oklch(76% 0.15 150); --color-ok-soft: oklch(24.5% 0.03 150); --color-bad: oklch(70% 0.17 25); --color-bad-soft: oklch(24.5% 0.035 25);
   --rule-hair: 1px;
   --tracking-display: -0.03em; --display-weight: 500;
@@ -44,10 +44,10 @@
   --blur: blur(22px) saturate(150%);
   --bg-0: oklch(13% 0.012 260);
   --bg-1: oklch(17% 0.02 265);
-  --aur-a: oklch(70% 0.16 75);     /* amber */
+  --aur-a: oklch(66% 0.15 252);    /* accent blue */
   --aur-u: oklch(62% 0.2 25);      /* up: red */
   --aur-d: oklch(68% 0.17 155);    /* down: green */
-  --aur-c: oklch(62% 0.14 250);    /* cool */
+  --aur-c: oklch(64% 0.11 205);    /* cool: cyan, same family */
   --aur-o: .34;
   --radius-card: var(--r-md); --radius-pill: var(--r-sm);
   --side: 248px;
@@ -59,9 +59,9 @@
   --color-paper: oklch(97% 0.006 250); --color-paper-2: oklch(99% 0.004 250); --color-paper-3: oklch(94% 0.008 250);
   --color-ink: oklch(22% 0.02 260); --color-ink-2: oklch(34% 0.02 260); --color-muted: oklch(50% 0.02 260);
   --color-rule: oklch(88% 0.01 250); --color-rule-2: oklch(80% 0.012 250);
-  --color-accent: oklch(70% 0.16 70); --color-accent-ink: oklch(20% 0.04 70); --color-accent-soft: oklch(93% 0.05 80); --color-focus: oklch(60% 0.16 70);
+  --color-accent: oklch(66% 0.15 255); --color-accent-ink: oklch(18% 0.04 255); --color-accent-soft: oklch(93% 0.04 252); --color-focus: oklch(52% 0.17 258);
   --color-up: oklch(57% 0.21 25); --color-down: oklch(55% 0.15 150);
-  --color-cool: oklch(55% 0.15 250); --color-cool-soft: oklch(92% 0.04 250);
+  --color-cool: oklch(55% 0.11 210); --color-cool-soft: oklch(93% 0.035 205);
   --color-ok: oklch(55% 0.15 150); --color-ok-soft: oklch(94% 0.04 150); --color-bad: oklch(57% 0.2 25); --color-bad-soft: oklch(94% 0.04 25);
   --glass: color-mix(in oklch, white 58%, transparent);
   --glass-2: color-mix(in oklch, white 46%, transparent);

@@ -221,7 +221,7 @@ body { background: radial-gradient(120% 80% at 10% -10%, var(--bg-1), var(--bg-0
 #dpPre.on, #dpMid.on { align-content: start; }
 .wgrid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)) !important; }
 
-/* ---------- 8. emphasis: colour is kept for meaning. Red / green = up / down, one amber accent = what is selected or can be pressed.
+/* ---------- 8. emphasis: colour is kept for meaning. Red / green = up / down, one blue accent = what is selected or can be pressed.
    Cards have a plain hairline frame; the only ambient effect is the aurora that leans with the market. ---------- */
 /* big moves and limit up / down: the frame takes the market colour */
 .hot-up { border-color: color-mix(in oklch, var(--color-up) 55%, transparent) !important; }
