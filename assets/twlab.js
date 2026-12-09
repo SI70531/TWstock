@@ -87,7 +87,8 @@
     $$(".lheat td[data-v]", root).forEach((c, i) => c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 100 + i * 25, fill: "backwards" }));
     A.rise($$(".lrise", root), 50, 60);
   }
-  const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); drawIn(e.target); } }), { threshold: 0.2 }) : null;
+  const away = new WeakMap(), drawn = new WeakSet();   /* each figure redraws whenever it is scrolled back into view (away for 0.1 s or more) */
+  const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { const f = e.target; if (!e.isIntersecting) { if (!(window.twShifting && window.twShifting())) away.set(f, performance.now()); return; } const w = away.get(f); away.delete(f); if (!drawn.has(f) || (w && performance.now() - w >= 100)) { drawn.add(f); drawIn(f); } }), { threshold: 0.2 }) : null;
   function watchIn(root) { if (!root) return; if (io) $$(".lfig", root).forEach(f => io.observe(f)); else drawIn(root); }
   const bar = (v, max, cls) => `<span class="lbar"><i class="${cls || ""}" style="width:${Math.max(0, Math.min(100, max ? v / max * 100 : 0)).toFixed(1)}%"></i></span>`;
   function lineSVG(series, opt = {}) {

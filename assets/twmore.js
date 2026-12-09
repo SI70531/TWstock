@@ -523,9 +523,13 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
     }
     let lastAct = 0; ["click", "keydown", "pointerup", "change"].forEach(t => document.addEventListener(t, () => { lastAct = Date.now(); }, true));
     const io = new IntersectionObserver(es => es.forEach(en => {
-      if (!en.isIntersecting) return; const el = en.target; io.unobserve(el); if (done.has(el)) return; done.add(el);
+      const el = en.target;
+      if (!en.isIntersecting) { if (!(window.twShifting && window.twShifting())) gone.set(el, performance.now()); return; }
+      /* drawn the first time it is seen, and again each time it is scrolled back into view (away for under 0.1 s does not count) */
+      const was = gone.get(el); gone.delete(el); if (done.has(el) && !(was && performance.now() - was >= 100)) return; done.add(el);
       if (el.tagName.toLowerCase() === "svg") chart(el); else rows(el);
     }), { threshold: 0.15 });
+    const gone = new WeakMap();
     const watch = root => {
       if (!root.querySelectorAll) return;
       const up = root.closest && root.closest("table, .bd-bars, .bd-tiles, .bd-list, .wdgrid, .fgrid, .fqgrid, .ftgrid, .newslist, .mstrip, .ixdstats, .snapgrid"); if (up) { done.delete(up); io.observe(up); }
