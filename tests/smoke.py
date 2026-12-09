@@ -203,10 +203,13 @@ async def main():
         await pg.evaluate('window.TWDash.api.openTab("dpList")')
         await pg.wait_for_timeout(700)
         await pg.evaluate('document.documentElement.dataset.theme="dark"')
-        await pg.evaluate('document.querySelector("#dpList .mktab .wlbtn").click()')
+        check(await pg.evaluate('!!document.querySelector("#dpList .mktab .wlbtn.in[data-hold]")'), "a watchlist row's minus is hold-to-remove")
+        await pg.evaluate('location.hash="#stock/0050"')
+        await pg.wait_for_timeout(1200)
+        await pg.evaluate('document.querySelector("#dpStock .swl").click()')
         await pg.wait_for_timeout(700)
-        same = await pg.evaluate('(()=>{const b=document.querySelector(".wlcf-box");if(!b)return "no dialog";const t=document.createElement("i");t.style.background="var(--color-paper-2)";document.body.appendChild(t);const r=getComputedStyle(b).backgroundColor===getComputedStyle(t).backgroundColor;t.remove();b.querySelector("button").click();return r})()')
-        check(same is True, f"remove-from-watchlist dialog uses the theme ({same})")
+        same = await pg.evaluate('(()=>{const b=document.querySelector(".wlcf-box");if(!b)return "no dialog";const t=document.createElement("i");t.style.background="var(--color-paper-2)";document.body.appendChild(t);const r=getComputedStyle(b).backgroundColor===getComputedStyle(t).backgroundColor;t.remove();b.querySelector(\'[data-a="no"]\').click();return r})()')
+        check(same is True, f"add-to-watchlist dialog uses the theme ({same})")
         await pg.wait_for_timeout(500)
 
         # dialogs: the keyboard goes in, stays in, Esc closes and it goes back
@@ -232,7 +235,11 @@ async def main():
             await pg.focus(sel)
             await pg.keyboard.press("Enter")
 
-        await dialog("remove-from-watchlist dialog", ".wlcf-ov", lambda: by_key("#dpList .mktab .wlbtn"))
+        async def open_add():
+            await pg.evaluate('location.hash="#stock/0050"')
+            await pg.wait_for_timeout(900)
+            await by_key("#dpStock .swl")
+        await dialog("add-to-watchlist dialog", ".wlcf-ov", open_add)
         await dialog("settings", ".setdlg", lambda: by_key(".tbset"))
         await dialog("search palette", ".pal", lambda: pg.keyboard.press("Control+k"))
         await pg.evaluate("document.activeElement.blur()")
@@ -244,6 +251,8 @@ async def main():
         await pg.wait_for_timeout(500)
 
         # reorder the watchlist without dragging: arrow keys on the grip, or the menu from a tap
+        await pg.evaluate('history.replaceState(null, "", location.pathname); window.TWDash.api.openTab("dpList")')
+        await pg.wait_for_timeout(800)
         codes = 'window.TWDash.api.listCodes().join()'
         before = await pg.evaluate(codes)
         await pg.focus("#dpList .mktab tbody tr:first-child .dgrip")
