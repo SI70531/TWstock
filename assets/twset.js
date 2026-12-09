@@ -44,7 +44,8 @@
     const SKIP = /^(twh:|twinst-|twdash-m-|twlog-|twstock-device|tw-sync|twmain-calc|twlab-backup-at|tw\.sbhide|twtrade-wl-seed|twres:|twbs$|twarch-close|twintro|twres)/;
     const mine = k => /^tw/.test(k) && !SKIP.test(k);
     const get = () => { try { const v = localStorage.getItem(AK); return /^\d{4}$/.test(v || "") ? v : ""; } catch (e) { return ""; } };
-    const wipe = () => { try { Object.keys(localStorage).filter(k => mine(k) || /^tw-sync-/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {} };
+    const KEEP = /^(twmain-set|twstock-theme)$/;   /* this device's look (theme, colours, motion) stays when the account's data is cleared */
+    const wipe = () => { try { Object.keys(localStorage).filter(k => (mine(k) && !KEEP.test(k)) || /^tw-sync-/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {} };
     const of = window.fetch.bind(window);
     window.fetch = function (u, o) {
       try {
