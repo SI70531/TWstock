@@ -1,4 +1,4 @@
-import { health, twAnalyze, twAsk } from "./worker/ai.js";
+import { acctQuota, health, twAnalyze, twAsk } from "./worker/ai.js";
 import { ACCT_MAX, ALLOWED, CTX, LOGIN_DAY, LOGIN_HOUR, MAX_BODY, PM_DAY, PM_HOUR } from "./worker/core.js";
 import { ALERT_OPTS, CLOSE_CRON, MID_CRON, WEEK_CRON, twChart, twDayTrade, twGlobe, twFutChip, twHist, twHolders, twInstRank, twLending, twMargin, twMarginTop, twMis, twNewsRoute, twOpen, twOtc, twPe, twQfii, twRt, twSectorHist, twWorldRoute } from "./worker/data.js";
 import { guard, pmStore } from "./worker/do.js";
@@ -90,6 +90,7 @@ export default {
       return json({ ok: 1, isNew }, 200, { "Cache-Control": "no-store" });
     }
 
+    if (url.pathname === "/tw/aiquota" && req.method === "POST") { const a = await acctOf(); if (!a) return fail(401, "NO_ACCOUNT", "還沒登入"); return json(await acctQuota(env, a), 200, { "Cache-Control": "no-store" }); }
     if (url.pathname === "/tw/analyze" && req.method === "POST") return twAnalyze(env, who, ip, bodyText, json, fail, await acctOf());
     if (url.pathname === "/tw/ask" && req.method === "POST") return twAsk(env, ip, bodyText, json, fail, await acctOf());
     if (url.pathname === "/tw/week/run" && req.method === "POST") {

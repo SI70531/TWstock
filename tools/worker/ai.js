@@ -1,9 +1,44 @@
-import { ACCT_AI_DAY, ACCT_AI_HOUR, AI_DAY, AI_HOUR, MODELS, twCached } from "./core.js";
+import { ACCT_AI_HOUR, ACCT_PLAN, AI_DAY, AI_HOUR, GEM_RESERVE, GEM_RPD_GUESS, MODELS, twCached } from "./core.js";
 /* the AI allowance: per account when the caller is signed in, per IP address otherwise */
-const aiGuard = (env, ip, acct) => guard(env, acct ? "acct:" + acct : "ip:" + ip, "ai", acct ? { hr: ACCT_AI_HOUR, day: ACCT_AI_DAY } : { hr: AI_HOUR, day: AI_DAY });
-const aiFull = (acct, q) => acct ? (q.day ? "這個帳號今天的分析次數用完了（每天 " + ACCT_AI_DAY + " 次），明天再來" : "這個帳號這一小時的分析次數用完了，晚點再按一次") : "Limit reached for this connection; try again later";
+/* Gemini's day: its per-day quotas reset at midnight US Pacific time */
+const gemDay = () => new Date().toLocaleDateString("en-CA", { timeZone: "America/Los_Angeles" });
+/* how many Gemini requests a day the key can make, summed over the models in use (learned figures where known) */
+async function gemCapacity(env) {
+  const cap = ((await pmStore(env, "kv", { k: "gemcap" })).v) || {};
+  return MODELS.reduce((s, m) => s + (cap[m] > 0 ? cap[m] : GEM_RPD_GUESS), 0);
+}
+/* each account's share of the day, never less than 1 */
+/* what an account has left today (for the settings page) */
+export async function acctQuota(env, acct) {
+  const lim = await acctDaily(env), u = ((await pmStore(env, "kv", { k: "aiacct" })).v) || {};
+  const used = u.day === gemDay() ? (u.n[acct] || 0) : 0;
+  return { lim, used, left: Math.max(0, lim - used) };
+}
+export async function acctDaily(env) { return Math.max(1, Math.floor((await gemCapacity(env) - GEM_RESERVE) / ACCT_PLAN)); }
+/* count one Gemini answer per model for the day; when a model says its daily quota is spent, what it managed today becomes its learned capacity */
+async function gemNote(env, model, out) {
+  try {
+    const day = gemDay(), u = ((await pmStore(env, "kv", { k: "gemuse" })).v) || {};
+    const cur = u.day === day ? u : { day, m: {} }; const x = cur.m[model] || (cur.m[model] = { n: 0, out: false });
+    if (out) { if (!x.out && x.n > 0) { const cap = ((await pmStore(env, "kv", { k: "gemcap" })).v) || {}; cap[model] = Math.max(x.n, Math.round(((cap[model] || x.n) + x.n) / 2)); await pmStore(env, "kv", { k: "gemcap", set: cap }); } x.out = true; }
+    else x.n++;
+    await pmStore(env, "kv", { k: "gemuse", set: cur });
+  } catch (e) {}
+}
+/* the AI allowance: an account's share of the day (and a per-hour cap); callers without an account are counted per IP address */
+async function aiGuard(env, ip, acct) {
+  if (!acct) return guard(env, "ip:" + ip, "ai", { hr: AI_HOUR, day: AI_DAY });
+  const day = gemDay(), lim = await acctDaily(env), u = ((await pmStore(env, "kv", { k: "aiacct" })).v) || {};
+  const cur = u.day === day ? u : { day, n: {} }, used = cur.n[acct] || 0;
+  if (used >= lim) return { blocked: true, day: true, lim, aiWait: 3600 };
+  const h = await guard(env, "acct:" + acct, "ai", { hr: ACCT_AI_HOUR, day: 100000 });
+  if (h.blocked) return { blocked: true, lim, aiWait: h.aiWait };
+  cur.n[acct] = used + 1; await pmStore(env, "kv", { k: "aiacct", set: cur });
+  return { blocked: false, lim, left: lim - used - 1 };
+}
+const aiFull = (acct, q) => acct ? (q.day ? "這個帳號今天的分析次數用完了（每天 " + q.lim + " 次，台灣時間下午 4 點重置，夏令時間是 3 點）" : "這個帳號這一小時的分析次數用完了，晚點再按一次") : "Limit reached for this connection; try again later";
 import { twAnnouncements, twClip, twHeadlines } from "./data.js";
-import { guard } from "./do.js";
+import { guard, pmStore } from "./do.js";
 import { nextDays } from "./notes.js";
 
 
@@ -109,11 +144,11 @@ export async function geminiJson(env, prompt, temperature, attempt) {
       r = env.RELAY ? await env.RELAY.get(env.RELAY.idFromName("gemini-relay-us"), { locationHint: "enam" }).fetch("https://relay/" + encodeURIComponent(target), { method: "POST", body })
                     : await callGemini(env, target, body);
     } catch (e) { last = { status: 502 }; continue; }
-    if (r.status === 429) { n429++; if (/PerDay/i.test(await r.text().catch(() => ""))) nDay++; }
+    if (r.status === 429) { n429++; if (/PerDay/i.test(await r.text().catch(() => ""))) { nDay++; await gemNote(env, model, true); } }
     if (!r.ok) { if (r.status !== 404 || last.status === 502) last = { status: r.status }; if ([404, 429, 500, 502, 503, 504].includes(r.status)) continue; return { error: last }; }   /* a retired model (404) must not hide the 429 / 503 the others gave */
     const j = await r.json().catch(() => null), c = j && j.candidates && j.candidates[0];
     const text = c && c.content && Array.isArray(c.content.parts) ? c.content.parts.filter(p => !p.thought).map(p => p.text || "").join("") : "";
-    if (text.trim()) return { text };
+    if (text.trim()) { await gemNote(env, model, false); return { text }; }
     last = { status: 502 };
   }
   if (n429 && nDay === n429) last = { status: 429, daily: true };   /* every model that answered 429 is out for the day */
