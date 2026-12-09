@@ -252,10 +252,10 @@
       if (closed) return;
       const net = window.__twNet || { pend: 0, done: 0, total: 0 }, now = performance.now();
       if (net.pend === 0 && listIn) { if (!idleSince) idleSince = now; } else idleSince = 0;
-      /* two stages: first everything the pages need (up to 20 s, slow phones included), then the stocks\' data cards, which may use whatever is left of the first 9 s */
-      if (!coreIn && idleSince && now - idleSince > 700 && fontsIn) coreIn = true;
+      /* enter as soon as the animation has played and the stock list is in; everything else keeps loading in the background (hard cap 20 s) */
+      if (!coreIn && listIn && fontsIn) coreIn = true;
       if (coreIn && !preStarted) { preStarted = true; Promise.resolve(window.twPreStocks && window.twPreStocks()).catch(() => {}).then(() => { preDone = true; }); }
-      const settled = coreIn && (preDone || now - T_START > 9000);
+      const settled = coreIn;
       const prog = Math.max(Math.min((now - T_START) / 20000, 1) * .35, net.total ? net.done / net.total : 0);
       shown = Math.max(shown, settled ? 1 : Math.min(prog, .96));   /* never moves backwards when more requests turn up */
       el.setProgress(shown);

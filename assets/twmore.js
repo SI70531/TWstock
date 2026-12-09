@@ -164,7 +164,7 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
       const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
       if (e.key === "?") { e.preventDefault(); keyHelp(); return; }
       if (e.key === "/") { e.preventDefault(); document.dispatchEvent(new Event("twdash:palette")); return; }
-      if (/^[1-9]$/.test(e.key)) { const p = ["dpOverview", "dpGlobe", "dpChip", "dpInd", "dpList", "dpHold", "dpPre", "dpRev", "dpCal"][+e.key - 1], b = $(`.dtabs button[data-p="${p}"]`); if (b && !b.hidden) b.click(); return; }
+      if (/^[1-9]$/.test(e.key)) { const p = ["dpOverview", "dpList", "dpHold", "dpPre", "dpRev", "dpChip", "dpInd", "dpGlobe", "dpDeriv"][+e.key - 1], b = $(`.dtabs button[data-p="${p}"]`); if (b && !b.hidden) b.click(); return; }
       if ((e.key === "j" || e.key === "k") && A.tabNow() === "dpStock" && !(t && t.matches && t.matches("tr[data-code]"))) { stepStock(e.key === "j" ? 1 : -1, false); return; }
       if (e.key === "r" || e.key === "R") { A.refresh && A.refresh(); }
     });
