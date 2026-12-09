@@ -46,15 +46,15 @@ export class Guard {
     const hr = Math.floor(now / 3600000), day = Math.floor(now / 86400000);
     if (!d.ai || d.ai.hr !== hr) d.ai = { hr, n: 0, day: d.ai && d.ai.day === day ? d.ai.day : day, dn: d.ai && d.ai.day === day ? d.ai.dn : 0 };
     if (d.ai.day !== day) { d.ai.day = day; d.ai.dn = 0; }
-    let blocked = false, aiWait = 0;
+    let blocked = false, aiWait = 0, dayFull = false;
     if (op === "ai") {
       const lim = await req.json().catch(() => ({})), maxHr = lim.hr || AI_HOUR, maxDay = lim.day || AI_DAY;
       if (d.ai.n >= maxHr) { blocked = true; aiWait = Math.ceil(((hr + 1) * 3600000 - now) / 1000); }
-      else if (d.ai.dn >= maxDay) { blocked = true; aiWait = Math.ceil(((day + 1) * 86400000 - now) / 1000); }
+      else if (d.ai.dn >= maxDay) { blocked = true; dayFull = true; aiWait = Math.ceil(((day + 1) * 86400000 - now) / 1000); }
       else { d.ai.n++; d.ai.dn++; }
     }
     await this.state.storage.put("d", d);
-    return Response.json({ blocked, aiWait });
+    return Response.json({ blocked, aiWait, day: dayFull });
   }
 }
 /* kept only because the deployed Worker already has this Durable Object class; nothing writes to it any more */

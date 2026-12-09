@@ -278,3 +278,16 @@ body.idle-on #dpOverview .wd .wdcell .spax { flex: none; margin-top: 4px; }
 .accin:focus { outline: 2px solid var(--color-focus); outline-offset: 1px; }
 .accmsg { flex-basis: 100%; margin: 0; color: var(--color-up); }
 .accmsg:empty { display: none; }
+
+/* the intro's last step: the 4-digit login code */
+.intro .inlog { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.28); z-index: 6; pointer-events: auto; }
+.inlogc { width: min(360px, 100%); padding: 24px 22px; border-radius: 20px; background: var(--glass-strong, #fff); color: var(--color-ink, #111); box-shadow: 0 20px 60px rgba(0,0,0,.35); backdrop-filter: blur(18px); text-align: center; display: flex; flex-direction: column; gap: 12px; }
+.inlogc b { font-size: 1.15rem; }
+.inlogs { margin: 0; font-size: .88rem; line-height: 1.6; color: var(--color-muted, #555); }
+.inlogi { align-self: center; width: 11ch; box-sizing: border-box; padding: 10px 0; text-align: center; font: 600 2rem/1 var(--font-mono, ui-monospace, monospace); letter-spacing: .35em; text-indent: .35em; border: 1px solid var(--color-rule-2, #ccc); border-radius: 14px; background: var(--color-paper-2, #fff); color: inherit; }
+.inlogi:focus { outline: 2px solid var(--color-focus, #c9a227); outline-offset: 2px; }
+.inlogm { margin: 0; min-height: 1.3em; font-size: .85rem; color: var(--color-up, #c0392b); }
+.inlogb { padding: 10px 0; border: 0; border-radius: 12px; background: var(--color-accent, #e0b040); color: var(--color-accent-ink, #111); font: inherit; font-weight: 600; cursor: pointer; }
+.inlogb:disabled { opacity: .6; cursor: default; }
+.inlogsolo { position: fixed; inset: 0; z-index: 10000; }
+.inlogsolo .inlog { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(0,0,0,.28); backdrop-filter: blur(10px); }

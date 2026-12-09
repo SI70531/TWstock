@@ -38,6 +38,39 @@
       }
     });
   })();
+  /* the account: a 4-digit login code kept on this device (not synced). Every POST to the Worker carries it, so the Worker keeps this account's data and counts its AI use */
+  (function () {
+    const AK = "acct.twstock", W = "https://twstock-ai.ta77199ta.workers.dev";
+    const SKIP = /^(twh:|twinst-|twdash-m-|twlog-|twstock-device|tw-sync|twmain-calc|twlab-backup-at|tw\.sbhide|twtrade-wl-seed|twres:|twbs$|twarch-close|twintro|twres)/;
+    const mine = k => /^tw/.test(k) && !SKIP.test(k);
+    const get = () => { try { const v = localStorage.getItem(AK); return /^\d{4}$/.test(v || "") ? v : ""; } catch (e) { return ""; } };
+    const wipe = () => { try { Object.keys(localStorage).filter(k => mine(k) || /^tw-sync-/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {} };
+    const of = window.fetch.bind(window);
+    window.fetch = function (u, o) {
+      try {
+        const url = typeof u === "string" ? u : u && u.url;
+        if (url && url.indexOf(W) === 0 && o && String(o.method || "GET").toUpperCase() === "POST" && get()) {   /* GETs stay simple requests: no extra preflight on every quote poll */
+          const h = new Headers(o.headers || {}); h.set("X-TW-A", get()); o = Object.assign({}, o, { headers: h });
+        }
+      } catch (e) {}
+      return of(u, o);
+    };
+    async function login(a) {
+      const r = await of(W + "/tw/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ a }) }).catch(() => null);
+      if (!r) throw new Error("連不上伺服器，請確認網路後再試。");
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) throw new Error((j.error && j.error.message) || "登入失敗（HTTP " + r.status + "）");
+      const had = Object.keys(localStorage).some(mine);
+      try { localStorage.removeItem("tw-sync-t"); localStorage.removeItem("tw-sync-seen"); } catch (e) {}
+      /* a new account takes what this device already has (the first sync uploads it); an existing one replaces it with the account's own */
+      if (!j.isNew && had) wipe();
+      try { localStorage.setItem(AK, a); } catch (e) {}
+      document.dispatchEvent(new Event("tw:acct"));
+      return { isNew: j.isNew, reload: !j.isNew && had };
+    }
+    function logout() { wipe(); try { localStorage.removeItem(AK); } catch (e) {} location.reload(); }
+    window.twAcct = { get, login, logout };
+  })();
   /* animation speed: every Web Animations call (almost all motion here) has its duration and delay scaled */
   const orig = Element.prototype.animate;
   /* every large animation (base duration of 350 ms or more) runs the same length: 750 ms, which is 1.5 s after the x2 scale; short touches (hover, press) keep their own */

@@ -1,4 +1,7 @@
-import { AI_DAY, AI_HOUR, MODELS, twCached } from "./core.js";
+import { ACCT_AI_DAY, ACCT_AI_HOUR, AI_DAY, AI_HOUR, MODELS, twCached } from "./core.js";
+/* the AI allowance: per account when the caller is signed in, per IP address otherwise */
+const aiGuard = (env, ip, acct) => guard(env, acct ? "acct:" + acct : "ip:" + ip, "ai", acct ? { hr: ACCT_AI_HOUR, day: ACCT_AI_DAY } : { hr: AI_HOUR, day: AI_DAY });
+const aiFull = (acct, q) => acct ? (q.day ? "這個帳號今天的分析次數用完了（每天 " + ACCT_AI_DAY + " 次），明天再來" : "這個帳號這一小時的分析次數用完了，晚點再按一次") : "Limit reached for this connection; try again later";
 import { twAnnouncements, twClip, twHeadlines } from "./data.js";
 import { guard } from "./do.js";
 import { nextDays } from "./notes.js";
@@ -56,7 +59,7 @@ list(ann, x => "- " + x.d + " " + x.t + (x.body ? " — " + x.body : "")),
 list(world, x => "- " + day(x.at) + " " + x.t + (x.src ? "（" + x.src + "）" : "")),
   ].join("\n");
 }
-export async function twAnalyze(env, who, ip, bodyText, json, fail) {
+export async function twAnalyze(env, who, ip, bodyText, json, fail, acct) {
   if (!env.GEMINI_KEY) return fail(500, "INTERNAL", "The Worker has no GEMINI_KEY secret yet");
   let b; try { b = JSON.parse(bodyText); } catch (e) { return fail(400, "BAD_JSON", "Body is not JSON"); }
   const code = String((b && b.code) || "").trim(), name = twClip(b && b.name, 20) || code;
@@ -67,8 +70,8 @@ export async function twAnalyze(env, who, ip, bodyText, json, fail) {
     const c = await guard(env, "dev:" + who, "aiget", { code }).catch(() => ({}));
     if (c && c.hit) return json({ ...c.hit, cached: true });
   }
-  const q = await guard(env, "ip:" + ip, "ai", { hr: AI_HOUR, day: AI_DAY });
-  if (q.blocked) return fail(429, "RESOURCE_EXHAUSTED", "Limit reached for this connection; try again later", { "Retry-After": String(q.aiWait || 60) });
+  const q = await aiGuard(env, ip, acct);
+  if (q.blocked) return fail(429, "RESOURCE_EXHAUSTED", aiFull(acct, q), { "Retry-After": String(q.aiWait || 60) });
   const [news, ann, world] = await Promise.all([
     twHeadlines(name + " " + code + " when:14d", 12).catch(() => []),
     twAnnouncements(code).catch(() => []),
@@ -130,7 +133,7 @@ export async function health(env) {
 }
 
 /* ---------- 問 AI: one question about one stock ---------- */
-export async function twAsk(env, ip, bodyText, json, fail) {
+export async function twAsk(env, ip, bodyText, json, fail, acct) {
   if (!env.GEMINI_KEY) return fail(500, "INTERNAL", "The Worker has no GEMINI_KEY secret yet");
   let b; try { b = JSON.parse(bodyText); } catch (e) { return fail(400, "BAD_JSON", "Body is not JSON"); }
   const code = String((b && b.code) || "").trim(), name = twClip(b && b.name, 20) || code, q = twClip(String((b && b.q) || "").replace(/\s+/g, " ").trim(), 200);
@@ -138,8 +141,8 @@ export async function twAsk(env, ip, bodyText, json, fail) {
   if (q.length < 2) return fail(400, "BAD_QUESTION", "請輸入問題");
   let facts; try { facts = JSON.stringify(b.facts || {}); } catch (e) { facts = "{}"; }
   if (facts.length > 12000) facts = facts.slice(0, 12000);
-  const lim = await guard(env, "ip:" + ip, "ai", { hr: AI_HOUR, day: AI_DAY });
-  if (lim.blocked) return fail(429, "RESOURCE_EXHAUSTED", "Limit reached for this connection; try again later", { "Retry-After": String(lim.aiWait || 60) });
+  const lim = await aiGuard(env, ip, acct);
+  if (lim.blocked) return fail(429, "RESOURCE_EXHAUSTED", aiFull(acct, lim), { "Retry-After": String(lim.aiWait || 60) });
   const news = await twHeadlines(name + " " + code + " when:14d", 10).catch(() => []);
   const day = t => (t ? new Date(t).toISOString().slice(0, 10) : "");
   const prompt = [

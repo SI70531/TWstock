@@ -77,7 +77,7 @@ async def two_devices(p, kw):
         for pat in ["**/rwd/**", "**/MI_INDEX", "**/*raw.githubusercontent.com/**", "**/fonts.googleapis.com/**", "**/fonts.gstatic.com/**"]:
             await pg.route(pat, lambda r: r.abort())
         await pg.route("**/*workers.dev/**", worker)
-        await pg.add_init_script('localStorage.setItem("twtrade-wl-seed","1")')
+        await pg.add_init_script('localStorage.setItem("twtrade-wl-seed","1");localStorage.setItem("acct.twstock","1234")')
         await pg.goto(f"http://127.0.0.1:{PORT}/index.html")
         await pg.wait_for_timeout(2500)
         pages.append(pg)
@@ -144,6 +144,7 @@ async def main():
         await pg.route("**/exchangeReport/STOCK_DAY?*", lambda r: r.fulfill(status=200, content_type="application/json", headers=hdr, body=json.dumps(stock_day(r.request.url))))
         for pat in ["**/rwd/**", "**/MI_INDEX", "**/*raw.githubusercontent.com/**", "**/fonts.googleapis.com/**", "**/fonts.gstatic.com/**"]:
             await pg.route(pat, dead)
+        await pg.add_init_script('localStorage.setItem("acct.twstock","1234")')
         await pg.add_init_script('localStorage.setItem("twtrade-wl",JSON.stringify([["2330","2454","2317"],[],[],[],[]]));localStorage.setItem("twtrade-watch",JSON.stringify(["2330","2454","2317"]));localStorage.setItem("twtrade-wl-seed","1")')
         await pg.route("**/*workers.dev/**", sync)
         url = f"http://127.0.0.1:{PORT}/index.html"

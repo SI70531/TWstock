@@ -36,7 +36,10 @@ import { premarket } from "./notes.js";
 export const ALLOWED = ["https://si70531.github.io"];
 export const MAX_BODY = 60000;
 export const MODELS = ["gemini-3.8-flash", "gemini-3-flash-preview", "gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-flash-lite-latest"];   /* the free tier has no 2.5 quota any more: its 429 "PerDay, limit 0" looked like the daily cap was used up */
-export const AI_HOUR = 30, AI_DAY = 200;        /* AI calls per IP address */
+export const AI_HOUR = 30, AI_DAY = 200;        /* AI calls per IP address (callers without an account) */
+export const ACCT_AI_DAY = 20, ACCT_AI_HOUR = 10;   /* AI calls (分析團隊, 提問) per account per day / hour: every account shares one Gemini key */
+export const ACCT_MAX = 40;                     /* accounts the site will hold */
+export const LOGIN_HOUR = 15, LOGIN_DAY = 40;   /* login attempts per IP address: a 4-digit code is only 10,000 tries away */
 export const PM_HOUR = 4, PM_DAY = 12;          /* manual pre-market notes for the whole site (each one also goes to Telegram) */
 
 export const CTX = { env: null };
