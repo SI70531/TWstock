@@ -54,7 +54,14 @@ Data loading (`01`), live quotes (`02`), 總覽 (`03`, `10`), 分析 (`04`, `11`
 `pages.css` → `data-states.css` (loaded last on purpose). Colours and sizes come only from the tokens.
 
 ### `tools/` — the Cloudflare Worker (`twstock-ai`) and the build
-`twstock-worker.js` routes requests; `tools/worker/*.js` hold the data sources, AI, notes and notifications.
+- `twstock-worker.js` — the routes and scheduled runs only; the work is done in `tools/worker/`.
+- `worker/core.js` — limits, caching, fetch helpers · `worker/do.js` — the Durable Object stores (`pmStore`).
+- `worker/data/` — market data by kind: `shared.js` (dates, sessions, constants), `live.js` (quotes, news),
+  `charts.js`, `reports.js` (TWSE / TPEx / TDCC day reports), `globe.js`. `worker/data.js` re-exports them all.
+- `worker/pro.js` — TPEx / TAIFEX routes for ETF and 期權 · `worker/ai.js` — Gemini models and allowances.
+- `worker/notes.js` — 盤前 / 盤中 / 收盤 / 週回顧 notes and the trading-hours alerts.
+- `worker/line.js` — LINE notifications: who gets what, binding by login code.
+- `tests/worker.test.mjs` runs before every deploy; the deploy is `.github/workflows/worker.yml`.
 
 ## Rules for new code
 1. Find the area above and add to that file; make a new file only for a new menu or a new site-wide layer,
