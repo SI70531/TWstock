@@ -22,8 +22,8 @@
       b.style.cssText = `left:${r.right - 18 - Math.random() * 26}px;top:${r.top + 4}px;width:${s}px;height:${s}px`;
       document.body.appendChild(b);
       const dx = (Math.random() - .3) * 40, dy = -(30 + Math.random() * 46);
-      b.animate([{ transform: "translate(0,0) scale(.3)", opacity: 0 }, { transform: `translate(${dx * .4}px,${dy * .4}px) scale(1)`, opacity: 1, offset: .25 }, { transform: `translate(${dx}px,${dy}px) scale(.8)`, opacity: 0 }],
-        { duration: 900 + Math.random() * 500, delay: i * 70, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" }).onfinish = () => b.remove();
+      TWDom.animate(b, [{ transform: "translate(0,0) scale(.3)", opacity: 0 }, { transform: `translate(${dx * .4}px,${dy * .4}px) scale(1)`, opacity: 1, offset: .25 }, { transform: `translate(${dx}px,${dy}px) scale(.8)`, opacity: 0 }],
+        { duration: 900 + Math.random() * 500, delay: i * 70, easing: "cubic-bezier(.2,.7,.3,1)", fill: "both" }).onfinish = () => TWDom.remove(b);
     }
   }
   /* ---------- a chip that lifts off an element (copied, +1 張, a count) ---------- */
@@ -32,19 +32,19 @@
     const r = el.getBoundingClientRect(), c = document.createElement("span");
     c.className = "plift" + (tone ? " " + tone : ""); c.textContent = text; document.body.appendChild(c);
     c.style.left = (r.left + r.width / 2) + "px"; c.style.top = (r.top - 6) + "px";
-    if (calm()) { setTimeout(() => c.remove(), 900); return; }
-    c.animate([{ transform: "translate(-50%, 0) scale(.6, .3)", opacity: 0 }, { transform: "translate(-50%, -26px) scale(1.08, .92)", opacity: 1, offset: .35 }, { transform: "translate(-50%, -30px) scale(1)", opacity: 1, offset: .7 }, { transform: "translate(-50%, -44px) scale(.96)", opacity: 0 }],
-      { duration: 1100, easing: "cubic-bezier(.2,.8,.3,1)" }).onfinish = () => c.remove();
+    if (calm()) { setTimeout(() => TWDom.remove(c), 900); return; }
+    TWDom.animate(c, [{ transform: "translate(-50%, 0) scale(.6, .3)", opacity: 0 }, { transform: "translate(-50%, -26px) scale(1.08, .92)", opacity: 1, offset: .35 }, { transform: "translate(-50%, -30px) scale(1)", opacity: 1, offset: .7 }, { transform: "translate(-50%, -44px) scale(.96)", opacity: 0 }],
+      { duration: 1100, easing: "cubic-bezier(.2,.8,.3,1)" }).onfinish = () => TWDom.remove(c);
   }
   /* ---------- a pill turns into a ✓ result for a moment ---------- */
   function done(el, text, tone, ms = 1500) {
     if (!el) return;
     const keep = el.innerHTML;
     el.classList.add("pdone"); if (tone) el.classList.add(tone);
-    el.innerHTML = CHECK + `<span>${text}</span>`;
-    if (!calm()) el.animate([{ transform: "scale(.86)" }, { transform: "scale(1.06)", offset: .55 }, { transform: "scale(1)" }], { duration: 480, easing: "cubic-bezier(.2,1.4,.4,1)" });
+    TWDom.html(el, CHECK + `<span>${text}</span>`);
+    if (!calm()) TWDom.animate(el, [{ transform: "scale(.86)" }, { transform: "scale(1.06)", offset: .55 }, { transform: "scale(1)" }], { duration: 480, easing: "cubic-bezier(.2,1.4,.4,1)" });
     bubbles(el);
-    return new Promise(res => setTimeout(() => { if (el.isConnected) { el.classList.remove("pdone", tone || "_"); el.innerHTML = keep; } res(); }, ms));
+    return new Promise(res => setTimeout(() => { if (el.isConnected) { el.classList.remove("pdone", tone || "_"); TWDom.html(el, keep); } res(); }, ms));
   }
 
   /* ---------- hold to confirm: any [data-hold] button; when the hold completes it fires "hold:done" ---------- */
@@ -66,13 +66,13 @@
   }
   function holdEnd(fire) {
     const h = holding; if (!h) return; holding = null; cancelAnimationFrame(h.raf);
-    const { btn, chip } = h; chip.remove(); btn.style.transform = "";
+    const { btn, chip } = h; TWDom.remove(chip); btn.style.transform = "";
     if (fire && h.ok) {
       btn.classList.remove("pholding"); btn.style.removeProperty("--hp");
       done(btn, btn.dataset.holdDone || "完成", "danger", 900).then(() => btn.dispatchEvent(new CustomEvent("hold:done", { bubbles: true })));
     } else {
       btn.classList.remove("pholding");
-      if (!calm()) btn.animate([{ "--hp": getComputedStyle(btn).getPropertyValue("--hp") || "0%" }, { "--hp": "0%" }], { duration: 280, easing: "ease-out" });
+      if (!calm()) TWDom.animate(btn, [{ "--hp": getComputedStyle(btn).getPropertyValue("--hp") || "0%" }, { "--hp": "0%" }], { duration: 280, easing: "ease-out" });
       btn.style.removeProperty("--hp");
     }
   }
@@ -85,10 +85,10 @@
   /* ---------- slide to confirm: resolves true when the knob reaches the end, false on ✕ ---------- */
   function slide(host, { label, tone = "buy", doneText }) {
     return new Promise(resolve => {
-      host.innerHTML = `<div class="pslide ${tone}" role="group" aria-label="${label}"><span class="psfill"></span><button type="button" class="psknob" aria-label="${label}：向右滑或按 Enter 確認"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><span class="pslabel">${label}</span><span class="psring" aria-hidden="true"></span></div><button type="button" class="pscancel" aria-label="取消">✕</button>`;
-      host.hidden = false;
+      TWDom.html(host, `<div class="pslide ${tone}" role="group" aria-label="${label}"><span class="psfill"></span><button type="button" class="psknob" aria-label="${label}：向右滑或按 Enter 確認"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><span class="pslabel">${label}</span><span class="psring" aria-hidden="true"></span></div><button type="button" class="pscancel" aria-label="取消">✕</button>`);
+      TWDom.hide(host, false);
       const tr = $(".pslide", host), kn = $(".psknob", tr), fill = $(".psfill", tr), lab = $(".pslabel", tr);
-      if (!calm()) tr.animate([{ opacity: 0, transform: "scaleX(.6)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: "cubic-bezier(.2,1.2,.4,1)" });
+      if (!calm()) TWDom.animate(tr, [{ opacity: 0, transform: "scaleX(.6)" }, { opacity: 1, transform: "none" }], { duration: 420, easing: "cubic-bezier(.2,1.2,.4,1)" });
       let x = 0, dragging = false, sx = 0, max = 0, fin = false;
       const set = v => { x = Math.max(0, Math.min(max, v)); const f = max ? x / max : 0; kn.style.transform = `translateX(${x}px) scale(${1 + .08 * Math.sin(f * Math.PI)})`; fill.style.width = (x + kn.offsetWidth) + "px"; lab.style.opacity = String(1 - f * 1.2); tr.style.setProperty("--sf", f.toFixed(3)); };
       const measure = () => { max = tr.clientWidth - kn.offsetWidth - 8; };
@@ -96,8 +96,8 @@
       const finish = async ok => {
         if (fin) return; fin = true;
         if (ok) {
-          set(max); tr.classList.add("ok"); lab.style.opacity = "1"; lab.textContent = doneText || "已確認"; kn.innerHTML = CHECK;
-          if (!calm()) tr.animate([{ transform: "scale(1)" }, { transform: "scale(1.04, .94)", offset: .4 }, { transform: "scale(1)" }], { duration: 420, easing: "cubic-bezier(.2,1.4,.4,1)" });
+          set(max); tr.classList.add("ok"); lab.style.opacity = "1"; lab.textContent = doneText || "已確認"; TWDom.html(kn, CHECK);
+          if (!calm()) TWDom.animate(tr, [{ transform: "scale(1)" }, { transform: "scale(1.04, .94)", offset: .4 }, { transform: "scale(1)" }], { duration: 420, easing: "cubic-bezier(.2,1.4,.4,1)" });
           bubbles(tr, 5);
         }
         resolve(ok);
@@ -127,7 +127,7 @@
       k.style.opacity = "1"; k.style.width = to.w + "px"; k.style.height = to.h + "px"; k.style.transform = `translate(${to.x}px,${to.y}px)`;
       if (anim && last && !calm() && (last.x !== to.x || last.y !== to.y)) {
         const mx = Math.min(last.x, to.x), mw = Math.max(last.x + last.w, to.x + to.w) - mx;   /* stretched across both on the way, squashed a little in height */
-        k.animate([{ transform: `translate(${last.x}px,${last.y}px)`, width: last.w + "px" },
+        TWDom.animate(k, [{ transform: `translate(${last.x}px,${last.y}px)`, width: last.w + "px" },
           { transform: `translate(${mx}px,${(last.y + to.y) / 2 + 2}px) scaleY(.82)`, width: mw + "px", offset: .45 },
           { transform: `translate(${to.x}px,${to.y}px) scaleY(1.06)`, width: to.w + "px", offset: .8 },
           { transform: `translate(${to.x}px,${to.y}px)`, width: to.w + "px" }], { duration: 520, easing: "cubic-bezier(.3,.9,.3,1)" });
@@ -159,7 +159,7 @@
       if (el.parentElement && el.parentElement.classList.contains("dragging")) return;   /* a finger is dragging it: it follows the finger */
       const k = Math.min(.45, .12 + d / 600), vert = Math.abs(dy) > Math.abs(dx);
       const a = vert ? `${1 - k * .35} ${1 + k}` : `${1 + k} ${1 - k * .35}`, b = vert ? `${1 + k * .12} ${1 - k * .2}` : `${1 - k * .2} ${1 + k * .12}`;
-      el.animate([{ scale: "1 1" }, { scale: a, offset: .38 }, { scale: b, offset: .75 }, { scale: "1 1" }], { duration: 560, easing: "cubic-bezier(.3,.8,.3,1)" });
+      TWDom.animate(el, [{ scale: "1 1" }, { scale: a, offset: .38 }, { scale: b, offset: .75 }, { scale: "1 1" }], { duration: 560, easing: "cubic-bezier(.3,.8,.3,1)" });
     }).observe(el, { attributes: true, attributeFilter: ["style"] });
   }
   const scanHl = root => $$(HL, root).forEach(stretchy);
@@ -171,30 +171,30 @@
     ["share", '<svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>', "分享"],
     ["code", '<svg viewBox="0 0 24 24"><path d="M5 8h14M5 16h14M10 4 8 20M16 4l-2 16"/></svg>', "複製代號"]];
   const curCode = () => { const m = location.hash.match(/#stock\/([0-9A-Za-z]+)/); return m ? m[1].toUpperCase() : ""; };
-  async function copyText(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { try { const a = document.createElement("textarea"); a.value = t; a.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(a); a.select(); const ok = document.execCommand("copy"); a.remove(); return ok; } catch (e2) { return false; } } }
+  async function copyText(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { try { const a = document.createElement("textarea"); a.value = t; a.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(a); a.select(); const ok = document.execCommand("copy"); TWDom.remove(a); return ok; } catch (e2) { return false; } } }
   function shareBtn() {
     const t = $(".stitle"); if (!t || $(".pshare", t)) return;
     const b = document.createElement("button"); b.type = "button"; b.className = "chip pshare"; b.setAttribute("aria-expanded", "false");
-    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span>分享</span>';
+    TWDom.html(b, '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span>分享</span>');
     const wl = $(".swl", t); (wl || t.lastElementChild).after(b);
     let orb = null;
     const close = () => {
       if (!orb) return; const o = orb; orb = null; b.setAttribute("aria-expanded", "false"); b.lastChild.textContent = "分享";
-      $$(".psat", o).forEach((s, i) => s.animate([{ transform: s.style.getPropertyValue("--to"), opacity: 1 }, { transform: "translate(0,0) scale(.3)", opacity: 0 }], { duration: calm() ? 1 : 260, delay: i * 30, easing: "ease-in", fill: "forwards" }));
-      setTimeout(() => o.remove(), calm() ? 0 : 400);
+      $$(".psat", o).forEach((s, i) => TWDom.animate(s, [{ transform: s.style.getPropertyValue("--to"), opacity: 1 }, { transform: "translate(0,0) scale(.3)", opacity: 0 }], { duration: calm() ? 1 : 260, delay: i * 30, easing: "ease-in", fill: "forwards" }));
+      setTimeout(() => TWDom.remove(o), calm() ? 0 : 400);
     };
     b.addEventListener("click", e => {
       e.stopPropagation(); if (orb) return close();
       const r = b.getBoundingClientRect(); orb = document.createElement("div"); orb.className = "psorb";
       orb.style.left = (r.left + r.width / 2) + "px"; orb.style.top = (r.top + r.height / 2) + "px";
       const list = SAT.filter(s => s[0] !== "share" || navigator.share);
-      orb.innerHTML = list.map(([k, ic, tt]) => `<button type="button" class="psat" data-k="${k}" aria-label="${tt}" title="${tt}">${ic}</button>`).join("");
+      TWDom.html(orb, list.map(([k, ic, tt]) => `<button type="button" class="psat" data-k="${k}" aria-label="${tt}" title="${tt}">${ic}</button>`).join(""));
       document.body.appendChild(orb); b.setAttribute("aria-expanded", "true"); b.lastChild.textContent = "關閉";
       const n = list.length, R = 64, below = r.top < 150;
       $$(".psat", orb).forEach((s, i) => {
         const a = (below ? 1 : -1) * (Math.PI / 2) + (i - (n - 1) / 2) * .78, to = `translate(${(Math.cos(a) * R).toFixed(1)}px,${(Math.sin(a) * R).toFixed(1)}px) scale(1)`;
         s.style.setProperty("--to", to); s.style.transform = to;
-        if (!calm()) s.animate([{ transform: "translate(0,0) scale(.2)", opacity: 0 }, { transform: to.replace("scale(1)", "scale(1.15)"), opacity: 1, offset: .7 }, { transform: to, opacity: 1 }], { duration: 520, delay: i * 70, easing: "cubic-bezier(.2,1.3,.4,1)", fill: "backwards" });
+        if (!calm()) TWDom.animate(s, [{ transform: "translate(0,0) scale(.2)", opacity: 0 }, { transform: to.replace("scale(1)", "scale(1.15)"), opacity: 1, offset: .7 }, { transform: to, opacity: 1 }], { duration: 520, delay: i * 70, easing: "cubic-bezier(.2,1.3,.4,1)", fill: "backwards" });
       });
       orb.addEventListener("click", async ev => {
         const s = ev.target.closest(".psat"); if (!s) return; ev.stopPropagation();
@@ -202,7 +202,7 @@
         if (s.dataset.k === "share") { try { await navigator.share({ title: name + " · TWstock", url }); } catch (x) {} close(); return; }
         const ok = await copyText(s.dataset.k === "code" ? code : url);
         lift(s, ok ? (s.dataset.k === "code" ? "已複製 " + code : "已複製連結") : "複製失敗", ok ? "" : "warn");
-        if (ok) { bubbles(s, 3); s.animate([{ transform: s.style.getPropertyValue("--to") }, { transform: s.style.getPropertyValue("--to").replace("scale(1)", "scale(1.25)") }, { transform: s.style.getPropertyValue("--to") }], { duration: 360, easing: "cubic-bezier(.2,1.4,.4,1)" }); }
+        if (ok) { bubbles(s, 3); TWDom.animate(s, [{ transform: s.style.getPropertyValue("--to") }, { transform: s.style.getPropertyValue("--to").replace("scale(1)", "scale(1.25)") }, { transform: s.style.getPropertyValue("--to") }], { duration: 360, easing: "cubic-bezier(.2,1.4,.4,1)" }); }
         setTimeout(close, 700);
       });
     });

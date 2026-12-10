@@ -2,7 +2,7 @@
   const TP = { margin: null, tech: null, techMsg: "", techBusy: false };
   function paintTemp() {
     const el = $(".xtemp"); if (!el) return;
-    if (!A.DB.live) { el.innerHTML = msg(A.DB.list.length ? "讀不到資料。" : "載入中…"); return; }
+    if (!A.DB.live) { TWDom.html(el, msg(A.DB.list.length ? "讀不到資料。" : "載入中…")); return; }
     const m = TP.margin, S = (m && m.sum) || {}, T = TP.tech;
     const cell = (name, value, sub, t) => `<div class="xcell"><span>${name}</span><b>${value}</b><i class="${t || ""}">${sub}</i></div>`;
     const cash = S.money, short = S.short;
@@ -12,7 +12,7 @@
       const all = [...T.map.values()], share = k => { const v = all.filter(x => x[k] != null); return v.length ? v.filter(x => x[k]).length / v.length * 100 : NaN; };
       h += cell("站上月線的股票", A.fmt(share("above20"), 1) + "%", `收盤價高於 MA20・${slash(T.date)}`) + cell("站上季線的股票", A.fmt(share("above60"), 1) + "%", "收盤價高於 MA60");
     } else h += `<div class="xcell"><span>站上月線／季線的比例</span>${TP.techBusy ? `<b>計算中</b><div class="xprog"><i style="width:${TP.techPct || 0}%"></i></div>` : `<button type="button" class="btn" data-xtech>重新計算</button>`}<i>${A.esc(TP.techMsg || "")}</i></div>`;
-    el.innerHTML = h;
+    TWDom.html(el, h);
     $(".xtempd").textContent = m ? "上市・融資融券 " + slash(m.date) : "上市";
   }
   async function runTempTech() {
@@ -32,7 +32,7 @@
   function buildTemp() {
     const strip = $("#dpOverview .mstrip"); if (!strip) return;
     const el = document.createElement("div"); el.className = "dcard xtempcard";
-    el.innerHTML = `<div class="bd-h"><h3>大盤籌碼溫度</h3><span class="sub xtempd"></span></div><div class="xtemp"></div>`;
+    TWDom.html(el, `<div class="bd-h"><h3>大盤籌碼溫度</h3><span class="sub xtempd"></span></div><div class="xtemp"></div>`);
     strip.after(el);
     el.addEventListener("click", e => { if (e.target.closest("[data-xtech]")) runTempTech(); });
     paintTemp();

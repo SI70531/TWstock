@@ -13,8 +13,8 @@
     if (!bar._ro && window.ResizeObserver) { bar._ro = new ResizeObserver(() => anaMark(bar, true)); bar._ro.observe(bar); }
     const dir = order.indexOf(k) >= order.indexOf(prev) ? 1 : -1;
     $$(":scope > .dcard[data-sub]", dl).forEach(c => {
-      const on = c.dataset.sub === k; c.hidden = !on;
-      if (on && animate) c.animate([{ opacity: 0, transform: `translateX(${dir * 40}px)` }, { opacity: 1, transform: "none" }], { duration: 360, easing: "cubic-bezier(.16,1,.3,1)" });
+      const on = c.dataset.sub === k; TWDom.hide(c, !on);
+      if (on && animate) TWDom.animate(c, [{ opacity: 0, transform: `translateX(${dir * 40}px)` }, { opacity: 1, transform: "none" }], { duration: 360, easing: "cubic-bezier(.16,1,.3,1)" });
     });
     if (k === "sc") scGo(); else if (k === "rv") rvGo();
     document.dispatchEvent(new CustomEvent("twdash:lstsub", { detail: k }));
@@ -50,7 +50,7 @@
     const PK = "twmain-sc-presets", defOf = f => f.o[0][0];
     const presets = () => store.get(PK, []) || [];
     const preName = v => { const parts = SC_F.filter(f => f.k !== "sort" && v[f.k] != null && v[f.k] !== defOf(f)).map(f => { const o = f.o.find(x => x[0] === v[f.k]); return o ? (f.k === "ind" ? o[1] : f.l + " " + o[1]) : ""; }).filter(Boolean); return parts.length ? parts.slice(0, 3).join("＋") : "全部股票"; };
-    const prePaint = () => { $(".scpl", sc).innerHTML = presets().map((p, i) => `<span class="scp"><button type="button" class="chip" data-pi="${i}">${esc(p.n)}</button><button type="button" class="scx" data-px="${i}" aria-label="刪除這組條件">×</button></span>`).join(""); };
+    const prePaint = () => { TWDom.html($(".scpl", sc), presets().map((p, i) => `<span class="scp"><button type="button" class="chip" data-pi="${i}">${esc(p.n)}</button><button type="button" class="scx" data-px="${i}" aria-label="刪除這組條件">×</button></span>`).join("")); };
     prePaint();
     /* built-in strategies: one tap sets the whole form (everything else back to 不限) */
     const BI = [["高殖利率", { yld: "5", pe: "20", sort: "yld" }], ["營收創高", { yoy: "30", vol: "1000", sort: "yoy" }], ["法人買超＋站上月線", { chip: "a", ma: "above20", vol: "1000", sort: "vol" }],
@@ -65,7 +65,7 @@
     });
     sc.addEventListener("click", e => {
       const sv = e.target.closest(".scclr");
-      if (sv) { $$("select", sc).forEach(x => { x.value = x.options[0].value; }); $$("[data-bi]", sc).forEach(x => x.setAttribute("aria-pressed", "false")); sc.dispatchEvent(new Event("change")); sv.animate([{ transform: "scale(1)" }, { transform: "scale(.94)" }, { transform: "none" }], { duration: 260, easing: "cubic-bezier(.34,1.4,.5,1)" }); return; }
+      if (sv) { $$("select", sc).forEach(x => { x.value = x.options[0].value; }); $$("[data-bi]", sc).forEach(x => x.setAttribute("aria-pressed", "false")); sc.dispatchEvent(new Event("change")); TWDom.animate(sv, [{ transform: "scale(1)" }, { transform: "scale(.94)" }, { transform: "none" }], { duration: 260, easing: "cubic-bezier(.34,1.4,.5,1)" }); return; }
       const x = e.target.closest("[data-px]"); if (x) { const L = presets(), at = +x.dataset.px, [gone] = L.splice(at, 1); store.set(PK, L); prePaint(); if (gone) window.twUndo(`已刪除選股條件「${gone.n}」`, () => { const now = presets(); now.splice(Math.min(at, now.length), 0, gone); store.set(PK, now); prePaint(); }); return; }
       const pb = e.target.closest("[data-pi]"); if (pb) { const p = presets()[+pb.dataset.pi]; if (!p) return; $$("select", sc).forEach(sel => { if (p.v[sel.dataset.f] != null && [...sel.options].some(o => o.value === p.v[sel.dataset.f])) sel.value = p.v[sel.dataset.f]; }); sc.dispatchEvent(new Event("change")); }
     });
@@ -97,14 +97,14 @@
   ];
   /* dry: made-up bars to try a formula on, so a wrong argument shows before any data is read */
   const SCFX = { src: "", ast: null, dry: Array.from({ length: 61 }, (_, i) => ["d" + i, 100 + i % 7, 103 + i % 7, 98 + i % 7, 101 + i % 5, 1000 + i]) };
-  async function scGo() { const el = $(".scout"); if (el && !FUND.map) el.innerHTML = `<p class="sub">讀取財務與法人資料…</p>`; await Promise.all([loadFund(), loadChip()]); scPaint(false); }
+  async function scGo() { const el = $(".scout"); if (el && !FUND.map) TWDom.html(el, `<p class="sub">讀取財務與法人資料…</p>`); await Promise.all([loadFund(), loadChip()]); scPaint(false); }
   function scPaint(animate) {
     const card = $("#dpList .sc"), el = $(".scout", card); if (!card) return;
-    if (!DB.live) { el.innerHTML = `<p class="sub">讀不到資料。</p>`; return; }
+    if (!DB.live) { TWDom.html(el, `<p class="sub">讀不到資料。</p>`); return; }
     const v = {}; $$("select", card).forEach(x => (v[x.dataset.f] = x.value));
     const F = FUND.map || new Map(), C = CHIP.map || new Map(), rows = [];
     const src = store.get("twmain-scfx", "") || "", errEl = $(".scfxerr", card); if (errEl) errEl.textContent = "";
-    if (src && window.TWInd) { try { if (SCFX.src !== src) { const ast = TWInd.parse(src); TWInd.test(ast, SCFX.dry, { pe: 10, yield: 3, pb: 1, rev_yoy: 5 }); SCFX.ast = ast; SCFX.src = src; } v.fx = SCFX.ast; } catch (e) { SCFX.src = ""; if (errEl) errEl.textContent = "公式有誤：" + (e.message || e); el.innerHTML = ""; $(".scn", card).textContent = ""; return; } }
+    if (src && window.TWInd) { try { if (SCFX.src !== src) { const ast = TWInd.parse(src); TWInd.test(ast, SCFX.dry, { pe: 10, yield: 3, pb: 1, rev_yoy: 5 }); SCFX.ast = ast; SCFX.src = src; } v.fx = SCFX.ast; } catch (e) { SCFX.src = ""; if (errEl) errEl.textContent = "公式有誤：" + (e.message || e); TWDom.html(el, ""); $(".scn", card).textContent = ""; return; } }
     const scalOf = code => { const f = F.get(code) || {}; return { pe: f.pe, yield: f.yld, pb: f.pb, rev_yoy: f.yoy }; };
     const tw = window.TWExtra && TWExtra.screenWants(v);
     if (tw && !TWExtra.screenReady(v, el, () => scPaint(false))) { $(".scn", card).textContent = ""; return; }
@@ -125,22 +125,22 @@
     const key = { vol: r => -r.s.vol, pct: r => -r.s.pct, yld: r => -(r.f.yld || -1), yoy: r => -(Number.isFinite(r.f.yoy) ? r.f.yoy : -1e9), pe: r => (r.f.pe > 0 ? r.f.pe : 1e9) }[v.sort] || (r => -r.s.vol);
     rows.sort((a, b) => key(a) - key(b));
     $(".scn", card).textContent = `符合 ${rows.length.toLocaleString("zh-TW")} 檔${rows.length > 40 ? "，列前 40" : ""}`;
-    if (!FUND.map && (+v.yld > 0 || +v.pe > 0 || +v.yoy > -999)) { el.innerHTML = `<p class="sub">財務資料還沒讀到，稍後再試。</p>`; return; }
-    el.innerHTML = rows.length ? rows.slice(0, 40).map(r => rowBtn(r.s, `<b>${fmt(r.s.price, dig(r.s.price))}</b> <i class="${tone(r.s.pct)}">${pct(r.s.pct)}</i>`, [r.f.yld > 0 ? "殖利 " + r.f.yld.toFixed(2) + "%" : "", r.f.pe > 0 ? "本益比 " + r.f.pe.toFixed(1) : "", Number.isFinite(r.f.yoy) ? "年增 " + r.f.yoy.toFixed(0) + "%" : ""].filter(Boolean).join("・"))).join("") : `<p class="sub">沒有符合的股票，放寬一些條件試試。</p>`;
+    if (!FUND.map && (+v.yld > 0 || +v.pe > 0 || +v.yoy > -999)) { TWDom.html(el, `<p class="sub">財務資料還沒讀到，稍後再試。</p>`); return; }
+    TWDom.html(el, rows.length ? rows.slice(0, 40).map(r => rowBtn(r.s, `<b>${fmt(r.s.price, dig(r.s.price))}</b> <i class="${tone(r.s.pct)}">${pct(r.s.pct)}</i>`, [r.f.yld > 0 ? "殖利 " + r.f.yld.toFixed(2) + "%" : "", r.f.pe > 0 ? "本益比 " + r.f.pe.toFixed(1) : "", Number.isFinite(r.f.yoy) ? "年增 " + r.f.yoy.toFixed(0) + "%" : ""].filter(Boolean).join("・"))).join("") : `<p class="sub">沒有符合的股票，放寬一些條件試試。</p>`);
     if (animate) rise($$(".instrow", el).slice(0, 14), 20);
   }
   /* 月營收排行 */
   const RV = { g: "yu" };
-  async function rvGo() { const el = $(".rvout"); if (el && !FUND.map) el.innerHTML = `<p class="sub">讀取月營收…</p>`; await loadFund(); rvPaint(false); }
+  async function rvGo() { const el = $(".rvout"); if (el && !FUND.map) TWDom.html(el, `<p class="sub">讀取月營收…</p>`); await loadFund(); rvPaint(false); }
   function rvPaint(animate) {
     const card = $("#dpList .rv"), el = $(".rvout", card); if (!card) return;
-    if (!FUND.map) { el.innerHTML = `<p class="sub">月營收資料還沒讀到，稍後再試。</p>`; return; }
+    if (!FUND.map) { TWDom.html(el, `<p class="sub">月營收資料還沒讀到，稍後再試。</p>`); return; }
     const k = RV.g[0] === "y" ? "yoy" : "mom", up = RV.g[1] === "u";
     const rows = DB.list.filter(stockish).map(s => ({ s, f: FUND.map.get(s.code) })).filter(r => r.f && r.f.rev >= 1 && Number.isFinite(r.f[k]));
     rows.sort((a, b) => (up ? b.f[k] - a.f[k] : a.f[k] - b.f[k]));
     const ym = (rows[0] && rows[0].f.ym) || "", ymt = /^\d{5}$/.test(ym) ? `${+ym.slice(0, 3) + 1911}/${ym.slice(3)}` : ym;
     $(".rvn", card).textContent = ymt ? ymt + " 營收" : "";
-    el.innerHTML = rows.slice(0, 30).map(r => rowBtn(r.s, `<b class="${tone(r.f[k])}">${r.f[k] > 0 ? "+" : ""}${r.f[k].toFixed(1)}%</b>`, `營收 ${r.f.rev.toFixed(1)} 億・${k === "yoy" ? "月增 " + (Number.isFinite(r.f.mom) ? r.f.mom.toFixed(0) + "%" : "—") : "年增 " + (Number.isFinite(r.f.yoy) ? r.f.yoy.toFixed(0) + "%" : "—")}`)).join("") || `<p class="sub">沒有資料。</p>`;
+    TWDom.html(el, rows.slice(0, 30).map(r => rowBtn(r.s, `<b class="${tone(r.f[k])}">${r.f[k] > 0 ? "+" : ""}${r.f[k].toFixed(1)}%</b>`, `營收 ${r.f.rev.toFixed(1)} 億・${k === "yoy" ? "月增 " + (Number.isFinite(r.f.mom) ? r.f.mom.toFixed(0) + "%" : "—") : "年增 " + (Number.isFinite(r.f.yoy) ? r.f.yoy.toFixed(0) + "%" : "—")}`)).join("") || `<p class="sub">沒有資料。</p>`);
     if (animate) rise($$(".instrow", el).slice(0, 14), 20);
   }
   /* 族群／概念股 */
@@ -163,11 +163,11 @@
   ];
   function gpPaint() {
     const el = $(".gpout"); if (!el) return;
-    if (!DB.live || !DB.list.length) { el.innerHTML = `<p class="sub">讀不到資料。</p>`; return; }
+    if (!DB.live || !DB.list.length) { TWDom.html(el, `<p class="sub">讀不到資料。</p>`); return; }
     const open = new Set($$(".gpg.open .gpname").map(x => x.textContent));
     const gs = GROUPS.map(([n, cs]) => { const ms = cs.map(c => DB.by.get(c)).filter(s => s && s.price > 0 && ok(s.pct)); return { n, ms, avg: ms.length ? ms.reduce((t, s) => t + s.pct, 0) / ms.length : null, up: ms.filter(s => s.chg > 0).length }; }).filter(g => g.ms.length >= 3).sort((a, b) => b.avg - a.avg);
     const mx = Math.max(1, ...gs.map(g => Math.abs(g.avg)));
-    el.innerHTML = gs.map(g => `<div class="gpg${open.has(g.n) ? " open" : ""}"><button type="button" class="gphead"><span class="gpname">${esc(g.n)}</span><span class="gpbar"><i class="${tone(g.avg)}" style="width:${Math.max(4, Math.abs(g.avg) / mx * 100).toFixed(0)}%"></i></span><b class="${tone(g.avg)}">${pct(g.avg)}</b><em>${g.up}/${g.ms.length} 漲</em></button><div class="gpmem">${g.ms.slice().sort((a, b) => b.pct - a.pct).map(s => `<button type="button" data-code="${esc(s.code)}"><span>${esc(s.name)}</span><i class="${tone(s.pct)}">${pct(s.pct)}</i></button>`).join("")}</div></div>`).join("");
+    TWDom.html(el, gs.map(g => `<div class="gpg${open.has(g.n) ? " open" : ""}"><button type="button" class="gphead"><span class="gpname">${esc(g.n)}</span><span class="gpbar"><i class="${tone(g.avg)}" style="width:${Math.max(4, Math.abs(g.avg) / mx * 100).toFixed(0)}%"></i></span><b class="${tone(g.avg)}">${pct(g.avg)}</b><em>${g.up}/${g.ms.length} 漲</em></button><div class="gpmem">${g.ms.slice().sort((a, b) => b.pct - a.pct).map(s => `<button type="button" data-code="${esc(s.code)}"><span>${esc(s.name)}</span><i class="${tone(s.pct)}">${pct(s.pct)}</i></button>`).join("")}</div></div>`).join(""));
   }
 
   /* ---------------- 法人買賣超排行 (TWSE T86 through the Worker) ---------------- */
@@ -180,7 +180,7 @@
   }
   async function instLoad() {
     const el = $(".instout"); if (!el) return;
-    try { INST.data = await J(`${WORKER}/tw/instrank`); } catch (e) { el.innerHTML = `<p class="sub">法人買賣超讀不到資料（${esc(whyOf(e))}）。</p>`; return; }
+    try { INST.data = await J(`${WORKER}/tw/instrank`); } catch (e) { TWDom.html(el, `<p class="sub">法人買賣超讀不到資料（${esc(whyOf(e))}）。</p>`); return; }
     instPaint(true);
   }
   function instPaint(animate) {
@@ -188,7 +188,7 @@
     const el = $(".instout", card), g = (D.groups || {})[INST.g] || { buy: [], sell: [] };
     $(".instday", card).textContent = String(D.day).slice(5).replace("-", "/") + "・單位：張";
     const col = (title, arr, cls) => `<div class="instcol"><h4>${title}</h4>${arr.length ? arr.map(([c, n, v]) => `<button type="button" class="instrow" data-code="${esc(c)}"><span class="nm"><b>${esc(n)}</b><em>${esc(c)}</em></span><span class="${cls}">${v > 0 ? "+" : ""}${Number(v).toLocaleString("zh-TW")}</span></button>`).join("") : `<p class="sub">沒有資料</p>`}</div>`;
-    el.innerHTML = `<div class="instcols">${col("買超", g.buy, "up")}${col("賣超", g.sell, "down")}</div>`;
+    TWDom.html(el, `<div class="instcols">${col("買超", g.buy, "up")}${col("賣超", g.sell, "down")}</div>`);
     if (animate) rise($$(".instrow", el), 25);
   }
 
@@ -243,10 +243,10 @@
       wdStamp = nowTM();
       usPaint(rows);
       const dg = r => (/殖利率/.test(r.name) ? 3 : r.last >= 1000 ? 0 : 2);
-      el.innerHTML = `<div class="wdgrid${wdDrawn ? "" : " wdin"}">${rows.filter(r => !/^(S&P 500|Nasdaq|道瓊|費城半導體|加權指數)$/.test(r.name) && !/^(\^(GSPC|IXIC|DJI|SOX|TWII)|ES=F)$/.test(r.symbol || "")).map(r => wdCell(r, dg(r))) .join("")}</div>`;
+      TWDom.html(el, `<div class="wdgrid${wdDrawn ? "" : " wdin"}">${rows.filter(r => !/^(S&P 500|Nasdaq|道瓊|費城半導體|加權指數)$/.test(r.name) && !/^(\^(GSPC|IXIC|DJI|SOX|TWII)|ES=F)$/.test(r.symbol || "")).map(r => wdCell(r, dg(r))) .join("")}</div>`);
       wdDrawn = true; window.TWWd = rows; document.dispatchEvent(new Event("twwd:paint"));
       const t = rows.map(r => r.asOfTaipei).filter(Boolean).sort().pop(); $("#dpOverview .wdn").textContent = wdStamp + " 更新";
-    } catch (e) { const why = e === 0 ? "Worker 沒有回傳美股資料" : whyOf(e); IDX.filter(i => i.us).forEach(i => Object.assign(i, { why, z: NaN, y: NaN, h: NaN, l: NaN, src: "", rt: false, hist: null })); try { paintIdx(); } catch (er) {} el.innerHTML = `<p class="sub">讀不到資料（${why}）。</p>`; }
+    } catch (e) { const why = e === 0 ? "Worker 沒有回傳美股資料" : whyOf(e); IDX.filter(i => i.us).forEach(i => Object.assign(i, { why, z: NaN, y: NaN, h: NaN, l: NaN, src: "", rt: false, hist: null })); try { paintIdx(); } catch (er) {} TWDom.html(el, `<p class="sub">讀不到資料（${why}）。</p>`); }
   }
   async function ftLoad() {
     const el = $(".ftout"); if (!el) return;
@@ -259,9 +259,9 @@
         const v = h.map(x => x.f), lo = Math.min(...v, 0), hi = Math.max(...v, 0), sp = hi - lo || 1, Y = y => (34 - (y - lo) / sp * 30).toFixed(1);
         spark = `<div class="ftspark"><span>外資淨部位 近 ${h.length} 天</span><svg viewBox="0 0 120 38" preserveAspectRatio="none"><line x1="0" x2="120" y1="${Y(0)}" y2="${Y(0)}"/><polyline points="${v.map((y, i) => `${(i / (v.length - 1) * 120).toFixed(1)},${Y(y)}`).join(" ")}"/></svg></div>`;
       }
-      el.innerHTML = who.map(([k, l]) => { const x = j[k]; if (!x || x.net == null) return ""; return `<div class="ftrow"><span>${l}</span><span class="ftbar"><i class="${tone(x.net)}" style="width:${Math.max(3, Math.abs(x.net) / mx * 100).toFixed(0)}%"></i></span><b class="${tone(x.net)}">${x.net > 0 ? "+" : ""}${x.net.toLocaleString("zh-TW")}</b><em>多 ${(x.long || 0).toLocaleString("zh-TW")}／空 ${(x.short || 0).toLocaleString("zh-TW")}</em></div>`; }).join("") + spark + `<p class="sub ftfoot">${esc(String(j.date).slice(5).replace("-", "/"))} 收盤後，單位：口。淨口數為正代表偏多、為負代表偏空。</p>`;
-    } catch (e) { el.innerHTML = `<p class="sub">期貨籌碼讀不到資料（${esc(whyOf(e))}）。</p>`; }
+      TWDom.html(el, who.map(([k, l]) => { const x = j[k]; if (!x || x.net == null) return ""; return `<div class="ftrow"><span>${l}</span><span class="ftbar"><i class="${tone(x.net)}" style="width:${Math.max(3, Math.abs(x.net) / mx * 100).toFixed(0)}%"></i></span><b class="${tone(x.net)}">${x.net > 0 ? "+" : ""}${x.net.toLocaleString("zh-TW")}</b><em>多 ${(x.long || 0).toLocaleString("zh-TW")}／空 ${(x.short || 0).toLocaleString("zh-TW")}</em></div>`; }).join("") + spark + `<p class="sub ftfoot">${esc(String(j.date).slice(5).replace("-", "/"))} 收盤後，單位：口。淨口數為正代表偏多、為負代表偏空。</p>`);
+    } catch (e) { TWDom.html(el, `<p class="sub">期貨籌碼讀不到資料（${esc(whyOf(e))}）。</p>`); }
   }
   let wdAt = Date.now();   /* US session: every 10 s; otherwise every 5 minutes */
-  setInterval(() => { if (document.hidden || cur !== "dpOverview") return; const gap = window.TWSet && window.TWSet.usOpen() ? 30000 : 300000; if (Date.now() - wdAt >= gap - 500) { wdAt = Date.now(); wdLoad(); } }, 5000);
+  setInterval(() => { if (TWDom.hidden(document) || cur !== "dpOverview") return; const gap = window.TWSet && window.TWSet.usOpen() ? 30000 : 300000; if (Date.now() - wdAt >= gap - 500) { wdAt = Date.now(); wdLoad(); } }, 5000);
 

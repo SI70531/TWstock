@@ -26,7 +26,7 @@
     raf = requestAnimationFrame(loop);
   }
   addEventListener("wheel", e => {
-    if (e.defaultPrevented || e.ctrlKey || e.metaKey || calm() || document.hidden) return;
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || calm() || TWDom.hidden(document)) return;
     /* a touchpad sends a stream of small, uneven (often fractional or sideways) steps, with bigger ones when flicked:
        once a stream shows any of that, the whole stream is left to the browser, or the two would fight and the page shakes */
     const now = performance.now(), dy = e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY;
@@ -47,7 +47,7 @@
   /* ---------- particles gather into the new page ---------- */
   let cv = null, ctx = null, anim = 0;
   function sweep() {
-    if (calm() || document.hidden || performance.now() - t0 < 2500) return;
+    if (calm() || TWDom.hidden(document) || performance.now() - t0 < 2500) return;
     if (!cv) { cv = document.createElement("canvas"); cv.className = "twsweep"; cv.setAttribute("aria-hidden", "true"); cv.setAttribute("data-noi18n", ""); document.body.appendChild(cv); ctx = cv.getContext("2d"); }
     const dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
     cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + "px"; cv.style.height = H + "px";

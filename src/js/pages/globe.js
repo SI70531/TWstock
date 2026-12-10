@@ -19,10 +19,10 @@
 
   function build(panel) {
     try { const s = A.store.get("twgb", null); if (s && R.some(x => x[0] === s.r)) G.r = s.r; } catch (e) {}
-    panel.innerHTML = `<div class="dcard gbhead"><div class="gbh1"><h3>他國股市概況</h3><span class="aitag gbst" hidden></span><span class="sub gbn"></span></div>
+    TWDom.html(panel, `<div class="dcard gbhead"><div class="gbh1"><h3>他國股市概況</h3><span class="aitag gbst" hidden></span><span class="sub gbn"></span></div>
       <div class="gbctl"><div class="hmseg gbc" role="group" aria-label="國家">${C.map(([k, l]) => `<button type="button" data-g="${k}" aria-pressed="${k === G.c}">${l}</button>`).join("")}<i></i></div>
       <span class="chips gbr"><span class="clab">區間</span>${R.map(([k, l]) => `<button type="button" class="chip" data-r="${k}" aria-pressed="${k === G.r}">${l}</button>`).join("")}</span></div></div>
-      <div class="gbbody"><div class="dcard"><p class="sub">讀取中…</p></div></div>`;
+      <div class="gbbody"><div class="dcard"><p class="sub">讀取中…</p></div></div>`);
     const seg = $(".gbc", panel);
     seg.addEventListener("click", e => { const b = e.target.closest("[data-g]"); if (!b || b.dataset.g === G.c) return; $$("[data-g]", seg).forEach(x => x.setAttribute("aria-pressed", String(x === b))); A.segMark && A.segMark(seg); G.c = b.dataset.g; save(); load(true); A.navSync && A.navSync(); });
     $(".gbr", panel).addEventListener("click", e => { const b = e.target.closest("[data-r]"); if (!b || b.dataset.r === G.r) return; $$("[data-r]", panel).forEach(x => x.setAttribute("aria-pressed", String(x === b))); G.r = b.dataset.r; save(); load(true); });
@@ -41,7 +41,7 @@
   async function load(fresh) {
     const panel = $("#dpGlobe"); if (!panel) return;
     const tok = ++G.tok, key = G.c + ":" + G.r; clearTimeout(G.timer);
-    if (fresh || G.key !== key) { G.data = null; G.key = ""; $(".gbbody", panel).innerHTML = `<div class="dcard"><p class="sub">讀取中…</p></div>`; $(".gbst", panel).hidden = true; $(".gbn", panel).textContent = ""; }
+    if (fresh || G.key !== key) { G.data = null; G.key = ""; TWDom.html($(".gbbody", panel), `<div class="dcard"><p class="sub">讀取中…</p></div>`); TWDom.hide($(".gbst", panel), true); $(".gbn", panel).textContent = ""; }
     try {
       const j = await A.J(`${A.worker}/tw/globe?c=${G.c}&r=${G.r}`); if (tok !== G.tok) return;
       if (!j || !Array.isArray(j.groups)) throw new Error("Worker 沒有回傳資料");
@@ -50,11 +50,11 @@
     } catch (e) {
       if (tok !== G.tok) return;
       G.err = (A.whyOf ? A.whyOf(e) : String(e && e.message || e));
-      if (!G.data) { $(".gbbody", panel).innerHTML = `<div class="dcard"><p class="sub">讀不到資料（${esc(G.err)}）。</p></div>`; $(".gbn", panel).textContent = ""; }
+      if (!G.data) { TWDom.html($(".gbbody", panel), `<div class="dcard"><p class="sub">讀不到資料（${esc(G.err)}）。</p></div>`); $(".gbn", panel).textContent = ""; }
     }
     if (tok === G.tok) G.timer = setTimeout(tick, G.data && G.data.open && G.r === "1d" ? 30000 : 120000);
   }
-  const tick = () => { if (A.tabNow() === "dpGlobe" && !document.hidden) load(false); else G.timer = setTimeout(tick, 5000); };
+  const tick = () => { if (A.tabNow() === "dpGlobe" && !TWDom.hidden(document)) load(false); else G.timer = setTimeout(tick, 5000); };
 
   /* ---------- the page ---------- */
   function spark(r, base) {
@@ -77,14 +77,14 @@
   }
   function paint(first) {
     const panel = $("#dpGlobe"), j = G.data; if (!panel || !j) return;
-    const st = $(".gbst", panel); st.hidden = false; st.textContent = j.open ? "交易中" : "休市"; st.className = "aitag gbst " + (j.open ? "up" : "");
+    const st = $(".gbst", panel); TWDom.hide(st, false); st.textContent = j.open ? "交易中" : "休市"; st.className = "aitag gbst " + (j.open ? "up" : "");
     $(".gbn", panel).textContent = j.at ? tpe(j.at, true) + " 更新" : "";
     const body = $(".gbbody", panel), sig = G.key + "|" + j.groups.map(g => g.rows.map(r => r.s + (r.miss ? "-" : "+")).join(",")).join("|");
     if (first || body.dataset.sig !== sig) {
       body.dataset.sig = sig;
       const mr = j.groups.flatMap(g => g.rows).find(r => r.s === j.main && !r.miss);
-      body.innerHTML = (mr ? `<div class="dcard gbmain" data-k="gb:${esc(mr.s)}"><div class="gbmh"><div><span class="gbnm">${esc(j.n)}・${esc(mr.n)}</span><b class="big gbv">${fmt(mr.last, dg(mr))}</b><i class="gbp ${tone(mr.pct)}">${pct(mr.pct)}</i></div><span class="sub gbmt"></span></div><div class="gbbig bscw gbmainc"><svg class="bsc" aria-hidden="true"></svg><div class="bstip" hidden></div></div></div>` : "")
-        + (() => { const has = k => j.groups.some(g => g.k === k && g.rows.some(r => !r.miss)), half = has("idx") && has("fut"); return j.groups.map(g => group(g, half && (g.k === "idx" || g.k === "fut"))).join(""); })();
+      TWDom.html(body, (mr ? `<div class="dcard gbmain" data-k="gb:${esc(mr.s)}"><div class="gbmh"><div><span class="gbnm">${esc(j.n)}・${esc(mr.n)}</span><b class="big gbv">${fmt(mr.last, dg(mr))}</b><i class="gbp ${tone(mr.pct)}">${pct(mr.pct)}</i></div><span class="sub gbmt"></span></div><div class="gbbig bscw gbmainc"><svg class="bsc" aria-hidden="true"></svg><div class="bstip" hidden></div></div></div>` : "")
+        + (() => { const has = k => j.groups.some(g => g.k === k && g.rows.some(r => !r.miss)), half = has("idx") && has("fut"); return j.groups.map(g => group(g, half && (g.k === "idx" || g.k === "fut"))).join(""); })());
       if (G.io) $$(".dcard", body).forEach(c => G.io.observe(c));
       bindMain(); big(false);
       /* everything arrives together: numbers count up and every line draws on the same clock */
@@ -96,16 +96,16 @@
       $$(`[data-k="gb:${CSS.escape(r.s)}"]`, body).forEach(c => {
         const v = $(".gbv", c), p = $(".gbp", c), t = fmt(r.last, dg(r)); if (v && v.textContent !== t) v.textContent = t;
         if (p) { p.textContent = pct(r.pct); p.className = "gbp " + tone(r.pct); }
-        const sv = $(".gbsp", c); if (sv) { const tmp = document.createElement("div"); tmp.innerHTML = spark(r, cellBase(r)); const ns = tmp.firstElementChild; if (ns && ns.tagName.toLowerCase() === "svg") sv.innerHTML = ns.innerHTML; }
+        const sv = $(".gbsp", c); if (sv) { const tmp = document.createElement("div"); TWDom.html(tmp, spark(r, cellBase(r))); const ns = tmp.firstElementChild; if (ns && ns.tagName.toLowerCase() === "svg") TWDom.html(sv, ns.innerHTML); }
         const ax = $(".spax", c), a = axis(r.pts || []); if (ax) { ax.children[0].textContent = a[0]; ax.children[1].textContent = a[1]; }
-        const nm = $(".gbnm", c); if (nm && c.classList.contains("gbcell")) nm.innerHTML = esc(r.n) + (r.open ? `<i class="gbdot" title="交易中"></i>` : "");
+        const nm = $(".gbnm", c); if (nm && c.classList.contains("gbcell")) TWDom.html(nm, esc(r.n) + (r.open ? `<i class="gbdot" title="交易中"></i>` : ""));
       });
     });
     bindMain(); refreshDet(); big(false);
   }
   function lines(root) {
     if (window.TWSet && window.TWSet.calm()) return;
-    $$(".gbsp", root).forEach(s => s.animate([{ clipPath: "inset(-4px 100% -4px 0)" }, { clipPath: "inset(-4px -4px -4px 0)" }], { duration: DUR(), easing: EASE }));
+    $$(".gbsp", root).forEach(s => TWDom.animate(s, [{ clipPath: "inset(-4px 100% -4px 0)" }, { clipPath: "inset(-4px -4px -4px 0)" }], { duration: DUR(), easing: EASE }));
     if (root.querySelector && root.querySelector(".gbbig")) big(true);
   }
 
@@ -162,7 +162,7 @@
   function chart(wrap, animate) {
     const r = wrap.__r; if (!r) return;
     const svg = $("svg", wrap), tip = $(".bstip", wrap);
-    const p = r.pts || [], W = wrap.clientWidth; if (!(W > 60) || p.length < 2) { svg.innerHTML = ""; return; } wrap.__w = W;
+    const p = r.pts || [], W = wrap.clientWidth; if (!(W > 60) || p.length < 2) { TWDom.html(svg, ""); return; } wrap.__w = W;
     const H = wrap.classList.contains("gbsmall") ? 200 : 240, pl = 58, pr = 12, pt = 12, pb = 24, pw = W - pl - pr, ph = H - pt - pb, base = wrap.__base;
     let lo = Math.min(...p.map(x => x[1]), Number.isFinite(base) ? base : Infinity), hi = Math.max(...p.map(x => x[1]), Number.isFinite(base) ? base : -Infinity); const pad = (hi - lo) * .08 || 1; lo -= pad; hi += pad;
     const t0 = p[0][0], t1 = p[p.length - 1][0], X = t => pl + (t - t0) / (t1 - t0 || 1) * pw, Y = v => pt + (hi - v) / (hi - lo) * ph, cls = tone(r.last - (Number.isFinite(base) ? base : p[0][1])), d = r.d != null ? r.d : dg(r);
@@ -173,7 +173,7 @@
     if (Number.isFinite(base)) grid += `<line x1="${pl}" x2="${W - pr}" y1="${Y(base).toFixed(1)}" y2="${Y(base).toFixed(1)}" class="gz"/>`;
     const ln = p.map((x, k) => (k ? "L" : "M") + X(x[0]).toFixed(1) + " " + Y(x[1]).toFixed(1)).join("");
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("width", W); svg.setAttribute("height", H);
-    svg.innerHTML = `${grid}<g class="gbln"><path d="${ln}L${X(t1).toFixed(1)} ${H - pb}L${X(t0).toFixed(1)} ${H - pb}Z" class="ar ${cls}"/><path d="${ln}" class="ln ${cls}"/></g><circle cx="${X(t1).toFixed(1)}" cy="${Y(p[p.length - 1][1]).toFixed(1)}" r="4" class="dt ${cls}"/><g class="bshv" opacity="0"><line y1="${pt}" y2="${H - pb}"/><circle r="4" class="${cls}"/></g>`;
+    TWDom.html(svg, `${grid}<g class="gbln"><path d="${ln}L${X(t1).toFixed(1)} ${H - pb}L${X(t0).toFixed(1)} ${H - pb}Z" class="ar ${cls}"/><path d="${ln}" class="ln ${cls}"/></g><circle cx="${X(t1).toFixed(1)}" cy="${Y(p[p.length - 1][1]).toFixed(1)}" r="4" class="dt ${cls}"/><g class="bshv" opacity="0"><line y1="${pt}" y2="${H - pb}"/><circle r="4" class="${cls}"/></g>`);
     if (wrap.classList.contains("gbmainc")) { const last = t1 * 1000, mt = $("#dpGlobe .gbmt"); if (mt) mt.textContent = (G.r === "1d" ? "當日走勢" : R.find(x => x[0] === G.r)[1] + "走勢") + "・最後一筆 " + tpe(last, new Date(last + 8 * 3600e3).toISOString().slice(0, 10) !== today()); }
     wrap.__geo = { lo, hi, pl, pr, pt, pb, H, W, d };
     if (!wrap.dataset.on) {
@@ -185,13 +185,13 @@
         const g = $(".bshv", svg); if (!g) return;
         const x = g0.pl + (P[k][0] - a) / (b - a || 1) * (g0.W - g0.pl - g0.pr), y = g0.pt + (g0.hi - P[k][1]) / (g0.hi - g0.lo) * (g0.H - g0.pt - g0.pb);
         g.setAttribute("opacity", "1"); const l = $("line", g); l.setAttribute("x1", x); l.setAttribute("x2", x); const c = $("circle", g); c.setAttribute("cx", x); c.setAttribute("cy", y);
-        tip.hidden = false; tip.textContent = tpe(P[k][0] * 1000, (b - a) > 36 * 3600) + "　" + fmt(P[k][1], g0.d); const tw = tip.offsetWidth; tip.style.left = Math.max(4, Math.min(g0.W - tw - 4, x - tw / 2)) + "px";
+        TWDom.hide(tip, false); tip.textContent = tpe(P[k][0] * 1000, (b - a) > 36 * 3600) + "　" + fmt(P[k][1], g0.d); const tw = tip.offsetWidth; tip.style.left = Math.max(4, Math.min(g0.W - tw - 4, x - tw / 2)) + "px";
       };
-      const off = () => { const g = $(".bshv", svg); if (g) g.setAttribute("opacity", "0"); tip.hidden = true; };
+      const off = () => { const g = $(".bshv", svg); if (g) g.setAttribute("opacity", "0"); TWDom.hide(tip, true); };
       wrap.addEventListener("pointermove", hv); wrap.addEventListener("pointerdown", hv); wrap.addEventListener("pointerleave", off); wrap.addEventListener("pointerup", e => { if (e.pointerType !== "mouse") off(); });
     }
-    tip.hidden = true;
-    if (animate && !(window.TWSet && window.TWSet.calm())) { const g = $(".gbln", svg); if (g) g.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: DUR(), easing: EASE }); }
+    TWDom.hide(tip, true);
+    if (animate && !(window.TWSet && window.TWSet.calm())) { const g = $(".gbln", svg); if (g) TWDom.animate(g, [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: DUR(), easing: EASE }); }
   }
   const bindMain = () => { const w = $("#dpGlobe .gbmainc"), j = G.data; if (!w || !j) return; const r = j.groups.flatMap(g => g.rows).find(x => x.s === j.main && !x.miss); w.__r = r; w.__base = G.r === "1d" ? r.prev : r.pts[0][1]; };
 
@@ -211,13 +211,13 @@
     /* the panel is its own block under the card (or the pair of cards side by side), so no neighbour is stretched */
     const scope = kind === "wd" ? $("#dpOverview") : $("#dpGlobe .gbbody"), old = $(".gbdet", scope), same = old && old.dataset.s === r.s;
     $$(".gbcell[aria-expanded=true], .wdcell[aria-expanded=true]").forEach(c => c.setAttribute("aria-expanded", "false"));
-    if (same && animate) { if (kind === "wd") WD = ""; window.twCollapse(old, () => old.remove()); return null; }
-    if (old) old.remove();
+    if (same && animate) { if (kind === "wd") WD = ""; window.twCollapse(old, () => TWDom.remove(old)); return null; }
+    if (old) TWDom.remove(old);
     let after = cell.closest(kind === "wd" ? ".wd" : ".gbg");
     if (kind === "wd") { const grid = cell.parentElement, cells = $$(".wdcell", grid), cols = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(" ").length), row = Math.floor(cells.indexOf(cell) / cols); after = cells[Math.min(cells.length - 1, (row + 1) * cols - 1)]; }   /* under the end of the clicked row, inside the grid: no card changes size or place */
     if (after && after.classList.contains("gbhalf")) { const nx = after.nextElementSibling; if (nx && nx.classList.contains("gbhalf")) after = nx; }
-    const det = document.createElement("div"); det.className = "gbdet"; det.dataset.s = r.s; det.innerHTML = detHTML(r, kind);
-    det.addEventListener("click", e => { if (e.target.closest(".gbx")) { cell.setAttribute("aria-expanded", "false"); if (kind === "wd") WD = ""; window.twCollapse(det, () => det.remove()); } });
+    const det = document.createElement("div"); det.className = "gbdet"; det.dataset.s = r.s; TWDom.html(det, detHTML(r, kind));
+    det.addEventListener("click", e => { if (e.target.closest(".gbx")) { cell.setAttribute("aria-expanded", "false"); if (kind === "wd") WD = ""; window.twCollapse(det, () => TWDom.remove(det)); } });
     after.after(det); if (after.style.order) det.style.order = String((parseInt(after.style.order, 10) || 0) + 1); cell.setAttribute("aria-expanded", "true");
     const w = $(".gbbig", det); w.__r = r; w.__base = kind === "wd" ? r.prev : (G.r === "1d" ? r.prev : (r.pts[0] || [])[1]);
     if (animate) window.twExpand(det);
@@ -262,7 +262,7 @@
       if (!G.data || G.key !== G.c + ":" + G.r) load(true);
       else { setTimeout(() => lines($(".gbbody", panel)), 60); load(false); }
     });
-    document.addEventListener("visibilitychange", () => { if (!document.hidden && A.tabNow() === "dpGlobe") load(false); });
+    document.addEventListener("visibilitychange", () => { if (!TWDom.hidden(document) && A.tabNow() === "dpGlobe") load(false); });
     if (A.tabNow() === "dpGlobe") load(true);
   }
   if (window.TWDash && window.TWDash.api) init(); else document.addEventListener("twdash:ready", init, { once: true });

@@ -31,7 +31,7 @@
     if (!tabs || document.querySelector('.apppill')) return;
     var all = Array.prototype.slice.call(tabs.querySelectorAll('button[role="tab"]'));
     /* a hidden tab (個股分析) has no button of its own: it lights the tab it belongs under (data-under) */
-    var real = all.filter(function (t) { return !t.hidden; });
+    var real = all.filter(function (t) { return !TWDom.hidden(t); });
     if (!real.length) return;
 
     var nav = document.createElement('nav');
@@ -44,13 +44,13 @@
     var sheet = document.createElement('div');
     sheet.className = 'apmore';
     sheet.id = 'apmore';
-    sheet.hidden = true;
+    TWDom.hide(sheet, true);
 
     function button(parent, cls, icon, label) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = cls;
-      b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + icon + '</svg><span></span>';
+      TWDom.html(b, '<svg viewBox="0 0 24 24" aria-hidden="true">' + icon + '</svg><span></span>');
       b.querySelector('span').textContent = label;
       parent.appendChild(b);
       return b;
@@ -69,18 +69,18 @@
     more.setAttribute('aria-controls', sheet.id);
     var others = rest.map(function (t) { return entry(sheet, 'apm-item', t); });
     function openMore(on) {
-      sheet.hidden = !on;
+      TWDom.hide(sheet, !on);
       more.setAttribute('aria-expanded', String(on));
     }
-    more.addEventListener('click', function () { openMore(sheet.hidden); });
-    document.addEventListener('pointerdown', function (e) { if (!sheet.hidden && !sheet.contains(e.target) && !nav.contains(e.target)) openMore(false); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !sheet.hidden) { openMore(false); more.focus(); } });
+    more.addEventListener('click', function () { openMore(TWDom.hidden(sheet)); });
+    document.addEventListener('pointerdown', function (e) { if (!TWDom.hidden(sheet) && !sheet.contains(e.target) && !nav.contains(e.target)) openMore(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !TWDom.hidden(sheet)) { openMore(false); more.focus(); } });
     document.body.appendChild(sheet);
     document.body.appendChild(nav);
 
     function place() {
       var sel = all.find(function (t) { return t.getAttribute('aria-selected') === 'true'; });
-      var key = sel ? (sel.hidden ? sel.dataset.under : sel.dataset.p) : '';
+      var key = sel ? (TWDom.hidden(sel) ? sel.dataset.under : sel.dataset.p) : '';
       if (!real.some(function (t) { return t.dataset.p === key; })) key = real[0].dataset.p;
       var target = items.find(function (b) { return b.dataset.p === key; }) || more;
       items.concat(more).forEach(function (b) { b.setAttribute('aria-current', b === target ? 'true' : 'false'); });

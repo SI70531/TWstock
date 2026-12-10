@@ -15,9 +15,9 @@
     if (!old || old === cur || a < 0 || b < 0) return;
     const p = document.getElementById(cur); if (!p) return;
     const dir = b > a ? 1 : -1;
-    p.animate([{ transform: `translateX(${dir * 46}px) scale(.985)`, opacity: 0, filter: "blur(6px)" }, { transform: "none", opacity: 1, filter: "none" }], { duration: 520, easing: "cubic-bezier(.16,1,.3,1)" });
+    TWDom.animate(p, [{ transform: `translateX(${dir * 46}px) scale(.985)`, opacity: 0, filter: "blur(6px)" }, { transform: "none", opacity: 1, filter: "none" }], { duration: 520, easing: "cubic-bezier(.16,1,.3,1)" });
     const sw = document.createElement("i"); sw.className = "fxsweep"; sw.style.setProperty("--d", dir); document.body.appendChild(sw);
-    sw.animate([{ transform: `translateX(${-dir * 100}%)`, opacity: .9 }, { transform: `translateX(${dir * 100}%)`, opacity: 0 }], { duration: 620, easing: "cubic-bezier(.4,0,.2,1)" }).onfinish = () => sw.remove();
+    TWDom.animate(sw, [{ transform: `translateX(${-dir * 100}%)`, opacity: .9 }, { transform: `translateX(${dir * 100}%)`, opacity: 0 }], { duration: 620, easing: "cubic-bezier(.4,0,.2,1)" }).onfinish = () => TWDom.remove(sw);
   }
 
   /* ---------- touch gestures ---------- */
@@ -27,10 +27,10 @@
   const ensureHint = () => { if (!hint) { hint = document.createElement("div"); hint.className = "swfx"; document.body.appendChild(hint); } return hint; };
   const toast = txt => {
     const t = document.createElement("div"); t.className = "fxtoast"; t.textContent = txt; document.body.appendChild(t);
-    t.animate([{ opacity: 0, transform: "translate(-50%, 14px) scale(.9)" }, { opacity: 1, transform: "translate(-50%, 0) scale(1)", offset: .2 }, { opacity: 1, transform: "translate(-50%, 0)", offset: .8 }, { opacity: 0, transform: "translate(-50%, -8px)" }], { duration: 1500 }).onfinish = () => t.remove();
+    TWDom.animate(t, [{ opacity: 0, transform: "translate(-50%, 14px) scale(.9)" }, { opacity: 1, transform: "translate(-50%, 0) scale(1)", offset: .2 }, { opacity: 1, transform: "translate(-50%, 0)", offset: .8 }, { opacity: 0, transform: "translate(-50%, -8px)" }], { duration: 1500 }).onfinish = () => TWDom.remove(t);
   };
-  function resetRow(tr) { if (!tr) return; const cur = tr.style.transform; tr.style.transform = ""; tr.animate([{ transform: cur || "none" }, { transform: "none" }], { duration: 360, easing: "cubic-bezier(.16,1,.3,1)" }); }
-  function hideHint() { if (!hint) return; const h = hint; hint = null; h.animate([{ opacity: +h.style.opacity || 1 }, { opacity: 0 }], { duration: 200 }).onfinish = () => h.remove(); }
+  function resetRow(tr) { if (!tr) return; const cur = tr.style.transform; tr.style.transform = ""; TWDom.animate(tr, [{ transform: cur || "none" }, { transform: "none" }], { duration: 360, easing: "cubic-bezier(.16,1,.3,1)" }); }
+  function hideHint() { if (!hint) return; const h = hint; hint = null; TWDom.animate(h, [{ opacity: +h.style.opacity || 1 }, { opacity: 0 }], { duration: 200 }).onfinish = () => TWDom.remove(h); }
   function start(e) {
     if (e.touches.length !== 1) { g = null; return; }
     const t = e.touches[0], el = e.target;
@@ -46,11 +46,11 @@
       const h = ensureHint(); h.style.cssText = `top:${r.top}px;height:${r.height}px;left:${r.left}px;width:${r.width}px;opacity:${(0.25 + k * 0.75).toFixed(2)}`;
       const inW = (A.watch() || []).includes(code);
       h.dataset.side = dx < 0 ? "l" : "r"; h.dataset.ready = k >= 1 ? "1" : "";
-      h.innerHTML = dx < 0 ? `<span>${inW ? "☆ 移除自選" : "★ 加入自選"}</span>` : `<span>看個股 →</span>`;
+      TWDom.html(h, dx < 0 ? `<span>${inW ? "☆ 移除自選" : "★ 加入自選"}</span>` : `<span>看個股 →</span>`);
     } else if (g.mode === "v" && g.tab === "dpStock" && dy > 0 && scrollY <= 0 && !g.no && $("#dpStock .sback:not([hidden])")) {
       const p = $("#dpStock"), k = Math.min(1, dy / 130);
       p.style.transform = `translateY(${(dy * 0.45).toFixed(1)}px) scale(${(1 - k * 0.03).toFixed(3)})`; p.style.opacity = (1 - k * 0.35).toFixed(2);
-      if (!pull) { pull = document.createElement("div"); pull.className = "fxpull"; pull.innerHTML = `<i></i><span></span>`; document.body.appendChild(pull); }
+      if (!pull) { pull = document.createElement("div"); pull.className = "fxpull"; TWDom.html(pull, `<i></i><span></span>`); document.body.appendChild(pull); }
       pull.style.opacity = Math.min(1, dy / 60).toFixed(2); pull.style.transform = `translate(-50%, ${Math.min(dy * 0.5, 70).toFixed(0)}px)`; pull.dataset.ready = k >= 1 ? "1" : "";
       $("span", pull).textContent = k >= 1 ? "放開返回" : "下拉返回"; $("i", pull).style.transform = `rotate(${(k * 180).toFixed(0)}deg)`;
     }
@@ -68,9 +68,9 @@
       return;
     }
     if (pull || $("#dpStock").style.transform) {
-      const p = $("#dpStock"), ready = dy > 130; if (pull) { const x = pull; pull = null; x.animate([{ opacity: +x.style.opacity || 1 }, { opacity: 0 }], { duration: 220 }).onfinish = () => x.remove(); }
+      const p = $("#dpStock"), ready = dy > 130; if (pull) { const x = pull; pull = null; TWDom.animate(x, [{ opacity: +x.style.opacity || 1 }, { opacity: 0 }], { duration: 220 }).onfinish = () => TWDom.remove(x); }
       const cur = p.style.transform; p.style.transform = ""; p.style.opacity = "";
-      if (cur) p.animate([{ transform: cur, opacity: 0.7 }, { transform: "none", opacity: 1 }], { duration: 360, easing: "cubic-bezier(.16,1,.3,1)" });
+      if (cur) TWDom.animate(p, [{ transform: cur, opacity: 0.7 }, { transform: "none", opacity: 1 }], { duration: 360, easing: "cubic-bezier(.16,1,.3,1)" });
       if (ready) { buzz(12); A.goBackNow(); }
       return;
     }
@@ -87,8 +87,8 @@
     if (!box || !h || !h.cs || !s || !(s.price > 0)) return;
     const prior = h.cs.slice(-61, -1).map(b => b[2]).filter(Number.isFinite);
     const is = prior.length >= 40 && s.price >= Math.max(...prior), tag = $(".nhtag", box);
-    if (is && !tag) { const t = document.createElement("span"); t.className = "nhtag"; t.textContent = "▲ 創 60 日新高"; box.appendChild(t); t.animate([{ opacity: 0, transform: "scale(.4) rotate(-8deg)" }, { opacity: 1, transform: "scale(1.15)", offset: .6 }, { opacity: 1, transform: "none" }], { duration: 640, easing: "cubic-bezier(.2,.9,.3,1)" }); }
-    else if (!is && tag) tag.remove();
+    if (is && !tag) { const t = document.createElement("span"); t.className = "nhtag"; t.textContent = "▲ 創 60 日新高"; box.appendChild(t); TWDom.animate(t, [{ opacity: 0, transform: "scale(.4) rotate(-8deg)" }, { opacity: 1, transform: "scale(1.15)", offset: .6 }, { opacity: 1, transform: "none" }], { duration: 640, easing: "cubic-bezier(.2,.9,.3,1)" }); }
+    else if (!is && tag) TWDom.remove(tag);
   }
 
   function boot() {

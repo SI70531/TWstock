@@ -5,7 +5,7 @@
     const mine = k => /^tw/.test(k) && !SKIP.test(k), TK = "tw-sync-t", SK = "tw-sync-seen";
     const rd = k => { try { return JSON.parse(localStorage.getItem(k) || "{}") || {}; } catch (e) { return {}; } }, wr = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
     const url = A.worker + "/tw/sync"; let pushT = 0, busy = false;
-    const post = body => fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-TW": "1" }, body: JSON.stringify(body) }).then(r => r.json());
+    const post = body => TWDom.fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "X-TW": "1" }, body: JSON.stringify(body) }).then(r => r.json());
     const raw = A.store.set.bind(A.store);
     A.store.set = (k, v) => { raw(k, v); if (mine(k)) { clearTimeout(pushT); pushT = setTimeout(sync, 1500); } };
     async function sync() {
@@ -32,7 +32,7 @@
       } catch (e) { window.__twSync = { err: "連不上 Worker", t: Date.now() }; document.dispatchEvent(new Event("tw:syncstate")); } finally { busy = false; }
     }
     /* nothing is synced before an account is signed in (the intro asks for it) */
-    const go = () => { sync(); setInterval(() => { if (!document.hidden && window.twAcct && window.twAcct.get()) sync(); }, 45000); };
-    if (window.twAcct && !window.twAcct.get()) document.addEventListener("tw:acct", go, { once: true }); else go(); document.addEventListener("visibilitychange", () => { if (!document.hidden && window.twAcct && window.twAcct.get()) sync(); });
+    const go = () => { sync(); setInterval(() => { if (!TWDom.hidden(document) && window.twAcct && window.twAcct.get()) sync(); }, 45000); };
+    if (window.twAcct && !window.twAcct.get()) document.addEventListener("tw:acct", go, { once: true }); else go(); document.addEventListener("visibilitychange", () => { if (!TWDom.hidden(document) && window.twAcct && window.twAcct.get()) sync(); });
     addEventListener("pagehide", () => { clearTimeout(pushT); });
   }

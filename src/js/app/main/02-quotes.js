@@ -38,13 +38,13 @@
     const up = lv > 0, lim = Math.abs(lv) === 2, label = lim ? (up ? "漲停" : "跌停") : (up ? "漲逾 5%" : "跌逾 5%");
     const el = document.createElement("div");
     el.className = `toast ${up ? "up" : "down"}${lim ? " lim" : ""}`; el.dataset.code = s.code;
-    el.innerHTML = `<span class="tt-badge">${label}</span><button type="button" class="tt-body" data-go="${esc(s.code)}"><b>${esc(s.name)} <i>${esc(s.code)}</i></b><span><em>${fmt(s.price, dig(s.price))}</em> <em>${pct(s.pct)}</em>　${esc((s.tm || "").slice(0, 5))}</span></button><button type="button" class="tt-x" aria-label="關閉">✕</button><i class="tt-life"></i>`;
+    TWDom.html(el, `<span class="tt-badge">${label}</span><button type="button" class="tt-body" data-go="${esc(s.code)}"><b>${esc(s.name)} <i>${esc(s.code)}</i></b><span><em>${fmt(s.price, dig(s.price))}</em> <em>${pct(s.pct)}</em>　${esc((s.tm || "").slice(0, 5))}</span></button><button type="button" class="tt-x" aria-label="關閉">✕</button><i class="tt-life"></i>`);
     toastHost.prepend(el);
-    while (toastHost.children.length > 4) toastHost.lastElementChild.remove();
-    el.animate([{ opacity: 0, transform: "translateX(28px) scale(.96)", filter: "blur(6px)" }, { opacity: 1, transform: "none", filter: "none" }], { duration: 420, easing: "cubic-bezier(.16,1,.3,1)" });
+    while (toastHost.children.length > 4) TWDom.remove(toastHost.lastElementChild);
+    TWDom.animate(el, [{ opacity: 0, transform: "translateX(28px) scale(.96)", filter: "blur(6px)" }, { opacity: 1, transform: "none", filter: "none" }], { duration: 420, easing: "cubic-bezier(.16,1,.3,1)" });
     if (lim) sparks($(".tt-badge", el), up);
-    const life = $(".tt-life", el).animate([{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }], { duration: 9000, easing: "linear", fill: "forwards" });
-    const close = () => { if (!el.isConnected) return; el.animate([{ opacity: 1 }, { opacity: 0, transform: "translateX(24px)" }], { duration: 200, fill: "forwards" }).onfinish = () => el.remove(); };
+    const life = TWDom.animate($(".tt-life", el), [{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }], { duration: 9000, easing: "linear", fill: "forwards" });
+    const close = () => { if (!el.isConnected) return; TWDom.animate(el, [{ opacity: 1 }, { opacity: 0, transform: "translateX(24px)" }], { duration: 200, fill: "forwards" }).onfinish = () => TWDom.remove(el); };
     life.onfinish = close;
     el.addEventListener("pointerenter", () => life.pause()); el.addEventListener("pointerleave", () => life.play());
     $(".tt-x", el).addEventListener("click", close);
@@ -56,8 +56,8 @@
     for (let k = 0; k < 16; k++) {
       const d = document.createElement("i"); d.className = "spark " + (up ? "up" : "down"); d.style.left = cx + "px"; d.style.top = cy + "px"; document.body.appendChild(d);
       const ang = Math.random() * Math.PI * 2, dist = 30 + Math.random() * 70, sz = 0.6 + Math.random() * 0.8;
-      d.animate([{ transform: `translate(-50%,-50%) scale(${sz})`, opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(ang) * dist}px), calc(-50% + ${Math.sin(ang) * dist + 18}px)) scale(0)`, opacity: 0 }],
-        { duration: 650 + Math.random() * 450, easing: "cubic-bezier(.16,1,.3,1)" }).onfinish = () => d.remove();
+      TWDom.animate(d, [{ transform: `translate(-50%,-50%) scale(${sz})`, opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(ang) * dist}px), calc(-50% + ${Math.sin(ang) * dist + 18}px)) scale(0)`, opacity: 0 }],
+        { duration: 650 + Math.random() * 450, easing: "cubic-bezier(.16,1,.3,1)" }).onfinish = () => TWDom.remove(d);
     }
   }
   /* a stock just opened during trading hours: fetch its quote right away, outside the regular poll,
@@ -67,7 +67,7 @@
     if (!DB.live) return;
     try {
       const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 5000);
-      const j = await fetch(`${WORKER}/tw/rt?c=${encodeURIComponent(code)}`, { cache: "no-store", signal: ctl.signal }).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).finally(() => clearTimeout(t));
+      const j = await TWDom.fetch(`${WORKER}/tw/rt?c=${encodeURIComponent(code)}`, { cache: "no-store", signal: ctl.signal }).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }).finally(() => clearTimeout(t));
       (j.q || []).forEach(rtApply); DB.rtSrc = j.src || DB.rtSrc;
     } catch (e) {}
   }
@@ -83,7 +83,7 @@
     if (CODE === code) { paintHead(); if (HIST.get(code)) drawChart(false); }
   }
   async function rtPoll() {
-    if (rtBusy || !DB.live || document.hidden) return;
+    if (rtBusy || !DB.live || TWDom.hidden(document)) return;
     if (DB.rt === false && Date.now() - rtFailAt < (marketOpen() || nightOpen() ? 2000 : 300000)) return;
     rtBusy = true;
     try {
@@ -127,11 +127,11 @@
   /* ---------------- banner ---------------- */
   function note() {
     const el = $(".dash-note"); if (!el) return;
-    if (!DB.list.length && !DB.failed) { el.innerHTML = `<b>載入中</b>正在讀取證交所公開資料…`; return; }
-    if (!DB.live) { el.innerHTML = `<b>讀不到</b>讀不到證交所資料。`; return; }
-    if (DB.rt && inSession(DB.rtDay)) el.innerHTML = `<b class="live">即時</b>${esc(DB.rtAt)} 更新・每 2 秒更新`;
-    else if (DB.rt && nightOpen()) el.innerHTML = `<b class="live">夜盤</b>${esc(DB.rtAt)} 更新・股票已收盤，台指期夜盤更新中`;
-    else if (DB.rt) el.innerHTML = `<b>收盤</b>${slash(DB.rtDay || DB.date)} 收盤資料・${esc(DB.rtAt)} 讀取`;
-    else el.innerHTML = `<b>收盤</b>${slash(DB.date)} 收盤資料${DB.rt === false ? "（即時報價讀不到）" : ""}`;
+    if (!DB.list.length && !DB.failed) { TWDom.html(el, `<b>載入中</b>正在讀取證交所公開資料…`); return; }
+    if (!DB.live) { TWDom.html(el, `<b>讀不到</b>讀不到證交所資料。`); return; }
+    if (DB.rt && inSession(DB.rtDay)) TWDom.html(el, `<b class="live">即時</b>${esc(DB.rtAt)} 更新・每 2 秒更新`);
+    else if (DB.rt && nightOpen()) TWDom.html(el, `<b class="live">夜盤</b>${esc(DB.rtAt)} 更新・股票已收盤，台指期夜盤更新中`);
+    else if (DB.rt) TWDom.html(el, `<b>收盤</b>${slash(DB.rtDay || DB.date)} 收盤資料・${esc(DB.rtAt)} 讀取`);
+    else TWDom.html(el, `<b>收盤</b>${slash(DB.date)} 收盤資料${DB.rt === false ? "（即時報價讀不到）" : ""}`);
   }
 

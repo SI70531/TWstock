@@ -3,14 +3,14 @@
   let TOOL = null;
   function menu() {
     TOOL = null; set(K.tool, "");
-    box().innerHTML = `<div class="lmenu">${TOOLS.map(([k, t, d, n]) => `<button type="button" class="dcard lcard lrise" data-tool="${k}"><b>${t}</b></button>`).join("")}</div>`;
+    TWDom.html(box(), `<div class="lmenu">${TOOLS.map(([k, t, d, n]) => `<button type="button" class="dcard lcard lrise" data-tool="${k}"><b>${t}</b></button>`).join("")}</div>`);
     A.rise($$(".lrise"), 50);
   }
   function openTool(k) {
     if (!VIEWS[k]) return menu();
     TOOL = k; set(K.tool, k);
     const t = TOOLS.find(x => x[0] === k);
-    box().innerHTML = `<div class="ltop"><button type="button" class="btn" data-act="back">← 研究室</button><h2>${t[1]}</h2></div>${VIEWS[k][0]()}<div class="lback"><button type="button" class="btn" data-act="back">← 回到研究室</button></div>`;
+    TWDom.html(box(), `<div class="ltop"><button type="button" class="btn" data-act="back">← 研究室</button><h2>${t[1]}</h2></div>${VIEWS[k][0]()}<div class="lback"><button type="button" class="btn" data-act="back">← 回到研究室</button></div>`);
     VIEWS[k][1](); A.rise($$(".lrise"), 40); watchIn(box()); box().scrollIntoView({ block: "nearest" });
   }
   function readCSV(input, done) { const f = input.files && input.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => done(parseCSV(String(r.result).replace(/^﻿/, ""))); r.readAsText(f); }

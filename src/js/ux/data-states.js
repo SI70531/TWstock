@@ -84,10 +84,10 @@
   window.twUndo = (text, restore) => {
     if (!undoHost) { undoHost = document.createElement("div"); undoHost.className = "undos"; document.body.appendChild(undoHost); }
     const el = document.createElement("div"); el.className = "undo";
-    el.innerHTML = '<span></span><button type="button" class="undo-go">復原</button>';
+    TWDom.html(el, '<span></span><button type="button" class="undo-go">復原</button>');
     el.firstChild.textContent = text; undoHost.appendChild(el); window.twSay(text + "。可以按復原。");
     let left = 8000, since = 0, timer = 0;
-    const gone = () => { clearTimeout(timer); el.remove(); };
+    const gone = () => { clearTimeout(timer); TWDom.remove(el); };
     const run = () => { clearTimeout(timer); since = Date.now(); timer = setTimeout(gone, left); };
     const hold = () => { clearTimeout(timer); left = Math.max(2000, left - (Date.now() - since)); };   /* the clock stops while it is pointed at or has the keyboard */
     el.addEventListener("pointerenter", hold); el.addEventListener("pointerleave", run);
@@ -107,7 +107,7 @@
     el.style.top = Math.max(8, Math.min(innerHeight - el.offsetHeight - 8, r.bottom + 4)) + "px";
     let done = null;
     const out = e => { if (!el.contains(e.target)) el._close(); };
-    el._close = () => { if (!el.isConnected) return; document.removeEventListener("pointerdown", out, true); done(); el.remove(); };
+    el._close = () => { if (!el.isConnected) return; document.removeEventListener("pointerdown", out, true); done(); TWDom.remove(el); };
     done = window.twDialog(el, el._close);
     document.addEventListener("pointerdown", out, true);
   };

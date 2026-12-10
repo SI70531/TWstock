@@ -18,7 +18,7 @@
   function screenReady(v, el, repaint) {
     if (!screenWants(v)) return true;
     if (SCT.v && SCT.v.date >= A.DB.date) return true;
-    el.innerHTML = `<p class="sub">${A.esc(SCT.note || "技術條件要先讀最近 61 個交易日的收盤資料。第一次約 3 分鐘，之後只讀新的日期。只含上市股票，收盤價未還原除權息。")}</p>${SCT.busy ? "" : `<button type="button" class="btn xscload">讀取技術資料</button>`}`;
+    TWDom.html(el, `<p class="sub">${A.esc(SCT.note || "技術條件要先讀最近 61 個交易日的收盤資料。第一次約 3 分鐘，之後只讀新的日期。只含上市股票，收盤價未還原除權息。")}</p>${SCT.busy ? "" : `<button type="button" class="btn xscload">讀取技術資料</button>`}`);
     const b = $(".xscload", el);
     if (b) b.addEventListener("click", async () => {
       SCT.busy = true; SCT.note = "載入中…"; repaint();

@@ -8,7 +8,7 @@
   const buzz = n => { try { navigator.vibrate && navigator.vibrate(n); } catch (e) {} };
   const toast = (txt, ms = 2200) => {
     const t = document.createElement("div"); t.className = "fxtoast"; t.textContent = txt; document.body.appendChild(t);
-    t.animate([{ opacity: 0, transform: "translate(-50%, 14px) scale(.9)" }, { opacity: 1, transform: "translate(-50%, 0) scale(1)", offset: .12 }, { opacity: 1, transform: "translate(-50%, 0)", offset: .88 }, { opacity: 0, transform: "translate(-50%, -8px)" }], { duration: ms }).onfinish = () => t.remove();
+    TWDom.animate(t, [{ opacity: 0, transform: "translate(-50%, 14px) scale(.9)" }, { opacity: 1, transform: "translate(-50%, 0) scale(1)", offset: .12 }, { opacity: 1, transform: "translate(-50%, 0)", offset: .88 }, { opacity: 0, transform: "translate(-50%, -8px)" }], { duration: ms }).onfinish = () => TWDom.remove(t);
   };
 
   /* ================= price alerts ================= */
@@ -28,13 +28,13 @@
   }
   function paintAlerts() {
     const c = A.chartC(); if (!c || !c.svg.isConnected) return;
-    $$(".kalert:not(.tmp)", c.svg).forEach(x => x.remove());
-    (alerts()[A.code()] || []).forEach(a => { const g = alertEl(c, a.p, a.dir, a.id); if (g) g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420 }); });
+    $$(".kalert:not(.tmp)", c.svg).forEach(x => TWDom.remove(x));
+    (alerts()[A.code()] || []).forEach(a => { const g = alertEl(c, a.p, a.dir, a.id); if (g) TWDom.animate(g, [{ opacity: 0 }, { opacity: 1 }], { duration: 420 }); });
   }
   function ensureChip() {
     const d = $("#dpStock [data-draw]"); if (!d || $("#dpStock [data-fxalert]")) return;
     const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.dataset.fxalert = ""; b.setAttribute("aria-pressed", String(alertMode));
-    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/></svg>提醒線`;
+    TWDom.html(b, `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/></svg>提醒線`);
     d.after(b);
   }
   function setMode(on) {
@@ -56,7 +56,7 @@
       const t = e.target.closest(".kalert .kat"); if (t) {
         const g = t.closest(".kalert"), id = g.dataset.id, o = alerts(), code = A.code();
         o[code] = (o[code] || []).filter(a => a.id !== id); saveAlerts(o); buzz(8);
-        g.animate([{ opacity: 1 }, { opacity: 0, transform: g.getAttribute("transform") + " scale(.96)" }], { duration: 240, fill: "forwards" }).onfinish = () => g.remove();
+        TWDom.animate(g, [{ opacity: 1 }, { opacity: 0, transform: g.getAttribute("transform") + " scale(.96)" }], { duration: 240, fill: "forwards" }).onfinish = () => TWDom.remove(g);
       }
     });
     box.addEventListener("pointerdown", e => {
@@ -65,10 +65,10 @@
       let c = A.chartC(); if (!c) return; let a = c.at(e); if (!a.inPrice) return;
       e.stopPropagation(); e.preventDefault();
       let tmp = alertEl(c, a.price, "tmp"), last = a.price;
-      const mv = ev => { ev.preventDefault(); c = A.chartC() || c; const b = c.at(ev); last = b.price; if (tmp) tmp.remove(); tmp = alertEl(c, b.price, "tmp"); };
+      const mv = ev => { ev.preventDefault(); c = A.chartC() || c; const b = c.at(ev); last = b.price; if (tmp) TWDom.remove(tmp); tmp = alertEl(c, b.price, "tmp"); };
       const up = ev => {
         document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); document.removeEventListener("pointercancel", up);
-        c = A.chartC() || c; const b = c.at(ev); if (tmp) tmp.remove();
+        c = A.chartC() || c; const b = c.at(ev); if (tmp) TWDom.remove(tmp);
         if (ev.type !== "pointercancel" && b.inPrice) addAlert(A.code(), b.price);
         setMode(false);
       };
@@ -85,7 +85,7 @@
         const msg = `🔔 ${s.name} 已${a.dir === "up" ? "漲到" : "跌到"} ${A.fmt(s.price, A.dig(s.price))}（提醒線 ${A.fmt(a.p, a.p < 100 ? 2 : 0)}）`;
         toast(msg, 4200);
         try { if (window.Notification && Notification.permission === "granted") new Notification("TWstock 到價提醒", { body: msg, icon: "./assets/icon-192.png", tag: "twfx-" + a.id }); } catch (e) {}
-        const g = $(`.kalert[data-id="${a.id}"]`); if (g) g.animate([{ opacity: 1 }, { opacity: .2 }, { opacity: 1 }, { opacity: 0 }], { duration: 1200, fill: "forwards" });
+        const g = $(`.kalert[data-id="${a.id}"]`); if (g) TWDom.animate(g, [{ opacity: 1 }, { opacity: .2 }, { opacity: 1 }, { opacity: 0 }], { duration: 1200, fill: "forwards" });
         return false;
       });
       if (!o[code].length) delete o[code];
@@ -161,12 +161,12 @@
   function shareDialog(cv, name) {
     const ov = document.createElement("div"); ov.className = "fxshare-ov";
     const url = cv.toDataURL("image/png");
-    ov.innerHTML = `<div class="fxshare-box" role="dialog" aria-label="分享圖片"><img alt="分享圖片預覽" width="${cv.width}" height="${cv.height}" src="${url}"><div class="fxshare-act"><button type="button" class="btn" data-a="share">分享</button><button type="button" class="btn" data-a="save">下載</button><button type="button" class="btn" data-a="x">關閉</button></div></div>`;
+    TWDom.html(ov, `<div class="fxshare-box" role="dialog" aria-label="分享圖片"><img alt="分享圖片預覽" width="${cv.width}" height="${cv.height}" src="${url}"><div class="fxshare-act"><button type="button" class="btn" data-a="share">分享</button><button type="button" class="btn" data-a="save">下載</button><button type="button" class="btn" data-a="x">關閉</button></div></div>`);
     document.body.appendChild(ov);
-    ov.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
-    $(".fxshare-box", ov).animate([{ opacity: 0, transform: "translateY(24px) scale(.94)", filter: "blur(6px)" }, { opacity: 1, transform: "none", filter: "none" }], { duration: 420, easing: "cubic-bezier(.16,1,.3,1)" });
+    TWDom.animate(ov, [{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+    TWDom.animate($(".fxshare-box", ov), [{ opacity: 0, transform: "translateY(24px) scale(.94)", filter: "blur(6px)" }, { opacity: 1, transform: "none", filter: "none" }], { duration: 420, easing: "cubic-bezier(.16,1,.3,1)" });
     let closing = false;
-    const close = () => { if (closing) return; closing = true; done(); ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }).onfinish = () => ov.remove(); };
+    const close = () => { if (closing) return; closing = true; done(); TWDom.animate(ov, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }).onfinish = () => TWDom.remove(ov); };
     const done = window.twDialog(ov, close);
     const blob = () => new Promise(r => cv.toBlob(r, "image/png"));
     ov.addEventListener("click", async e => {
@@ -208,29 +208,7 @@
      - open <details> stay open (matched by their heading)
      - the same content written again while the reader is pressing or typing inside is left alone
      - a box being typed in keeps its focus, caret and text, and scrolled lists keep their place */
-  (function () {
-    const d = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML"); if (!d || !d.set) return;
-    const key = x => { const s = x.querySelector(":scope > summary"); return s ? s.textContent.trim() : ""; };
-    const last = new WeakMap(); let pressed = null;
-    document.addEventListener("pointerdown", e => { pressed = e.target; }, true);
-    const clear = () => setTimeout(() => { pressed = null; }, 80); document.addEventListener("pointerup", clear, true); document.addEventListener("pointercancel", clear, true);
-    const path = (root, el) => { const p = []; while (el && el !== root) { const par = el.parentElement; if (!par) return null; p.unshift(Array.prototype.indexOf.call(par.children, el)); el = par; } return el === root ? p : null; };
-    const walk = (root, p) => { let el = root; for (const i of p) { el = el && el.children[i]; } return el; };
-    Object.defineProperty(Element.prototype, "innerHTML", { configurable: true, enumerable: d.enumerable, get: d.get, set(v) {
-      const ae = document.activeElement, inside = x => x && x !== this && this.contains && this.contains(x);
-      const busy = inside(pressed) || (inside(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName));
-      if (busy && last.get(this) === v && this.isConnected) return;
-      last.set(this, v);
-      let open = null, foc = null, scr = null;
-      try { const o = this.querySelectorAll ? this.querySelectorAll("details[open]") : []; if (o.length) { open = {}; o.forEach(x => { const k = key(x); open[k] = (open[k] || 0) + 1; }); } } catch (e) {}
-      if (inside(ae) && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) { const p = path(this, ae); if (p) foc = { p, v: ae.value, s: ae.selectionStart, e: ae.selectionEnd, n: ae.name, c: ae.className }; }
-      try { if (this.isConnected && this.getElementsByTagName("*").length < 2500) { const sc = []; this.querySelectorAll(".bd-list, .xscroll, .irout, .cptbl, .hm, .rkgrid, .cpchart, .rotout, .sresults").forEach(x => { if (x.scrollTop > 0 || x.scrollLeft > 0) { const p = path(this, x); if (p) sc.push([p, x.scrollTop, x.scrollLeft, x.className]); } }); if (sc.length) scr = sc; } } catch (e) {}
-      d.set.call(this, v);
-      if (open) try { const seen = {}; this.querySelectorAll("details").forEach(x => { const k = key(x); seen[k] = (seen[k] || 0) + 1; if (open[k] >= seen[k]) x.setAttribute("open", ""); }); } catch (e) {}
-      if (foc) try { const n = walk(this, foc.p); if (n && /^(INPUT|TEXTAREA)$/.test(n.tagName) && n.name === foc.n && n.className === foc.c) { if (!n.value) n.value = foc.v; n.focus({ preventScroll: true }); try { n.setSelectionRange(foc.s, foc.e); } catch (e) {} } } catch (e) {}
-      if (scr) try { scr.forEach(([p, t, l, c]) => { const n = walk(this, p); if (n && n.className === c) { n.scrollTop = t; n.scrollLeft = l; } }); } catch (e) {}
-    } });
-  })();
+  TWDom.on.keepState = true;   /* the keeping itself is in TWDom.html */
 
   /* one way to read what was typed into any stock box: a code, "code name", or a name; a well-formed code not in today's list is still taken */
   function findStock(v) {
@@ -254,18 +232,18 @@
     if (!SUG.rows.length) { sugClose(); return; }
     const r = inp.getBoundingClientRect(), below = innerHeight - r.bottom > 280;
     const wMin = Math.min(310, innerWidth * .94), wW = Math.max(r.width, wMin); el.style.cssText = `left:${Math.max(8, Math.min(r.left, innerWidth - wW - 8))}px;width:${wW}px;${below ? `top:${r.bottom + 6}px` : `bottom:${innerHeight - r.top + 6}px`}`;
-    el.innerHTML = SUG.rows.map((s, k) => `<button type="button" class="fxs-row${k === SUG.i ? " on" : ""}" data-k="${k}"><b>${A.esc(s.name)}</b><i>${s.extra ? "" : A.esc(s.code)}</i><span class="${A.tone(s.chg)}">${s.extra ? "" : Number.isFinite(s.price) ? A.fmt(s.price, A.dig(s.price)) : "讀不到"}</span><em class="${A.tone(s.chg)}">${Number.isFinite(s.pct) ? A.pct(s.pct) : ""}</em></button>`).join("");
+    TWDom.html(el, SUG.rows.map((s, k) => `<button type="button" class="fxs-row${k === SUG.i ? " on" : ""}" data-k="${k}"><b>${A.esc(s.name)}</b><i>${s.extra ? "" : A.esc(s.code)}</i><span class="${A.tone(s.chg)}">${s.extra ? "" : Number.isFinite(s.price) ? A.fmt(s.price, A.dig(s.price)) : "讀不到"}</span><em class="${A.tone(s.chg)}">${Number.isFinite(s.pct) ? A.pct(s.pct) : ""}</em></button>`).join(""));
   }
   function sugOpen(inp) {
     if (!SUG.el) { SUG.el = document.createElement("div"); SUG.el.className = "fxsug"; SUG.el.setAttribute("role", "listbox"); document.body.appendChild(SUG.el);
       SUG.el.addEventListener("mousedown", e => { e.preventDefault(); const b = e.target.closest(".fxs-row"); if (b) sugPick(+b.dataset.k); }); }
     const was = SUG.el.classList.contains("shown"); SUG.inp = inp; SUG.i = -1; SUG.el.classList.add("shown"); sugPaint();
-    if (!was && SUG.rows.length) SUG.el.animate([{ opacity: 0, transform: "translateY(-6px) scale(.98)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "cubic-bezier(.16,1,.3,1)" });
+    if (!was && SUG.rows.length) TWDom.animate(SUG.el, [{ opacity: 0, transform: "translateY(-6px) scale(.98)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "cubic-bezier(.16,1,.3,1)" });
   }
   function sugClose() {
     const el = SUG.el; if (!el || !el.classList.contains("shown")) return; el.classList.remove("shown");
     const c = el.cloneNode(true); c.classList.add("shown", "out"); document.body.appendChild(c);
-    c.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(-4px)" }], { duration: 140, fill: "forwards" }).onfinish = () => c.remove(); el.innerHTML = "";
+    TWDom.animate(c, [{ opacity: 1 }, { opacity: 0, transform: "translateY(-4px)" }], { duration: 140, fill: "forwards" }).onfinish = () => TWDom.remove(c); TWDom.html(el, "");
   }
   function sugPick(k) {
     const s = SUG.rows[k], inp = SUG.inp; if (!s || !inp) return;
@@ -290,7 +268,7 @@
   function clearBind(inp) {
     if (inp._fxc) return; inp._fxc = 1;
     const cs = getComputedStyle(inp), pf = getComputedStyle(inp.parentNode).display.includes("flex"), w = document.createElement("span"); w.className = "fxclr"; if (pf) { w.style.flex = cs.flex; w.style.minWidth = "0"; } const had = document.activeElement === inp, ss = had ? inp.selectionStart : 0, se = had ? inp.selectionEnd : 0; inp.parentNode.insertBefore(w, inp); w.appendChild(inp); if (had) { inp.focus(); try { inp.setSelectionRange(ss, se); } catch (e) {} }
-    const b = document.createElement("button"); b.type = "button"; b.className = "fxclr-x"; b.setAttribute("aria-label", "清除"); b.tabIndex = -1; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>'; w.appendChild(b);
+    const b = document.createElement("button"); b.type = "button"; b.className = "fxclr-x"; b.setAttribute("aria-label", "清除"); b.tabIndex = -1; TWDom.html(b, '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>'); w.appendChild(b);
     const sync = () => w.classList.toggle("has", inp.value !== "");
     inp.addEventListener("input", sync); inp.addEventListener("change", sync);
     b.addEventListener("mousedown", e => e.preventDefault());
@@ -340,7 +318,7 @@
       const dl = $("#dpList"); if (!dl) return;
       if (performance.now() < 9000 && !touched) { let w = ""; try { w = sessionStorage.getItem("twlst") || ""; } catch (e) {} const sel = $(".lsub [aria-selected=true]", dl); if (w && sel && sel.dataset.sub !== w && $(".lsub [data-sub=\"" + w + "\"]", dl)) { A.lstSub(w); return; } }
       const b = $(".lsub [aria-selected=true]", dl); if (!b) return; const k = b.dataset.sub; let changed = false;
-      $$(":scope > .dcard[data-sub]", dl).forEach(c => { const want = c.dataset.sub !== k; if (c.hidden !== want) { c.hidden = want; if (!want) changed = true; } });
+      $$(":scope > .dcard[data-sub]", dl).forEach(c => { const want = c.dataset.sub !== k; if (TWDom.hidden(c) !== want) { TWDom.hide(c, want); if (!want) changed = true; } });
       if (changed) document.dispatchEvent(new CustomEvent("twdash:lstsub", { detail: k }));
     };
     const start = () => { const dl = $("#dpList"); if (!dl || on) return; on = true; new MutationObserver(fix).observe(dl, { childList: true }); fix(); };
@@ -350,7 +328,7 @@
   /* script errors go to the Worker (once per message per page load) */
   (function () {
     const sent = new Set(); let n = 0;
-    const send = (m, w) => { if (/ResizeObserver loop/i.test(m)) return; const k = m + w; if (sent.has(k) || n++ > 8 || !window.TWDash || !TWDash.api) return; sent.add(k); try { fetch(TWDash.api.worker + "/tw/err", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ m, w, ua: navigator.userAgent }) }).catch(() => {}); } catch (e) {} };
+    const send = (m, w) => { if (/ResizeObserver loop/i.test(m)) return; const k = m + w; if (sent.has(k) || n++ > 8 || !window.TWDash || !TWDash.api) return; sent.add(k); try { TWDom.fetch(TWDash.api.worker + "/tw/err", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ m, w, ua: navigator.userAgent }) }).catch(() => {}); } catch (e) {} };
     addEventListener("error", e => send(e.message || "error", (e.filename || "").split("/").pop() + ":" + (e.lineno || 0)));
     addEventListener("unhandledrejection", e => send("promise: " + String((e.reason && e.reason.message) || e.reason), ""));
   })();
@@ -363,7 +341,7 @@
     const STK = 'input[list="twstocks"], .cpq, input[name="code"], .lcode, .lpcode, [data-stock]', CLR = '.lform [name="code"], .lform [name="qty"], .cpq, .msearch, .ssearch, .pal-in input, ' + STK;
     let q = 0; const scan = () => { q = 0; ensureChip(); ensureShare(); $$(STK).forEach(sugBind); $$(".anasub").forEach(hlBind); $$(CLR).forEach(clearBind); };
     new MutationObserver(() => { if (!q) q = requestAnimationFrame(scan); }).observe(document.body, { childList: true, subtree: true }); scan();
-    setInterval(() => { if (!document.hidden) checkAlerts(); }, 1500);
+    setInterval(() => { if (!TWDom.hidden(document)) checkAlerts(); }, 1500);
     document.addEventListener("twdash:tab", () => { if (alertMode) setMode(false); });
   }
   document.addEventListener("twdash:ready", boot);

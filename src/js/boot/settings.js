@@ -25,19 +25,7 @@
     S[k] = v; try { localStorage.setItem(K, JSON.stringify(S)); } catch (e) {}
     apply(); document.dispatchEvent(new CustomEvent("twset:change", { detail: { k, v } }));
   }
-  /* a repaint with exactly the same markup (a live tick that changed nothing, a second load of the same data) leaves the existing nodes alone, so nothing grows, draws or counts a second time */
-  (function () {
-    const d = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML"); if (!d || !d.set) return;
-    let tabAt = -1e9; document.addEventListener("twdash:tab", () => { tabAt = performance.now(); }, true);   /* opening a tab repaints for real, so its figures play again */
-    Object.defineProperty(Element.prototype, "innerHTML", {
-      configurable: true, enumerable: d.enumerable, get: d.get,
-      set(v) {
-        if (typeof v === "string" && v.length > 60 && performance.now() - tabAt > 900 && this.__ih === v && this.isConnected && this.firstChild === this.__if && this.lastChild === this.__il && this.childNodes.length === this.__in && !/^(SCRIPT|STYLE|TEXTAREA|SELECT)$/.test(this.tagName) && d.get.call(this).length === this.__il2) return;
-        d.set.call(this, v);
-        if (typeof v === "string" && v.length > 60) { this.__ih = v; this.__if = this.firstChild; this.__il = this.lastChild; this.__in = this.childNodes.length; this.__il2 = d.get.call(this).length; } else this.__ih = null;
-      }
-    });
-  })();
+  /* writing HTML, animating, hiding and fetching go through TWDom (boot/dom.js) */
   /* the account: a 4-digit login code kept on this device (not synced). Every POST to the Worker carries it, so the Worker keeps this account's data and counts its AI use */
   (function () {
     const AK = "acct.twstock", W = "https://twstock-ai.ta77199ta.workers.dev";
@@ -46,16 +34,7 @@
     const get = () => { try { const v = localStorage.getItem(AK); return /^\d{4}$/.test(v || "") ? v : ""; } catch (e) { return ""; } };
     const KEEP = /^(twmain-set|twstock-theme)$/;   /* this device's look (theme, colours, motion) stays when the account's data is cleared */
     const wipe = () => { try { Object.keys(localStorage).filter(k => (mine(k) && !KEEP.test(k)) || /^tw-sync-/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {} };
-    const of = window.fetch.bind(window);
-    window.fetch = function (u, o) {
-      try {
-        const url = typeof u === "string" ? u : u && u.url;
-        if (url && url.indexOf(W) === 0 && o && String(o.method || "GET").toUpperCase() === "POST" && get()) {   /* GETs stay simple requests: no extra preflight on every quote poll */
-          const h = new Headers(o.headers || {}); h.set("X-TW-A", get()); o = Object.assign({}, o, { headers: h });
-        }
-      } catch (e) {}
-      return of(u, o);
-    };
+    const of = TWDom.native.fetch;   /* signing in is sent as it is */
     async function login(a, mode) {
       const r = await of(W + "/tw/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ a, mode: mode === "register" ? "register" : "login" }) }).catch(() => null);
       if (!r) throw new Error("連不上伺服器，請確認網路後再試。");
@@ -72,46 +51,6 @@
     function logout() { wipe(); try { localStorage.removeItem(AK); } catch (e) {} location.reload(); }
     window.twAcct = { get, login, logout };
   })();
-  /* animation speed: every Web Animations call (almost all motion here) has its duration and delay scaled */
-  const orig = Element.prototype.animate;
-  /* every large animation (base duration of 350 ms or more) runs the same length: 750 ms, which is 1.5 s after the x2 scale; short touches (hover, press) keep their own */
-  const BIG = 350, STD = 750;
-  /* rows, bars and tiles of one list all start (and, with equal durations, end) together: the first one's delay is used for its siblings created in the same moment */
-  const GRP = new Map(); let grpT = 0;
-  const groupKey = el => {
-    if (!el || !el.closest || el.namespaceURI === "http://www.w3.org/2000/svg" && el.tagName !== "rect") return null;
-    const host = el.closest(".dcard, .mcard, .card, .ixdetail, .board, .dpanel") || el.parentElement; if (!host) return null;
-    const id = host.__gid || (host.__gid = ++grpId);
-    return id + "|" + el.tagName + "|" + (String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className).split(" ")[0]);
-  };
-  let grpId = 0;
-  function syncDelay(el, kf, o) {
-    if (!o || typeof o !== "object" || !Array.isArray(kf) || (o.delay != null && typeof o.delay !== "number")) return o;
-    const d0 = o.delay || 0;
-    const k0 = groupKey(el); if (!k0) return o;
-    const now = performance.now(); if (now - grpT > 40) { GRP.clear(); }
-    const k = k0 + "|" + Object.keys(kf[0] || {}).join(",");
-    const g = GRP.get(k);
-    if (g === undefined) { GRP.set(k, d0); grpT = now; return o; }
-    return g === d0 ? o : Object.assign({}, o, { delay: g });
-  }
-  Element.prototype.animate = function (kf, o) {
-    const f = +get("speed") || 1;
-    o = syncDelay(this, kf, o);
-    if (o != null && typeof o === "object" && typeof o.duration === "number" && o.duration >= BIG) o = Object.assign({}, o, { duration: STD });
-    else if (typeof o === "number" && o >= BIG) o = STD;
-    if (f !== 1 && o != null) {
-      if (typeof o === "number") o = o * f;
-      else { o = Object.assign({}, o); if (typeof o.duration === "number") o.duration *= f; if (typeof o.delay === "number") o.delay *= f; }
-    }
-    /* a fade-out must stay faded until its element is removed, or Safari flashes it back for one frame */
-    if (Array.isArray(kf) && kf.length > 1 && kf[kf.length - 1] && +kf[kf.length - 1].opacity === 0 && String(kf[kf.length - 1].opacity) === "0") {
-      if (o == null) o = { duration: 400, fill: "forwards" };
-      else if (typeof o === "number") o = { duration: o, fill: "forwards" };
-      else if (!o.fill) o = Object.assign({}, o, { fill: "forwards" });
-    }
-    return orig.call(this, kf, o);
-  };
   /* the CSS animations and transitions (hover, tabs, sheets…) run on the same scale: each one is slowed or sped up the moment it starts */
   function scaleCss(e) {
     const f = +get("speed") || 1; if (f === 1) return;
@@ -156,7 +95,7 @@
   function twHolidays(y) {
     const key = "twset-twhol-" + y, today = new Date().toISOString().slice(0, 10);
     try { const c = JSON.parse(localStorage.getItem(key) || "null"); if (c && c.at === today && Array.isArray(c.d)) { c.d.forEach(d => { TWH[d] = 1; }); return; } } catch (e) {}
-    fetch(`https://www.twse.com.tw/rwd/zh/holidaySchedule/holidaySchedule?response=json&queryYear=${y}`, { cache: "no-store" }).then(r => r.ok ? r.json() : Promise.reject()).then(j => {
+    TWDom.fetch(`https://www.twse.com.tw/rwd/zh/holidaySchedule/holidaySchedule?response=json&queryYear=${y}`, { cache: "no-store" }).then(r => r.ok ? r.json() : Promise.reject()).then(j => {
       const out = []; (j.data || []).forEach(r => { const c = String(r[0]); let d = ""; const a = c.match(/(\d{4})-(\d{2})-(\d{2})/), b = c.match(/(\d{2,3})年(\d{1,2})月(\d{1,2})日/); if (a) d = c.slice(0, 10); else if (b) d = iso(+b[1] + 1911, +b[2] - 1, +b[3]); if (d && !/開始交易|最後交易/.test(String(r[1] || ""))) out.push(d); });
       if (out.length) { out.forEach(d => { TWH[d] = 1; }); try { localStorage.setItem(key, JSON.stringify({ at: today, d: out })); } catch (e) {} }
     }).catch(() => {});

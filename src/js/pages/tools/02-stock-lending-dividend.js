@@ -13,13 +13,13 @@
   const divOut = () => stockBox(".sdiv .sxout");
   function paintDivList() {
     const el = divOut(); if (!el) return;
-    if (!DV.list.length) { el.innerHTML = msg("近 5 年沒有除權息紀錄。"); return; }
+    if (!DV.list.length) { TWDom.html(el, msg("近 5 年沒有除權息紀錄。")); return; }
     const years = new Map();
     DV.list.forEach(e => { const y = e.date.slice(0, 4), o = years.get(y) || { cash: 0, n: 0, other: 0 }; if (e.kind === "息") { o.cash += e.value; o.n++; } else o.other++; years.set(y, o); });
-    el.innerHTML = table(["年度", "現金股利合計", "除息次數", "含除權"], [...years].sort((a, b) => b[0].localeCompare(a[0])).map(([y, o]) => `<tr><td class="l">${y}</td><td>${o.n ? A.fmt(o.cash, 2) + " 元" : "—"}</td><td>${o.n}</td><td>${o.other ? o.other + " 次" : "—"}</td></tr>`)) +
+    TWDom.html(el, table(["年度", "現金股利合計", "除息次數", "含除權"], [...years].sort((a, b) => b[0].localeCompare(a[0])).map(([y, o]) => `<tr><td class="l">${y}</td><td>${o.n ? A.fmt(o.cash, 2) + " 元" : "—"}</td><td>${o.n}</td><td>${o.other ? o.other + " 次" : "—"}</td></tr>`)) +
       `<div class="xscroll">${table(["除權息日", "類別", "權值＋息值", "前一日收盤", "填息天數"], DV.list.slice().reverse().map(e => { const f = DV.fill.get(e.date); return `<tr><td class="l">${slash(e.date)}</td><td>${A.esc(e.kind)}</td><td>${A.fmt(e.value, 2)}</td><td>${A.fmt(e.before, A.dig(e.before))}</td><td>${!f ? "—" : f.days ? f.days + " 天" : "尚未填（看了 " + f.seen + " 天）"}</td></tr>`; }))}</div>
       ${DV.busy ? '<div class="aiwait"><i></i><i></i><i></i><i></i><i></i></div>' : ""}
-      <div class="xrow"><button type="button" class="btn" data-xfill ${DV.busy ? "disabled" : ""}>計算填息天數</button><span class="sub xfmsg">最近 4 次，最多往後看 12 個月。</span></div>`;
+      <div class="xrow"><button type="button" class="btn" data-xfill ${DV.busy ? "disabled" : ""}>計算填息天數</button><span class="sub xfmsg">最近 4 次，最多往後看 12 個月。</span></div>`);
   }
   /* the result is kept for 5 minutes, across refreshes */
   const resGet = k => { try { const o = JSON.parse(localStorage.getItem("twres:" + k) || "null"); if (o && Date.now() - o.t < 300000) return o.v; localStorage.removeItem("twres:" + k); } catch (e) {} return null; };
@@ -29,16 +29,16 @@
     const el = divOut(); if (!el) return;
     DV.code = code; DV.list = []; DV.fill = new Map();
     { const sv = resGet("div:" + code); if (sv && sv.list && sv.list.length && A.DB.live && listed(code)) { DV.list = sv.list; DV.fill = new Map(sv.fill || []); paintDivList(); return; } }
-    el.innerHTML = !A.DB.live || !listed(code) ? msg(A.DB.live ? "只提供上市股票。" : "讀不到資料。") : `<button type="button" class="btn" data-xdivload>讀取近 5 年除權息</button>`;
+    TWDom.html(el, !A.DB.live || !listed(code) ? msg(A.DB.live ? "只提供上市股票。" : "讀不到資料。") : `<button type="button" class="btn" data-xdivload>讀取近 5 年除權息</button>`);
   }
   async function loadDivs() {
     const c = A.code(), el = divOut(), t = taipei().ymd;
-    el.innerHTML = msg("載入中…");
+    TWDom.html(el, msg("載入中…"));
     try {
       const all = await dividends(String(+t.slice(0, 4) - 5) + "0101", t);
       if (c !== A.code()) return;
       DV.code = c; DV.list = all.filter(r => r.code === c).sort((a, b) => (a.date < b.date ? -1 : 1)); divSave(); paintDivList();
-    } catch (e) { if (c === A.code()) el.innerHTML = msg("讀不到股利資料。") + `<button type="button" class="btn" data-xdivload>再試一次</button>`; }
+    } catch (e) { if (c === A.code()) TWDom.html(el, msg("讀不到股利資料。") + `<button type="button" class="btn" data-xdivload>再試一次</button>`); }
   }
   async function runFill() {
     const c = DV.code; if (DV.busy) return;
@@ -58,7 +58,7 @@
     const mg = stockBox(".smg"), fin = stockBox(".sfin"); if (!mg || !fin) return;
     mg.insertAdjacentHTML("beforeend", `<p class="sub xsbl"></p>`);
     const card = document.createElement("div"); card.className = "dcard sx sdiv";
-    card.innerHTML = `<div class="aihead"><div><h3>股利與填息</h3></div></div><div class="sxout"></div>`;
+    TWDom.html(card, `<div class="aihead"><div><h3>股利與填息</h3></div></div><div class="sxout"></div>`);
     fin.after(card);
     card.addEventListener("click", e => {
       if (e.target.closest("[data-xdivload]")) return loadDivs();

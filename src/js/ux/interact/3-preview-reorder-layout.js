@@ -92,31 +92,31 @@
     return { hi, lo, up, svg: `<svg class="pkspark ${up ? "up" : "down"}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path class="ar" d="${d}L${X(n)} ${h}L${X(0)} ${h}Z"/><path class="ln" pathLength="1" d="${d}"/><circle cx="${X(v.length - 1)}" cy="${Y(v[v.length - 1])}" r="3.2"/><circle class="mx" cx="${X(hi_i)}" cy="${Y(hi)}" r="2"/><circle class="mn" cx="${X(lo_i)}" cy="${Y(lo)}" r="2"/></svg>` };
   }
   async function fillSpark(host, code) {
-    host.innerHTML = `<p class="sub">載入走勢…</p>`;
+    TWDom.html(host, `<p class="sub">載入走勢…</p>`);
     try {
       const cs = await bars(code); if (!host.isConnected) return;
-      if (!cs || cs.length < 5) { host.innerHTML = `<p class="sub">走勢讀不到資料。</p>`; return; }
+      if (!cs || cs.length < 5) { TWDom.html(host, `<p class="sub">走勢讀不到資料。</p>`); return; }
       const r = spark(cs, 260, 64), f = A.fmt;
-      host.innerHTML = r.svg + `<div class="pkrng"><span>近 ${cs.length} 日低 <b>${f(r.lo, A.dig(r.lo))}</b></span><span>高 <b>${f(r.hi, A.dig(r.hi))}</b></span><span class="${A.tone(cs[cs.length - 1][4] - cs[0][4])}">${A.pct((cs[cs.length - 1][4] / cs[0][4] - 1) * 100)}</span></div>`;
-      const ln = $(".ln", host); if (ln) ln.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 800, easing: "ease-out", fill: "backwards" });
-      const ar = $(".ar", host); if (ar) ar.animate([{ opacity: 0 }, { opacity: 0.14 }], { duration: 700, delay: 500, fill: "backwards" });
-    } catch (e) { if (host.isConnected) host.innerHTML = `<p class="sub">走勢讀不到資料（${esc(A.whyOf(e))}）。</p>`; }
+      TWDom.html(host, r.svg + `<div class="pkrng"><span>近 ${cs.length} 日低 <b>${f(r.lo, A.dig(r.lo))}</b></span><span>高 <b>${f(r.hi, A.dig(r.hi))}</b></span><span class="${A.tone(cs[cs.length - 1][4] - cs[0][4])}">${A.pct((cs[cs.length - 1][4] / cs[0][4] - 1) * 100)}</span></div>`);
+      const ln = $(".ln", host); if (ln) TWDom.animate(ln, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 800, easing: "ease-out", fill: "backwards" });
+      const ar = $(".ar", host); if (ar) TWDom.animate(ar, [{ opacity: 0 }, { opacity: 0.14 }], { duration: 700, delay: 500, fill: "backwards" });
+    } catch (e) { if (host.isConnected) TWDom.html(host, `<p class="sub">走勢讀不到資料（${esc(A.whyOf(e))}）。</p>`); }
   }
 
   /* hover preview (mouse): rest on a stock for half a second */
   let pk = null, pkT = 0, pkFor = null;
   const PKSEL = "#dash tr[data-code], .sb-row[data-code], .instrow[data-code], .wcard[data-code]";
-  function pkHide() { clearTimeout(pkT); pkFor = null; if (!pk) return; const el = pk; pk = null; el.animate([{ opacity: 1 }, { opacity: 0, transform: "scale(.96)" }], { duration: 140, fill: "forwards" }).onfinish = () => el.remove(); }
+  function pkHide() { clearTimeout(pkT); pkFor = null; if (!pk) return; const el = pk; pk = null; TWDom.animate(el, [{ opacity: 1 }, { opacity: 0, transform: "scale(.96)" }], { duration: 140, fill: "forwards" }).onfinish = () => TWDom.remove(el); }
   function pkShow(code, x, y) {
     const s = A.DB.by.get(code); if (!s) return;
     const t = A.tone(s.chg), d = A.dig(s.price);
     const el = document.createElement("div"); el.className = "fxpeek";
-    el.innerHTML = `<div class="pkh"><b>${esc(s.name)}</b><i>${esc(code)}</i></div><div class="pkp"><strong class="${t}">${Number.isFinite(s.price) ? A.fmt(s.price, d) : "—"}</strong><em class="${t}">${Number.isFinite(s.pct) ? A.pct(s.pct) : ""}</em></div><div class="pkc"></div>
-      <div class="pkv"><span>成交量 <b>${A.fmt(s.vol)} 張</b></span>${Number.isFinite(s.open) ? `<span>開 <b>${A.fmt(s.open, d)}</b></span>` : ""}</div>`;
+    TWDom.html(el, `<div class="pkh"><b>${esc(s.name)}</b><i>${esc(code)}</i></div><div class="pkp"><strong class="${t}">${Number.isFinite(s.price) ? A.fmt(s.price, d) : "—"}</strong><em class="${t}">${Number.isFinite(s.pct) ? A.pct(s.pct) : ""}</em></div><div class="pkc"></div>
+      <div class="pkv"><span>成交量 <b>${A.fmt(s.vol)} 張</b></span>${Number.isFinite(s.open) ? `<span>開 <b>${A.fmt(s.open, d)}</b></span>` : ""}</div>`);
     document.body.appendChild(el); pk = el;
     const w = el.offsetWidth, h = el.offsetHeight;
     el.style.left = Math.max(8, Math.min(innerWidth - w - 8, x + 18)) + "px"; el.style.top = Math.max(8, Math.min(innerHeight - h - 8, y + 14)) + "px";
-    el.animate([{ opacity: 0, transform: "translateY(8px) scale(.94)", filter: "blur(4px)" }, { opacity: 1, transform: "none", filter: "none" }], { duration: 300, easing: "cubic-bezier(.16,1,.3,1)" });
+    TWDom.animate(el, [{ opacity: 0, transform: "translateY(8px) scale(.94)", filter: "blur(4px)" }, { opacity: 1, transform: "none", filter: "none" }], { duration: 300, easing: "cubic-bezier(.16,1,.3,1)" });
     fillSpark($(".pkc", el), code);
   }
   document.addEventListener("pointerover", e => {
@@ -170,7 +170,7 @@
       if (tgt) {
         const before = items.map(el => el.getBoundingClientRect()), order = items.slice(); order.splice(from, 1); order.splice(order.indexOf(tgt) + (items.indexOf(tgt) > from ? 1 : 0), 0, item);
         commit(order); buzz(6);
-        items.forEach((el, i) => { const r = el.getBoundingClientRect(), o = before[i], dx = o.left - r.left, dy = o.top - r.top; if (dx || dy) el.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration: 420, easing: "cubic-bezier(.16,1,.3,1)" }); });
+        items.forEach((el, i) => { const r = el.getBoundingClientRect(), o = before[i], dx = o.left - r.left, dy = o.top - r.top; if (dx || dy) TWDom.animate(el, [{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration: 420, easing: "cubic-bezier(.16,1,.3,1)" }); });
       }
     };
     handle.addEventListener("pointermove", move); handle.addEventListener("pointerup", up); handle.addEventListener("pointercancel", up);
@@ -188,7 +188,7 @@
       const el = blk(k, panel); if (!el) return;
       el.classList.add("fxjig"); el.style.setProperty("--jd", (-n * 0.11).toFixed(2) + "s");
       el.insertAdjacentHTML("afterbegin", `<button type="button" class="fxbadge" aria-label="隱藏或顯示：${name}">−</button><button type="button" class="fxgrip" aria-label="排序 ${name}：按方向鍵移動，或按下開選單">⠿</button>`);
-      const bd = $(".fxbadge", el); bd.animate([{ transform: "scale(0)" }, { transform: "scale(1.15)" }, { transform: "scale(1)" }], { duration: 380, delay: 80 + n * 60, fill: "backwards", easing: "cubic-bezier(.34,1.56,.64,1)" });
+      const bd = $(".fxbadge", el); TWDom.animate(bd, [{ transform: "scale(0)" }, { transform: "scale(1.15)" }, { transform: "scale(1)" }], { duration: 380, delay: 80 + n * 60, fill: "backwards", easing: "cubic-bezier(.34,1.56,.64,1)" });
       if (S.hide.includes(k)) { el.classList.add("fxdim"); bd.textContent = "＋"; bd.classList.add("add"); }
     });
     ovApply();
@@ -207,7 +207,7 @@
       const bd = e.target.closest(".fxbadge"); if (!bd) return; e.preventDefault(); e.stopPropagation();
       const el = bd.parentElement, off = !el.classList.contains("fxdim");
       el.classList.toggle("fxdim", off); bd.textContent = off ? "＋" : "−"; bd.classList.toggle("add", off);
-      bd.animate([{ transform: "scale(.6)" }, { transform: "scale(1.2)" }, { transform: "scale(1)" }], { duration: 300, easing: "cubic-bezier(.34,1.56,.64,1)" });
+      TWDom.animate(bd, [{ transform: "scale(.6)" }, { transform: "scale(1.2)" }, { transform: "scale(1)" }], { duration: 300, easing: "cubic-bezier(.34,1.56,.64,1)" });
       save();
     }, true);
     panel.addEventListener("pointerdown", panel._fxp = e => {
@@ -215,16 +215,16 @@
       const el = g.parentElement; panel.classList.add("fxdragging"); const endDrag = () => { setTimeout(() => panel.classList.remove("fxdragging"), 340); document.removeEventListener("pointerup", endDrag, true); document.removeEventListener("pointercancel", endDrag, true); }; document.addEventListener("pointerup", endDrag, true); document.addEventListener("pointercancel", endDrag, true);
       dragGrid(e, g, el, blocks, order => { order.forEach((b, i) => { b.style.order = (i + 1) * 10; }); save(); });
     });
-    const bar = document.createElement("div"); bar.className = "fxdonebar"; bar.innerHTML = `<span>拖曳 ⠿ 排序，點 − 隱藏</span><button type="button" class="btn fxdone">完成</button>`;
+    const bar = document.createElement("div"); bar.className = "fxdonebar"; TWDom.html(bar, `<span>拖曳 ⠿ 排序，點 − 隱藏</span><button type="button" class="btn fxdone">完成</button>`);
     document.body.appendChild(bar); bar.addEventListener("click", e => { if (e.target.closest(".fxdone")) closeEditor(); });
-    bar.animate([{ opacity: 0, transform: "translate(-50%, 24px)" }, { opacity: 1, transform: "translate(-50%, 0)" }], { duration: 380, easing: "cubic-bezier(.16,1,.3,1)" });
+    TWDom.animate(bar, [{ opacity: 0, transform: "translate(-50%, 24px)" }, { opacity: 1, transform: "translate(-50%, 0)" }], { duration: 380, easing: "cubic-bezier(.16,1,.3,1)" });
   }
   function closeEditor() {
     const panel = $("#dpOverview"); if (!panel) return;
     panel.removeEventListener("click", panel._fxc, true); panel.removeEventListener("pointerdown", panel._fxp); panel.removeEventListener("keydown", panel._fxk);
     panel.classList.remove("fxedit"); ovApply();
-    $$(".fxjig", panel).forEach(el => { el.classList.remove("fxjig"); $$(":scope > .fxbadge, :scope > .fxgrip", el).forEach(x => x.remove()); });
-    const bar = $(".fxdonebar"); if (bar) bar.animate([{ opacity: 1, transform: "translate(-50%, 0)" }, { opacity: 0, transform: "translate(-50%, 24px)" }], { duration: 240, fill: "forwards", easing: "cubic-bezier(.23,1,.32,1)" }).onfinish = () => bar.remove();
+    $$(".fxjig", panel).forEach(el => { el.classList.remove("fxjig"); $$(":scope > .fxbadge, :scope > .fxgrip", el).forEach(x => TWDom.remove(x)); });
+    const bar = $(".fxdonebar"); if (bar) TWDom.animate(bar, [{ opacity: 1, transform: "translate(-50%, 0)" }, { opacity: 0, transform: "translate(-50%, 24px)" }], { duration: 240, fill: "forwards", easing: "cubic-bezier(.23,1,.32,1)" }).onfinish = () => TWDom.remove(bar);
   }
   function ovButton() {
     const panel = $("#dpOverview"); if (!panel || $(":scope > .fxovbtn", panel)) return;
@@ -240,13 +240,13 @@
     if (show && !mini) {
       mini = document.createElement("div"); mini.className = "fxmini"; mini.setAttribute("role", "button"); mini.setAttribute("aria-label", "回到頂端"); document.body.appendChild(mini);
       mini.addEventListener("click", () => scrollTo({ top: 0, behavior: "smooth" }));
-      mini.animate([{ transform: "translate(-50%, -140%)", opacity: 0 }, { transform: "translate(-50%, 0)", opacity: 1 }], { duration: 420, easing: "cubic-bezier(.16,1,.3,1)" });
+      TWDom.animate(mini, [{ transform: "translate(-50%, -140%)", opacity: 0 }, { transform: "translate(-50%, 0)", opacity: 1 }], { duration: 420, easing: "cubic-bezier(.16,1,.3,1)" });
     }
-    if (!show && mini) { const el = mini; mini = null; el.animate([{ transform: "translate(-50%, 0)", opacity: 1 }, { transform: "translate(-50%, -140%)", opacity: 0 }], { duration: 260, fill: "forwards", easing: "cubic-bezier(.23,1,.32,1)" }).onfinish = () => el.remove(); }
+    if (!show && mini) { const el = mini; mini = null; TWDom.animate(el, [{ transform: "translate(-50%, 0)", opacity: 1 }, { transform: "translate(-50%, -140%)", opacity: 0 }], { duration: 260, fill: "forwards", easing: "cubic-bezier(.23,1,.32,1)" }).onfinish = () => TWDom.remove(el); }
     if (mini) {
       const s = A.DB.by.get(A.code()); if (!s) return;
       const t = A.tone(s.chg), html = `<b>${esc(s.name)}</b><i>${esc(s.code)}</i><strong class="${t}">${Number.isFinite(s.price) ? A.fmt(s.price, A.dig(s.price)) : "—"}</strong><em class="${t}">${Number.isFinite(s.pct) ? A.pct(s.pct) : ""}</em>`;
-      if (mini.dataset.h !== html) { mini.dataset.h = html; mini.innerHTML = html; }
+      if (mini.dataset.h !== html) { mini.dataset.h = html; TWDom.html(mini, html); }
     }
   }
 

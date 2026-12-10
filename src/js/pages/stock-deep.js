@@ -31,7 +31,7 @@
   };
   const MEMO = new Map();
   const memo = (k, f) => { if (MEMO.size > 300) MEMO.clear(); if (!MEMO.has(k)) MEMO.set(k, f().catch(e => { MEMO.delete(k); throw e; })); return MEMO.get(k); };
-  const raw = p => memo("raw:" + p, () => fetch(RAW + p, { cache: "no-cache" }).then(r => { if (r.status === 404) return null; if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }));
+  const raw = p => memo("raw:" + p, () => TWDom.fetch(RAW + p, { cache: "no-cache" }).then(r => { if (r.status === 404) return null; if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); }));
   const miss = (m, e) => `<p class="sub">${A.esc(m)}${e ? "（" + A.esc(A.whyOf(e)) + "）" : ""}</p>`;
   const quarter = d => { const m = +String(d).slice(5, 7); return String(d).slice(2, 4) + "Q" + Math.ceil(m / 3); };
 
@@ -88,14 +88,14 @@
     if (!allowed.includes(k)) k = allowed.includes(TAB) ? TAB : allowed[0];
     TAB = k;
     const card = $("#dpStock .sdeep"), seg = $(".dseg", card);
-    $$("[data-dt]", seg).forEach(b => { b.hidden = !allowed.includes(b.dataset.dt); b.setAttribute("aria-selected", String(b.dataset.dt === k)); b.setAttribute("aria-pressed", String(b.dataset.dt === k)); b.tabIndex = b.dataset.dt === k ? 0 : -1; });
+    $$("[data-dt]", seg).forEach(b => { TWDom.hide(b, !allowed.includes(b.dataset.dt)); b.setAttribute("aria-selected", String(b.dataset.dt === k)); b.setAttribute("aria-pressed", String(b.dataset.dt === k)); b.tabIndex = b.dataset.dt === k ? 0 : -1; });
     if (A.segMark) A.segMark(seg);
     render(animate);
   }
   function render(animate) {
     const c = A.code(), card = $("#dpStock .sdeep"); if (!card || !c) return;
     if (CUR !== c) { CUR = c; stopPan(); }
-    const tok = ++TOK, out = $(".dout", card), put = (html, note) => { if (tok !== TOK || A.code() !== c) return false; out.innerHTML = html; $(".sdn", card).textContent = note || ""; if (animate) A.rise(Array.from(out.children), 50); animate = false; return true; };
+    const tok = ++TOK, out = $(".dout", card), put = (html, note) => { if (tok !== TOK || A.code() !== c) return false; TWDom.html(out, html); $(".sdn", card).textContent = note || ""; if (animate) A.rise(Array.from(out.children), 50); animate = false; return true; };
     put(miss("讀取中…"));
     ({ pan: pPan, fin: pFin, chip: pChip, gov: pGov, war: pWar, etf: pEtf }[TAB] || pPan)(c, put, tok);
   }
@@ -147,7 +147,7 @@
     if (tok !== TOK) return;
     put(panHTML(c, b, err, pv.status === "fulfilled" ? pv.value : null), b ? `${b.d ? A.esc(b.d.slice(4, 6) + "/" + b.d.slice(6)) : ""} ${A.esc(b.tm || "")} 證交所` : "");
     /* again in 2 seconds while the session is open, this tab is showing and the page is in view */
-    if (openNow() && !document.hidden && A.tabNow() === "dpStock" && TAB === "pan") panTimer = setTimeout(() => { if (TAB === "pan" && A.code() === c) { const t2 = ++TOK; pPan(c, (h, n) => { if (t2 !== TOK) return false; const out = $("#dpStock .sdeep .dout"); if (out) { const y = out.scrollTop; out.innerHTML = h; out.scrollTop = y; } const sd = $("#dpStock .sdeep .sdn"); if (sd) sd.textContent = n || ""; return true; }, t2); } }, 2000);
+    if (openNow() && !TWDom.hidden(document) && A.tabNow() === "dpStock" && TAB === "pan") panTimer = setTimeout(() => { if (TAB === "pan" && A.code() === c) { const t2 = ++TOK; pPan(c, (h, n) => { if (t2 !== TOK) return false; const out = $("#dpStock .sdeep .dout"); if (out) { const y = out.scrollTop; TWDom.html(out, h); out.scrollTop = y; } const sd = $("#dpStock .sdeep .sdn"); if (sd) sd.textContent = n || ""; return true; }, t2); } }, 2000);
   }
   function panHTML(c, b, err, pv) {
     const dg = b && ok(b.z) ? A.dig(b.z) : 2, F = v => (ok(v) ? A.fmt(v, dg) : "—"), y = b && b.y;
@@ -382,7 +382,7 @@
     A.subRoute("dpStock", "pan", () => TAB, k => { TAB = TABS.some(t => t[0] === k) ? k : "pan"; if (A.tabNow() === "dpStock") show(TAB, false); });
     document.addEventListener("twdash:stock", () => setTimeout(onStock, 0));
     document.addEventListener("twdash:tab", e => { if (e.detail === "dpStock") setTimeout(onStock, 0); else stopPan(); });
-    document.addEventListener("visibilitychange", () => { if (!document.hidden && TAB === "pan" && A.tabNow() === "dpStock") render(false); else if (document.hidden) stopPan(); });
+    document.addEventListener("visibilitychange", () => { if (!TWDom.hidden(document) && TAB === "pan" && A.tabNow() === "dpStock") render(false); else if (TWDom.hidden(document)) stopPan(); });
     if (A.tabNow() === "dpStock") onStock();
   }
   window.TWPro = { noneWhy, mini, table, warHTML, raw, memo, fm };

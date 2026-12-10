@@ -82,9 +82,9 @@
   /* ---------------- small drawing helpers (figures draw themselves when shown) ---------------- */
   function drawIn(scope) {
     const root = scope || box(); if (!root || !box().classList.contains("on")) return;
-    $$(".lbar i", root).forEach((b, i) => b.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 600, delay: 120 + i * 50, easing: "cubic-bezier(.2,.9,.3,1)", fill: "backwards" }));
-    $$("path.ldraw", root).forEach((p, i) => { const L = p.getTotalLength ? p.getTotalLength() : 0; if (!L) return; p.style.strokeDasharray = L; p.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: 1000, delay: 250 + i * 200, easing: "ease-out", fill: "backwards" }); });
-    $$(".lheat td[data-v]", root).forEach((c, i) => c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 100 + i * 25, fill: "backwards" }));
+    $$(".lbar i", root).forEach((b, i) => TWDom.animate(b, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 600, delay: 120 + i * 50, easing: "cubic-bezier(.2,.9,.3,1)", fill: "backwards" }));
+    $$("path.ldraw", root).forEach((p, i) => { const L = p.getTotalLength ? p.getTotalLength() : 0; if (!L) return; p.style.strokeDasharray = L; TWDom.animate(p, [{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: 1000, delay: 250 + i * 200, easing: "ease-out", fill: "backwards" }); });
+    $$(".lheat td[data-v]", root).forEach((c, i) => TWDom.animate(c, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 100 + i * 25, fill: "backwards" }));
     A.rise($$(".lrise", root), 50, 60);
   }
   const away = new WeakMap(), drawn = new WeakSet();   /* each figure redraws whenever it is scrolled back into view (away for 0.1 s or more) */
@@ -107,7 +107,7 @@
   const csvCell = v => { const s = String(v == null ? "" : v); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   function download(name, text) {
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv;charset=utf-8" })); a.download = name;
-    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); TWDom.remove(a); }, 500);
   }
   function parseCSV(text) {
     const rows = []; let row = [], cell = "", q = false;

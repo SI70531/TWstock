@@ -22,7 +22,7 @@
   function open(host, done) {
     const wrap = document.createElement("div");
     wrap.className = "lgwrap"; wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-modal", "true"); wrap.setAttribute("aria-labelledby", "lgH");
-    wrap.innerHTML = `<canvas class="lgaur" aria-hidden="true"></canvas><canvas class="lgland" aria-hidden="true"></canvas><canvas class="lgfx" aria-hidden="true"></canvas>
+    TWDom.html(wrap, `<canvas class="lgaur" aria-hidden="true"></canvas><canvas class="lgland" aria-hidden="true"></canvas><canvas class="lgfx" aria-hidden="true"></canvas>
       <form class="lgcard" data-mode="login" novalidate autocomplete="off">
         <div class="lgmark" aria-hidden="true">TW</div>
         <h2 class="lgh" id="lgH"></h2><p class="lgp"></p>
@@ -33,7 +33,7 @@
         <p class="lgmsg" role="status"></p>
         <div class="lglinks"><span class="lgswt"></span> <button type="button" class="lglink lgsw"></button></div>
       </form>
-      <div class="lgwelcome" aria-hidden="true"></div>`;
+      <div class="lgwelcome" aria-hidden="true"></div>`);
     host.appendChild(wrap);
     /* the theme: the aurora's colours come from the accent and the chart colour, the sky and the land take the accent's hue;
        the light theme gets a dusk sky instead of black night */
@@ -173,7 +173,7 @@
 
     /* ---------- the four boxes ---------- */
     sets.forEach((grp, gi) => {
-      grp.innerHTML = [1, 2, 3, 4].map(i => `<div class="lgcell"><input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="${gi ? "再輸入一次，" : ""}登入碼第 ${i} 位"></div>`).join("");
+      TWDom.html(grp, [1, 2, 3, 4].map(i => `<div class="lgcell"><input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" aria-label="${gi ? "再輸入一次，" : ""}登入碼第 ${i} 位"></div>`).join(""));
       cells(grp).forEach((x, i) => {
         x.addEventListener("input", () => { const d = x.value.replace(/\D/g, ""); x.value = ""; x.classList.remove("on"); grp.classList.remove("bad"); if (d) fill(grp, i, d, gi); });
         x.addEventListener("keydown", e => {
@@ -256,7 +256,7 @@
         const r = await window.twAcct.login(a, m);
         card.classList.remove("wait"); await win(m);
         wrap.classList.add("out");
-        setTimeout(() => { alive = false; removeEventListener("resize", size); wrap.remove(); done(r); }, calm() ? 0 : 900);
+        setTimeout(() => { alive = false; removeEventListener("resize", size); TWDom.remove(wrap); done(r); }, calm() ? 0 : 900);
       } catch (err) { busy = false; card.classList.remove("wait"); bad(sets[0], (err && err.message) || "登入失敗，請再試一次。"); }
     });
   }

@@ -13,18 +13,18 @@
         try {
           if ((tag === "path" || tag === "polyline") && cs.fill === "none" && cs.stroke !== "none") {
             el.setAttribute("pathLength", "1"); const a0 = el.style.strokeDasharray; el.style.strokeDasharray = "1";
-            const a = el.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 900, easing: E }); a.onfinish = () => { el.style.strokeDasharray = a0; };
+            const a = TWDom.animate(el, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 900, easing: E }); a.onfinish = () => { el.style.strokeDasharray = a0; };
           } else if (tag === "rect") {
             const b = el.getBBox ? el.getBBox() : { height: 0 }; if (b.height > r.height * 0.95 && b.width > r.width * 0.9) return;   /* the hit area or backdrop */
             el.style.transformBox = "fill-box"; el.style.transformOrigin = "50% 100%";
-            el.animate([{ transform: "scaleY(0)", opacity: .2 }, { transform: "scaleY(1)", opacity: 1 }], { duration: 650, delay: Math.min(n, 30) * 18, easing: E, fill: "backwards" });
+            TWDom.animate(el, [{ transform: "scaleY(0)", opacity: .2 }, { transform: "scaleY(1)", opacity: 1 }], { duration: 650, delay: Math.min(n, 30) * 18, easing: E, fill: "backwards" });
           } else if (tag === "circle") {
             el.style.transformBox = "fill-box"; el.style.transformOrigin = "center";
-            el.animate([{ transform: "scale(.6)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 420, delay: 300 + Math.min(n, 30) * 15, easing: "cubic-bezier(.2,.9,.3,1.4)", fill: "backwards" });
+            TWDom.animate(el, [{ transform: "scale(.6)", opacity: 0 }, { transform: "scale(1)", opacity: 1 }], { duration: 420, delay: 300 + Math.min(n, 30) * 15, easing: "cubic-bezier(.2,.9,.3,1.4)", fill: "backwards" });
           } else if (tag === "path" || tag === "polygon") {
-            el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 250, easing: "ease-out", fill: "backwards" });
+            TWDom.animate(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 250, easing: "ease-out", fill: "backwards" });
           } else if (tag === "line") {
-            el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, fill: "backwards" });
+            TWDom.animate(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 400, fill: "backwards" });
           }
         } catch (e) {}
       });
@@ -34,11 +34,11 @@
       const list = $$(ROWS, host).filter(el => !el.closest(".side, .xghost")).slice(0, 60), bars = $$(".bd-b, .hmb, .vbar", host), cnt = $$(".bd-c", host), fills = $$(".fgb i, .ftbar i, .bd-bar i", host);
       if (!list.length && !bars.length && !fills.length) return;   /* nothing rendered yet: wait for it */
       if (quiet(host) && Date.now() - lastAct > 1500) return; seenAt.set(host, Date.now());
-      bars.forEach((el, i) => { try { el.style.transformOrigin = "bottom"; el.animate([{ transform: "scaleY(0)", opacity: .3 }, { transform: "scaleY(1)", opacity: 1 }], { duration: 750, delay: i * 55, easing: "cubic-bezier(.2,.9,.3,1.1)", fill: "backwards" }); } catch (e) {} });
+      bars.forEach((el, i) => { try { el.style.transformOrigin = "bottom"; TWDom.animate(el, [{ transform: "scaleY(0)", opacity: .3 }, { transform: "scaleY(1)", opacity: 1 }], { duration: 750, delay: i * 55, easing: "cubic-bezier(.2,.9,.3,1.1)", fill: "backwards" }); } catch (e) {} });
       if (!(window.TWSet && window.TWSet.calm())) cnt.forEach((el, i) => { const txt = el.textContent, v = parseFloat(txt.replace(/,/g, "")); if (!Number.isFinite(v)) return; const SK = (window.TWSet && window.TWSet.k()) || 1, t0 = performance.now() + i * 55 * SK, dur = 750 * SK; el.dataset.txt = txt;
         const step = now => { if (el.dataset.txt !== txt || !el.isConnected) return; const k = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - k, 3); el.textContent = k < 1 ? Math.round(v * e).toLocaleString("en-US") : txt; if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); });
-      list.forEach((el, i) => { try { el.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: Math.min(i, 20) * 35, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }); } catch (e) {} });
-      fills.forEach(el => { try { el.style.transformOrigin = "left"; el.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 700, delay: 120, easing: E, fill: "backwards" }); } catch (e) {} });
+      list.forEach((el, i) => { try { TWDom.animate(el, [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: Math.min(i, 20) * 35, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }); } catch (e) {} });
+      fills.forEach(el => { try { el.style.transformOrigin = "left"; TWDom.animate(el, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 700, delay: 120, easing: E, fill: "backwards" }); } catch (e) {} });
     }
     let lastAct = 0; ["click", "keydown", "pointerup", "change"].forEach(t => document.addEventListener(t, () => { lastAct = Date.now(); }, true));
     const io = new IntersectionObserver(es => es.forEach(en => {
@@ -70,13 +70,13 @@
       const val = tr => { const t = (tr.cells[idx] ? tr.cells[idx].textContent : "").trim(), n = parseFloat(t.replace(/[,%+＋\s]/g, "").replace(/[−–]/g, "-")); return Number.isFinite(n) ? n : t; };
       const rs = Array.from(tb.rows), first = new Map(rs.map(r => [r, r.getBoundingClientRect().top]));
       rs.sort((a, b) => { const x = val(a), y = val(b); const c = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), "zh-Hant"); return dir === "asc" ? c : -c; }).forEach(r => tb.appendChild(r));
-      rs.forEach(r => { const dy = first.get(r) - r.getBoundingClientRect().top; if (dy) r.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" }); });
+      rs.forEach(r => { const dy = first.get(r) - r.getBoundingClientRect().top; if (dy) TWDom.animate(r, [{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.2,.8,.2,1)" }); });
     });
   }
   /* the left menu opens and closes; the choice is remembered. Closed: the top tabs take over navigation. */
   function sideToggle() {
     if ($(".sbtog")) return;
-    const b = document.createElement("button"); b.type = "button"; b.className = "sbtog"; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg>';
+    const b = document.createElement("button"); b.type = "button"; b.className = "sbtog"; TWDom.html(b, '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg>');
     const set = hide => { document.body.classList.toggle("sbhide", hide); b.setAttribute("aria-label", hide ? "開啟左側選單" : "關閉左側選單"); b.title = b.getAttribute("aria-label"); b.setAttribute("aria-expanded", String(!hide)); try { localStorage.setItem("tw.sbhide", hide ? "1" : "0"); } catch (e) {} };
     let h = false; try { h = localStorage.getItem("tw.sbhide") === "1"; } catch (e) {}
     b.addEventListener("click", () => set(!document.body.classList.contains("sbhide")));
@@ -101,22 +101,22 @@
   }
   function popAnim() {
     const POP = ".ixdetail, .hmtip, .ktip, .kbcard, .sresults, .searchbox, [role=dialog], [role=menu], [role=listbox], [role=tooltip], .popover, .menu-pop";
-    const seen = new WeakMap(), isOpen = el => !el.hidden && getComputedStyle(el).display !== "none" && getComputedStyle(el).visibility !== "hidden" && +getComputedStyle(el).opacity > 0.01;
+    const seen = new WeakMap(), isOpen = el => !TWDom.hidden(el) && getComputedStyle(el).display !== "none" && getComputedStyle(el).visibility !== "hidden" && +getComputedStyle(el).opacity > 0.01;
     const IN = [{ opacity: 0, transform: "translateY(14px) scale(.97)" }, { opacity: 1, transform: "none" }];
-    const pop = el => { if (el.matches(".ixdetail")) return; try { el.animate(IN, { duration: 240, easing: "cubic-bezier(.2,.8,.2,1)" }); } catch (e) {} };
+    const pop = el => { if (el.matches(".ixdetail")) return; try { TWDom.animate(el, IN, { duration: 240, easing: "cubic-bezier(.2,.8,.2,1)" }); } catch (e) {} };
     let clk = 0; document.addEventListener("click", e => { if (e.target.closest && e.target.closest(".ixcard, .ixdetail button")) clk = Date.now(); }, true);
     const draw = root => {
       if (Date.now() - clk > 1500) return;   /* live refreshes redraw the chart quietly; only a click on a card or range plays the animation */
-      $$(".ixline", root).forEach(l => { if (l.dataset.dr) return; l.dataset.dr = "1"; l.setAttribute("pathLength", "1"); l.style.strokeDasharray = "1"; const a = l.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 800, easing: "cubic-bezier(.215,.61,.355,1)" }); a.onfinish = () => { l.style.strokeDasharray = ""; }; });
-      $$(".ixarea", root).forEach(a => { if (a.dataset.dr) return; a.dataset.dr = "1"; a.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 250, easing: "ease-out", fill: "backwards" }); });
-      $$(".ixbk", root).forEach(g => { if (g.dataset.dr) return; g.dataset.dr = "1"; g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400 }); });
+      $$(".ixline", root).forEach(l => { if (l.dataset.dr) return; l.dataset.dr = "1"; l.setAttribute("pathLength", "1"); l.style.strokeDasharray = "1"; const a = TWDom.animate(l, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 800, easing: "cubic-bezier(.215,.61,.355,1)" }); a.onfinish = () => { l.style.strokeDasharray = ""; }; });
+      $$(".ixarea", root).forEach(a => { if (a.dataset.dr) return; a.dataset.dr = "1"; TWDom.animate(a, [{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 250, easing: "ease-out", fill: "backwards" }); });
+      $$(".ixbk", root).forEach(g => { if (g.dataset.dr) return; g.dataset.dr = "1"; TWDom.animate(g, [{ opacity: 0 }, { opacity: 1 }], { duration: 400 }); });
     };
     const check = el => { const now = isOpen(el), was = seen.get(el); seen.set(el, now); if (now && was === false) { pop(el); if (el.matches(".ixdetail")) draw(el); } };
     $$(POP).forEach(el => seen.set(el, isOpen(el)));
     new MutationObserver(ms => {
       const todo = new Set();
       ms.forEach(m => {
-        if (m.type === "attributes") { const t = m.target; if (t.matches && t.matches(POP)) todo.add(t); if (m.attributeName === "aria-expanded" && t.getAttribute("aria-expanded") === "true" && t.classList && t.classList.contains("ixcard")) { try { t.animate([{ transform: "scale(.96)" }, { transform: "scale(1.02)" }, { transform: "none" }], { duration: 360, easing: "ease-out" }); } catch (e) {} } }
+        if (m.type === "attributes") { const t = m.target; if (t.matches && t.matches(POP)) todo.add(t); if (m.attributeName === "aria-expanded" && t.getAttribute("aria-expanded") === "true" && t.classList && t.classList.contains("ixcard")) { try { TWDom.animate(t, [{ transform: "scale(.96)" }, { transform: "scale(1.02)" }, { transform: "none" }], { duration: 360, easing: "ease-out" }); } catch (e) {} } }
         else m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; if (n.matches(POP)) { seen.set(n, false); todo.add(n); } else if (n.querySelectorAll) n.querySelectorAll(POP).forEach(x => { seen.set(x, false); todo.add(x); }); const d = n.closest && n.closest(".ixdetail"); if (d && (n.matches(".ixfig") || n.querySelector(".ixfig"))) draw(d); });
       });
       todo.forEach(check);
@@ -141,14 +141,14 @@
     if (el.__ga && !(was && now - was > 100)) return;
     if (el.getAnimations().length || el.closest(".fxjig:not(.fxdrag)")) return;
     el.__ga = now; el.__lv = 1;
-    try { el.style.transformOrigin = "left"; el.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 700, easing: E, fill: "backwards" }); } catch (e) {}
+    try { el.style.transformOrigin = "left"; TWDom.animate(el, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 700, easing: E, fill: "backwards" }); } catch (e) {}
     const c = el.closest(".dcard, .mcard, .card"); if (c) { last.set(c, now); c.__bw = [...c.querySelectorAll(SEL)].map(pctOf); }
   }), { threshold: 0.05 });
   function grow(card) {
     const now = performance.now(); if (last.get(card) && now - last.get(card) < 500) return;
     const fills = [...card.querySelectorAll(SEL)].filter(el => !el.getAnimations().length && !el.closest(".fxjig:not(.fxdrag)") && inView(el));   /* only what is on screen: the rest draws when it is scrolled to */
     if (!fills.length) return; last.set(card, now);
-    fills.forEach((el, i) => { try { el.__lv = 1; el.__ga = now; el.style.transformOrigin = "left"; el.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 700, delay: 60 + Math.min(i, 12) * 40, easing: E, fill: "backwards" }); } catch (e) {} });
+    fills.forEach((el, i) => { try { el.__lv = 1; el.__ga = now; el.style.transformOrigin = "left"; TWDom.animate(el, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 700, delay: 60 + Math.min(i, 12) * 40, easing: E, fill: "backwards" }); } catch (e) {} });
     card.__bw = [...card.querySelectorAll(SEL)].map(pctOf);
   }
   const seen = new WeakSet();
@@ -174,7 +174,7 @@
       const w = pctOf(el); next[i] = w;
       if (el.__lv || !Number.isFinite(w)) return; el.__lv = 1;
       const o = prev[i]; if (!Number.isFinite(o) || Math.abs(o - w) < 0.5 || el.getAnimations().length) return;
-      try { el.animate([{ width: o.toFixed(2) + "%" }, { width: w.toFixed(2) + "%" }], { duration: 600, easing: E }); } catch (e) {}
+      try { TWDom.animate(el, [{ width: o.toFixed(2) + "%" }, { width: w.toFixed(2) + "%" }], { duration: 600, easing: E }); } catch (e) {}
     });
     card.__bw = next;
   }
@@ -208,9 +208,9 @@
     card.__folding = true;
     if (fold) card.classList.remove("cfold");
     card.style.overflow = "hidden";
-    const a = card.__fa = card.animate([{ height: h0 + "px" }, { height: h1 + "px" }], { duration: 500, easing: E });
+    const a = card.__fa = TWDom.animate(card, [{ height: h0 + "px" }, { height: h1 + "px" }], { duration: 500, easing: E });
     const body = [...card.children].filter(c => !c.classList.contains("aihead"));
-    body.forEach(c => { const x = c.animate(fold ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: E, fill: "both" }); x.__fold = 1; });
+    body.forEach(c => { const x = TWDom.animate(c, fold ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1 }], { duration: 500, easing: E, fill: "both" }); x.__fold = 1; });
     a.onfinish = () => { if (card.__fa !== a) return; card.style.overflow = card.__ov || ""; card.__folding = false; card.__fa = null; if (fold) card.classList.add("cfold"); body.forEach(c => c.getAnimations().forEach(x => { if (x.__fold) x.cancel(); })); };
   }
   /* a card shows 收合 only once it has something to fold: a result, not the idle button or the loading text */
@@ -228,11 +228,11 @@
         const head = card.querySelector(":scope > .aihead"), h3 = head && head.querySelector("h3");
         if (!head || !h3 || !NAMES.has(h3.textContent.trim())) return;
         card.dataset.fold = "1";
-        const b = document.createElement("button"); b.type = "button"; b.className = "chip foldbtn"; b.textContent = "收合"; b.setAttribute("aria-expanded", "true"); b.hidden = true;
+        const b = document.createElement("button"); b.type = "button"; b.className = "chip foldbtn"; b.textContent = "收合"; b.setAttribute("aria-expanded", "true"); TWDom.hide(b, true);
         head.appendChild(b);
       }
       const b = card.querySelector(":scope > .aihead .foldbtn"), has = hasResult(card);
-      if (b && b.hidden === has) b.hidden = !has;
+      if (b && TWDom.hidden(b) === has) TWDom.hide(b, !has);
       if (!has && card.classList.contains("cfold") && !card.__folding) { card.classList.remove("cfold"); card.__want = false; if (b) { b.textContent = "收合"; b.setAttribute("aria-expanded", "true"); } }   /* the result went away: nothing left to keep folded */
     });
   }

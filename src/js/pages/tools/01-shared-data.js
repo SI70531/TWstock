@@ -1,7 +1,7 @@
   /* ---------------- a line chart for a few series: [{ name, pts: [[yyyymmdd, value]] }] ---------------- */
   function lineChart(host, series, opt = {}) {
     const dates = [...new Set(series.flatMap(s => s.pts.map(p => p[0])))].sort();
-    if (dates.length < 2) { host.innerHTML = msg("資料不足，畫不出走勢。"); return; }
+    if (dates.length < 2) { TWDom.html(host, msg("資料不足，畫不出走勢。")); return; }
     const at = series.map(s => new Map(s.pts)), vals = series.flatMap(s => s.pts.map(p => p[1])).filter(ok);
     let lo = Math.min(...vals), hi = Math.max(...vals); const pad = (hi - lo || 1) * 0.08; lo -= pad; hi += pad;
     const W = 720, H = 280, L = 52, R = 10, T = 10, B = 24, fmt = opt.fmt || (v => A.fmt(v, 1));
@@ -13,10 +13,10 @@
       return `<path class="mc-l s${k}" d="${d}"/>`;
     }).join("");
     const mid = Math.floor((dates.length - 1) / 2);
-    host.innerHTML = `<div class="mc-key">${series.map((s, k) => `<span><i class="s${k}"></i>${A.esc(s.name)}<b class="mc-v" data-k="${k}"></b></span>`).join("")}<span class="sub mc-d"></span></div>
+    TWDom.html(host, `<div class="mc-key">${series.map((s, k) => `<span><i class="s${k}"></i>${A.esc(s.name)}<b class="mc-v" data-k="${k}"></b></span>`).join("")}<span class="sub mc-d"></span></div>
       <svg class="mc" viewBox="0 0 ${W} ${H}" role="img" aria-label="${A.esc(opt.label || "走勢圖")}">${grid}
         ${[0, mid, dates.length - 1].map((i, k) => `<text x="${x(i)}" y="${H - 6}" text-anchor="${["start", "middle", "end"][k]}">${slash(dates[i])}</text>`).join("")}
-        ${paths}<line class="mc-x" y1="${T}" y2="${H - B}" hidden></line></svg>`;
+        ${paths}<line class="mc-x" y1="${T}" y2="${H - B}" hidden></line></svg>`);
     const svg = $("svg", host), cross = $(".mc-x", host);
     /* the readout shows each series' value on the pointed day (or the latest one it has by then) */
     const read = i => {

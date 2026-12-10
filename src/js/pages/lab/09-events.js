@@ -24,10 +24,10 @@
       ${e.src && /^https?:\/\//.test(e.src) ? `<a class="sub" href="${A.esc(e.src)}" target="_blank" rel="noopener">來源</a>` : `<span class="sub warn">沒有官方來源</span>`}
       ${e.date && e.date < t ? `<div class="lfact"><label>事實結果 <input class="in" data-act="cfact" data-id="${e.id}" value="${A.esc(e.fact || "")}" placeholder="公布了什麼（只寫事實）"></label><label>市場猜測 <input class="in" data-act="cguess" data-id="${e.id}" value="${A.esc(e.guess || "")}" placeholder="媒體或法人的解讀"></label></div>` : ""}
       <button type="button" class="lx" data-act="cdel" data-id="${e.id}" aria-label="刪除">×</button></div>`;
-    el.innerHTML = sorted.length ? sorted.map(item).join("") : note("還沒有事件。可先加入持股的下次月營收與季報日期。");
+    TWDom.html(el, sorted.length ? sorted.map(item).join("") : note("還沒有事件。可先加入持股的下次月營收與季報日期。"));
     const wk = sorted.filter(e => !e.date || (e.date >= t && e.date <= in7) || (e.date < t && !e.fact));
     const key = e => e.id + ":" + t.slice(0, 8);
-    $(".lweek").innerHTML = wk.length ? wk.map(e => `<label class="lcheck lrise"><input type="checkbox" data-act="ccheck" data-k="${key(e)}" ${done[key(e)] ? "checked" : ""}><span>${!e.date ? "確認日期：" : e.date < t ? "補上結果：" : e.date + "："}${A.esc(e.title)}${e.code ? "（" + A.esc(nameOf(e.code)) + "）" : ""}</span></label>`).join("") +
-      note("每週只核對兩件事：事實更新（公告、財報數字）和市場猜測分開寫；不要把事件預設為利多，也不要在沒有證據時猜價格反應。") : note("未來 7 天沒有事件，也沒有待確認或待補結果的項目。");
+    TWDom.html($(".lweek"), wk.length ? wk.map(e => `<label class="lcheck lrise"><input type="checkbox" data-act="ccheck" data-k="${key(e)}" ${done[key(e)] ? "checked" : ""}><span>${!e.date ? "確認日期：" : e.date < t ? "補上結果：" : e.date + "："}${A.esc(e.title)}${e.code ? "（" + A.esc(nameOf(e.code)) + "）" : ""}</span></label>`).join("") +
+      note("每週只核對兩件事：事實更新（公告、財報數字）和市場猜測分開寫；不要把事件預設為利多，也不要在沒有證據時猜價格反應。") : note("未來 7 天沒有事件，也沒有待確認或待補結果的項目。"));
   }
 

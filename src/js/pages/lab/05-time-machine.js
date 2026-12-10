@@ -47,12 +47,12 @@
   function mcPlay(root) {
     const svg = root.querySelector(".mcfig"); if (!svg) return;
     const bk = Array.from(svg.querySelectorAll(".mcb")), ps = Array.from(svg.querySelectorAll(".mcp"));
-    bk.forEach((g, i) => g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, delay: i * 60, fill: "backwards" }));
+    bk.forEach((g, i) => TWDom.animate(g, [{ opacity: 0 }, { opacity: 1 }], { duration: 350, delay: i * 60, fill: "backwards" }));
     const t0 = bk.length * 60 + 300;
-    ps.forEach((p, i) => { const L = p.getTotalLength(); p.style.strokeDasharray = L; p.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: 1400, delay: t0 + (i % 50) * 18, easing: "ease-out", fill: "backwards" }); });
+    ps.forEach((p, i) => { const L = p.getTotalLength(); p.style.strokeDasharray = L; TWDom.animate(p, [{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: 1400, delay: t0 + (i % 50) * 18, easing: "ease-out", fill: "backwards" }); });
     const t1 = t0 + 50 * 18 + 1400;
-    Array.from(root.querySelectorAll(".mcres .lbar i")).forEach((b, i) => b.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 600, delay: t1 + i * 150, easing: "cubic-bezier(.2,.9,.3,1)", fill: "backwards" }));
-    Array.from(root.querySelectorAll(".mcres .lrise")).forEach((b, i) => b.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 400, delay: t1 + i * 150, fill: "backwards" }));
+    Array.from(root.querySelectorAll(".mcres .lbar i")).forEach((b, i) => TWDom.animate(b, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 600, delay: t1 + i * 150, easing: "cubic-bezier(.2,.9,.3,1)", fill: "backwards" }));
+    Array.from(root.querySelectorAll(".mcres .lrise")).forEach((b, i) => TWDom.animate(b, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 400, delay: t1 + i * 150, fill: "backwards" }));
   }
   async function mcRun() {
     const f = n => $(`.lmform [name="${n}"]`), code = f("code").value.trim(), msg = $(".lmsg"), out = $(".lmc");
@@ -67,7 +67,7 @@
     const gap = pc(r.nT) - pc(r.nS), verdict = Math.abs(gap) < 8 ? "跟擲硬幣差不多" : gap > 0 ? "先碰停利的機會較高" : "先碰停損的機會較高";
     const ev = (pc(r.nT) * tp - pc(r.nS) * sl) / 100;
     const res = (t, n, cls, sub) => `<div class="mcrow lrise"><span>${t}</span><b class="${cls === "pos" ? "up" : cls === "neg" ? "down" : ""}">${A.fmt(pc(n), 1)}%</b>${bar(pc(n), 100, cls)}<em class="sub">${sub}</em></div>`;
-    out.innerHTML = `
+    TWDom.html(out, `
       ${mcSVG(r, P0, days)}
       <p class="sub"><i class="lg mct"></i>先碰停利 <i class="lg mcs"></i>先碰停損 <i class="lg mcn"></i>期限到都沒碰（畫出其中 ${r.paths.length} 條）</p>
       <div class="lgrid2 mcres">
@@ -77,7 +77,7 @@
           ${kv("平均幾天碰到", ok(r.avgDay) ? A.fmt(r.avgDay, 1) + " 日" : "—")}${kv("期末價 10%／50%／90%", `${A.fmt(r.q10, d2)}／${A.fmt(r.q50, d2)}／${A.fmt(r.q90, d2)}`)}
           ${kv("同一天兩邊都碰到", `${r.both} 次（日 K 看不出先後，保守算停損）`)}</div>
       </div>
-      ${note("假設：未來每天的漲跌像是從最近 N 日隨機抽出來的（自助抽樣，日與日之間獨立）。它只告訴你「如果接下來跟最近差不多」會怎樣，抓不到趨勢延續、消息面、除權息、跳空與漲跌停鎖死。研究輔助用途｜不保證獲利。")}`;
+      ${note("假設：未來每天的漲跌像是從最近 N 日隨機抽出來的（自助抽樣，日與日之間獨立）。它只告訴你「如果接下來跟最近差不多」會怎樣，抓不到趨勢延續、消息面、除權息、跳空與漲跌停鎖死。研究輔助用途｜不保證獲利。")}`);
     msg.textContent = `完成：${nameOf(code)}（${code}）`;
     mcPlay(out);
   }

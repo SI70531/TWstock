@@ -40,28 +40,28 @@
     const { rows, cash, total } = holdRows();
     if (!rows.length) return;
     const cost = rows.reduce((a, r) => a + r.cost, 0), mv = rows.reduce((a, r) => a + (ok(r.mv) ? r.mv : 0), 0), F = A.fmt;
-    el.innerHTML = `<div class="ltblwrap"><table class="mtbl ltbl"><thead><tr><th class="l">商品</th><th>股數</th><th>現價</th><th>市值</th><th>成本</th><th>損益</th><th>報酬率</th><th>權重</th><th></th></tr></thead><tbody>
+    TWDom.html(el, `<div class="ltblwrap"><table class="mtbl ltbl"><thead><tr><th class="l">商品</th><th>股數</th><th>現價</th><th>市值</th><th>成本</th><th>損益</th><th>報酬率</th><th>權重</th><th></th></tr></thead><tbody>
       ${rows.map(r => `<tr class="lrise"><td class="l nm"><b>${A.esc(r.name)}</b><span>${A.esc(r.code)}・${A.esc(r.ind)}${!ok(r.px) ? "・查無價格" : ok(r.manualPx) && r.manualPx > 0 ? "・手動價" : ""}</span></td>
         <td>${F(r.shares)}</td><td>${ok(r.px) ? F(r.px, A.dig(r.px)) : "—"}</td><td>${F(r.mv)}</td><td>${F(r.cost)}</td><td class="${A.tone(r.pnl)}">${A.signed(r.pnl, 0)}</td><td class="${A.tone(r.ret)}">${A.pct(r.ret)}</td><td>${ok(r.w) ? F(r.w, 1) + "%" : "—"}</td>
         <td><button type="button" class="lx" data-act="hdel" data-code="${A.esc(r.code)}" aria-label="刪除 ${A.esc(r.name)}">×</button></td></tr>`).join("")}
       </tbody><tfoot><tr><td class="l">合計（含現金 ${F(cash)}）</td><td></td><td></td><td>${F(mv)}</td><td>${F(cost)}</td><td class="${A.tone(mv - cost)}">${A.signed(mv - cost, 0)}</td><td class="${A.tone(mv - cost)}">${A.pct((mv / cost - 1) * 100)}</td><td>${F(total)}</td><td></td></tr></tfoot></table></div>
-      ${note("股價用證交所最新收盤（盤中為即時價）。興櫃股票在這裡查不到價格，請在「現價」欄手動填。損益未扣賣出時的手續費與證交稅。")}`;
+      ${note("股價用證交所最新收盤（盤中為即時價）。興櫃股票在這裡查不到價格，請在「現價」欄手動填。損益未扣賣出時的手續費與證交稅。")}`);
     /* concentration */
     const ws = rows.filter(r => ok(r.w)).map(r => r.w / 100).concat(total ? [cash / total] : []);
     const hhi = rows.filter(r => ok(r.w)).reduce((a, r) => a + (r.w / 100) ** 2, 0), top = rows.filter(r => ok(r.w)).sort((a, b) => b.w - a.w);
     const cap = +(get(K.pref, {}).cap || 25), over = top.filter(r => r.w > cap);
     const losers = rows.filter(r => r.ret <= -30);
-    $(".lconc").innerHTML = kv("最大單一持股", top[0] ? `${A.esc(top[0].name)} ${A.fmt(top[0].w, 1)}%` : "—", top[0] && top[0].w > cap ? "down" : "") +
+    TWDom.html($(".lconc"), kv("最大單一持股", top[0] ? `${A.esc(top[0].name)} ${A.fmt(top[0].w, 1)}%` : "—", top[0] && top[0].w > cap ? "down" : "") +
       kv("前三大合計", A.fmt(top.slice(0, 3).reduce((a, r) => a + r.w, 0), 1) + "%") +
       kv("有效持股數（1/HHI）", hhi ? A.fmt(1 / hhi, 1) + " 檔" : "—") + kv("現金比例", total ? A.fmt(cash / total * 100, 1) + "%" : "—") +
       kv("超過單檔上限 " + cap + "%", over.length ? over.map(r => A.esc(r.name)).join("、") : "無", over.length ? "down" : "") +
       kv("虧損超過 30% 的持股", losers.length ? losers.map(r => `${A.esc(r.name)} ${A.pct(r.ret)}`).join("、") : "無", losers.length ? "down" : "") +
-      (losers.length ? note("虧損很深的持股，值得回到交易日誌檢查：當初的停損條件是什麼？論點是否已經失效？這是檢查清單，不是賣出建議。") : "");
+      (losers.length ? note("虧損很深的持股，值得回到交易日誌檢查：當初的停損條件是什麼？論點是否已經失效？這是檢查清單，不是賣出建議。") : ""));
     const by = new Map(); rows.forEach(r => { if (ok(r.w)) by.set(r.ind, (by.get(r.ind) || 0) + r.w); });
     if (total && cash) by.set("現金", cash / total * 100);
     const list = [...by].sort((a, b) => b[1] - a[1]), mx = list.length ? list[0][1] : 1;
-    $(".lind").innerHTML = `<div class="lfig">${list.map(([k, v]) => `<div class="lbrow lrise"><span>${A.esc(k)}</span>${bar(v, mx, k === "現金" ? "cash" : "")}<b>${A.fmt(v, 1)}%</b></div>`).join("")}</div>` +
-      (list[0] && list[0][0] !== "現金" && list[0][1] > 40 ? note(`「${A.esc(list[0][0])}」占 ${A.fmt(list[0][1], 0)}%：同產業的股票常一起漲跌，分散效果比檔數看起來小。`) : "");
+    TWDom.html($(".lind"), `<div class="lfig">${list.map(([k, v]) => `<div class="lbrow lrise"><span>${A.esc(k)}</span>${bar(v, mx, k === "現金" ? "cash" : "")}<b>${A.fmt(v, 1)}%</b></div>`).join("")}</div>` +
+      (list[0] && list[0][0] !== "現金" && list[0][1] > 40 ? note(`「${A.esc(list[0][0])}」占 ${A.fmt(list[0][1], 0)}%：同產業的股票常一起漲跌，分散效果比檔數看起來小。`) : ""));
     watchIn(box());
   }
   async function holdRisk() {
@@ -90,7 +90,7 @@
     const plan = (name, rs, why) => { const sold = live.reduce((a, r, i) => a + (r.mv - rs[i].mv) * costRate(r), 0), invested = rs.reduce((a, r) => a + r.mv, 0), sl = -loss(rs, true);
       return `<tr class="lrise"><td class="l"><b>${name}</b><span class="sub"> ${why}</span></td><td>${A.fmt((total - invested) / total * 100, 1)}%</td><td>${A.fmt(Math.max(...rs.map(r => r.mv)) / total * 100, 1)}%</td><td class="down">−${A.fmt(sl)}</td><td>${A.fmt(sl / total * 100, 1)}%</td><td>${A.fmt(sold)}</td></tr>`; };
     const hm = live.map(r => r.code);
-    out.innerHTML = `
+    TWDom.html(out, `
       <div class="ltblwrap"><table class="mtbl ltbl"><thead><tr><th class="l">商品</th><th>β（對 0050）</th><th>年化波動</th><th>權重</th><th>跌 20%×β 損失</th></tr></thead><tbody>
       ${live.map(r => `<tr class="lrise"><td class="l nm"><b>${A.esc(r.name)}</b><span>${A.esc(r.code)}</span></td><td>${ok(r.beta) ? A.fmt(r.beta, 2) : "無法計算"}</td><td>${ok(r.vol) ? A.fmt(r.vol, 0) + "%" : "—"}</td><td>${A.fmt(r.w, 1)}%</td><td class="down">−${A.fmt(-r.mv * Math.max(-1, (ok(r.beta) ? Math.max(r.beta, 0.5) : 1) * shock))}</td></tr>`).join("")}
       </tbody></table></div>
@@ -102,7 +102,7 @@
       <div class="ltblwrap"><table class="mtbl ltbl"><thead><tr><th class="l">方案</th><th>現金</th><th>最大單檔</th><th>壓力損失</th><th>占總資產</th><th>賣出成本</th></tr></thead><tbody>
         ${plan("A 維持現狀", live, "")}${plan("B 單檔上限 " + Math.round(cap * 100) + "%", planCap, "超出部分轉現金")}${plan("C 壓到可承受損失內", planTol, f < 1 ? `每檔等比例減到 ${A.fmt(f * 100, 0)}%` : "現狀已在範圍內")}
       </tbody></table></div>
-      ${note(`限制：β 與相關係數只用最近約 ${A.fmt(mean(live.map(r => (series.get(r.code) || []).length)), 0)} 個交易日；市場急跌時相關性通常會升高，實際跌幅可能比估計更大。β 低於 0.5 以 0.5 計。0050 只是大盤的近似。賣出成本 = 賣出金額 ×（手續費 ${P.fee}%×${P.disc} 折 + 證交稅）。這是風險比較，不是買賣建議；賣出虧損部位會把帳面虧損變成實現虧損，要先回到你的投資論點判斷。`)}`;
+      ${note(`限制：β 與相關係數只用最近約 ${A.fmt(mean(live.map(r => (series.get(r.code) || []).length)), 0)} 個交易日；市場急跌時相關性通常會升高，實際跌幅可能比估計更大。β 低於 0.5 以 0.5 計。0050 只是大盤的近似。賣出成本 = 賣出金額 ×（手續費 ${P.fee}%×${P.disc} 折 + 證交稅）。這是風險比較，不是買賣建議；賣出虧損部位會把帳面虧損變成實現虧損，要先回到你的投資論點判斷。`)}`);
     msg.textContent = "完成。資料日期到 " + (series.get("0050") || []).slice(-1).map(c => iso(c[0]))[0];
     watchIn(out); drawIn(out);
   }

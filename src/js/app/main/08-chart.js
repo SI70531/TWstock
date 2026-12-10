@@ -143,18 +143,18 @@
   }
 
   /* the floating reading next to the pointer: date, OHLC, change against the day before, volume */
-  const ktip = document.createElement("div"); ktip.className = "ktip"; ktip.hidden = true;
+  const ktip = document.createElement("div"); ktip.className = "ktip"; TWDom.hide(ktip, true);
   function showTip(c, i, e, host) {
     const b = c.cs[i], prev = i > 0 ? c.cs[i - 1][4] : (c.off > 0 ? null : null), d = dig(b[4]);
     const ch = prev ? (b[4] / prev - 1) * 100 : NaN, t = tone(b[4] - (prev || b[1]));
-    ktip.innerHTML = `<b>${tLab(b[0], true)}</b><div><span>開</span><em>${fmt(b[1], d)}</em><span>高</span><em>${fmt(b[2], d)}</em><span>低</span><em>${fmt(b[3], d)}</em><span>收</span><em class="${t}">${fmt(b[4], d)}</em></div><p><i class="${tone(ch)}">${ok(ch) ? pct(ch) : ""}</i>　量 ${fmt(b[5])} 張</p>`;
-    ktip.hidden = false;
+    TWDom.html(ktip, `<b>${tLab(b[0], true)}</b><div><span>開</span><em>${fmt(b[1], d)}</em><span>高</span><em>${fmt(b[2], d)}</em><span>低</span><em>${fmt(b[3], d)}</em><span>收</span><em class="${t}">${fmt(b[4], d)}</em></div><p><i class="${tone(ch)}">${ok(ch) ? pct(ch) : ""}</i>　量 ${fmt(b[5])} 張</p>`);
+    TWDom.hide(ktip, false);
     const r = host.getBoundingClientRect(), x = e.clientX - r.left + host.scrollLeft, y = e.clientY - r.top, w = ktip.offsetWidth || 180;
     ktip.style.transform = `translate(${Math.round(Math.max(host.scrollLeft + 4, x + 16 + w > r.width + host.scrollLeft ? x - w - 16 : x + 16))}px, ${Math.round(clamp(y - 30, 4, r.height - 90))}px)`;
   }
   function chartInput(cb, box) {
     const read = () => $(".cread", box);
-    const idle = () => { const c = KV.c; if (!c) return; read().textContent = c.read(c.N - 1); c.unmark(); ktip.hidden = true; };
+    const idle = () => { const c = KV.c; if (!c) return; read().textContent = c.read(c.N - 1); c.unmark(); TWDom.hide(ktip, true); };
     const hover = e => { const c = KV.c; if (!c) return; const i = c.hit(e); c.mark(i, e); read().textContent = c.read(i); showTip(c, i, e, cb); };
     cb.addEventListener("pointerdown", e => {
       if (!KV.c || e.button > 0) return;
@@ -169,7 +169,7 @@
       const c = KV.c, d = KV.drag; if (!c) return;
       if (KV.pen) {
         const p = KV.pen, b = c.at(e);
-        if (p.g) p.g.remove();
+        if (p.g) TWDom.remove(p.g);
         p.g = lineEls(c, c.xOf(p.a.ai), c.yOf(p.a.price), c.xOf(b.ai), c.yOf(b.price), "pen");
         hover(e); return;
       }
@@ -185,7 +185,7 @@
     const up = e => {
       if (KV.pen) {
         const p = KV.pen, c = KV.c; KV.pen = null;
-        if (p.g) p.g.remove();
+        if (p.g) TWDom.remove(p.g);
         if (c && e && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 12) {
           const b = c.at(e), i1 = clamp(Math.round(p.a.ai), 0, c.all.length - 1), i2 = clamp(Math.round(b.ai), 0, c.all.length - 1);
           if (i1 !== i2) {

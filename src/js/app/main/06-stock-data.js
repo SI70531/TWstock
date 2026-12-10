@@ -99,12 +99,12 @@
     return XT.get(k);
   };
   function stockExtras(code, tok) {
-    const box = $("#dpStock"), rawPut = (cls, html, note) => { if (tok !== chartTok || code !== CODE) return; const c = $("." + cls, box); if (!c) return; $(".sxout", c).innerHTML = html; $(".sxn", c).textContent = note || ""; };
+    const box = $("#dpStock"), rawPut = (cls, html, note) => { if (tok !== chartTok || code !== CODE) return; const c = $("." + cls, box); if (!c) return; TWDom.html($(".sxout", c), html); $(".sxn", c).textContent = note || ""; };
     const miss = m => `<p class="sub">${m}</p>`, s0 = DB.by.get(code);
     /* the data cards (融資融券, 股權分散, 本益比, 財報, 法人) are shown together: one 讀取中… until every one of them has its data, then they all appear at once */
     const GRP = ["smg", "shd", "spe", "sfin", "sinst"], need = new Set(GRP); let hold = false;
-    const unhold = () => { if (!hold) return; hold = false; box.classList.remove("xhold"); $$(".xhmsg", box).forEach(n => n.remove()); if (tok === chartTok && code === CODE) rise(GRP.map(c => $("." + c, box)).filter(Boolean), 70); };
-    $$(".xhmsg", box).forEach(n => n.remove()); box.classList.remove("xhold");
+    const unhold = () => { if (!hold) return; hold = false; box.classList.remove("xhold"); $$(".xhmsg", box).forEach(n => TWDom.remove(n)); if (tok === chartTok && code === CODE) rise(GRP.map(c => $("." + c, box)).filter(Boolean), 70); };
+    $$(".xhmsg", box).forEach(n => TWDom.remove(n)); box.classList.remove("xhold");
     GRP.forEach(c => rawPut(c, miss("載入中…")));
     if (!s0 || !/^\d{4,6}[A-Z]?$/.test(code)) return;
     { const first = $(".smg", box); if (first && first.parentElement) { hold = true; box.classList.add("xhold"); first.insertAdjacentHTML("beforebegin", `<div class="dcard xhmsg"><p class="sub">讀取中…</p></div>`); setTimeout(unhold, 9000); } }
@@ -139,7 +139,7 @@
       const mx = Math.max(1, ...days.map(x => Math.abs(x.a))), c = v => (v > 0 ? "up" : v < 0 ? "down" : ""), n = v => (v > 0 ? "+" : "") + v.toLocaleString("zh-TW");
       const sum = k => days.reduce((t, x) => t + x[k], 0);
       put("sinst", `<div class="mgtbl itbl"><div class="mgh"><span>日期</span><span>外資</span><span>投信</span><span>自營商</span><span>合計</span><span></span></div>${days.slice().reverse().map(x => `<div><span>${esc(x.d.slice(5).replace("-", "/"))}</span><span class="${c(x.f)}">${n(x.f)}</span><span class="${c(x.t)}">${n(x.t)}</span><span class="${c(x.dl)}">${n(x.dl)}</span><b class="${c(x.a)}">${n(x.a)}</b><span class="ibar"><i class="${c(x.a)}" style="width:${Math.max(3, Math.abs(x.a) / mx * 100).toFixed(0)}%"></i></span></div>`).join("")}<div class="isum"><span>${days.length} 日合計</span><span class="${c(sum("f"))}">${n(sum("f"))}</span><span class="${c(sum("t"))}">${n(sum("t"))}</span><span class="${c(sum("dl"))}">${n(sum("dl"))}</span><b class="${c(sum("a"))}">${n(sum("a"))}</b><span></span></div></div>`, "單位：張");
-      setTimeout(() => { rise($$(".sinst .mgtbl > div:not(.mgh)"), 30); $$(".sinst .ibar i").forEach(b => b.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 650, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" })); }, 30);
+      setTimeout(() => { rise($$(".sinst .mgtbl > div:not(.mgh)"), 30); $$(".sinst .ibar i").forEach(b => TWDom.animate(b, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 650, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" })); }, 30);
     } catch (e) { put("sinst", miss("讀不到資料。")); }
   }
   /* 財報速覽: the last 8 quarters of EPS, gross margin and operating margin (FinMind's quarterly statements; ETFs have none) */
@@ -192,10 +192,10 @@
       };
       put("sfin", `<div class="fqgrid">${panel("EPS（元）", qs.map(q => q.eps), "col", "")}${panel("毛利率", qs.map(q => q.gm), "line", "%")}${panel("營業利益率", qs.map(q => q.om), "line", "%")}</div>`, "近 " + qs.length + " 季");
       setTimeout(() => {
-        $$(".fqgrid .fin-line:not([data-a])").forEach(l => { l.dataset.a = "1"; l.setAttribute("pathLength", "1"); l.style.strokeDasharray = "1"; l.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 900, easing: "cubic-bezier(.215,.61,.355,1)", fill: "backwards" }); });
-        $$(".fqgrid .fin-area:not([data-a])").forEach(a => { a.dataset.a = "1"; a.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 250, fill: "backwards" }); });
-        $$(".fqgrid .fin-b").forEach((b, i) => { if (b.dataset.a) return; b.dataset.a = "1"; b.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 80 * (i % 8) + 200, fill: "backwards" }); });
-        $$(".fqgrid rect.fin-up:not([data-a]), .fqgrid rect.fin-dn:not([data-a])").forEach((r, i) => { r.dataset.a = "1"; r.animate([{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }], { duration: 650, delay: 70 * (i % 8), easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }); });
+        $$(".fqgrid .fin-line:not([data-a])").forEach(l => { l.dataset.a = "1"; l.setAttribute("pathLength", "1"); l.style.strokeDasharray = "1"; TWDom.animate(l, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 900, easing: "cubic-bezier(.215,.61,.355,1)", fill: "backwards" }); });
+        $$(".fqgrid .fin-area:not([data-a])").forEach(a => { a.dataset.a = "1"; TWDom.animate(a, [{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 250, fill: "backwards" }); });
+        $$(".fqgrid .fin-b").forEach((b, i) => { if (b.dataset.a) return; b.dataset.a = "1"; TWDom.animate(b, [{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: 80 * (i % 8) + 200, fill: "backwards" }); });
+        $$(".fqgrid rect.fin-up:not([data-a]), .fqgrid rect.fin-dn:not([data-a])").forEach((r, i) => { r.dataset.a = "1"; TWDom.animate(r, [{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }], { duration: 650, delay: 70 * (i % 8), easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }); });
       }, 30);
     } catch (e) { put("sfin", miss("讀不到資料。")); }
   }
@@ -232,25 +232,25 @@
     q = String(q || "").trim(); if (q.length < 2) return;
     if (!s || !cs || cs.length < 30) { out.insertAdjacentHTML("afterbegin", `<p class="runmsg sub warn">這檔的歷史資料還不夠，無法回答。</p>`); return; }
     if (!DB.live) { out.insertAdjacentHTML("afterbegin", `<p class="runmsg sub warn">讀不到資料。</p>`); return; }
-    if (ASK.code !== code) { out.innerHTML = ""; ASK.code = code; }
-    $$(".runmsg", out).forEach(x => x.remove());
+    if (ASK.code !== code) { TWDom.html(out, ""); ASK.code = code; }
+    $$(".runmsg", out).forEach(x => TWDom.remove(x));
     const item = document.createElement("div"); item.className = "askitem";
-    item.innerHTML = `<div class="askq">${esc(q)}</div><div class="aska"><div class="aiwait"><i></i><i></i><i></i><i></i><i></i></div></div>`;
+    TWDom.html(item, `<div class="askq">${esc(q)}</div><div class="aska"><div class="aiwait"><i></i><i></i><i></i><i></i><i></i></div></div>`);
     out.insertBefore(item, out.firstChild); inp.value = ""; go.disabled = true;
     try {
       await Promise.all([loadFund(), loadChip()]);
-      const r = await fetch(WORKER + "/tw/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ d: DEVICE, code, name: s.name, q, facts: facts(cs) }) });
+      const r = await TWDom.fetch(WORKER + "/tw/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ d: DEVICE, code, name: s.name, q, facts: facts(cs) }) });
       const j = await r.json().catch(() => null);
       if (!r.ok || !j || !j.a) throw new Error(aiLimitMsg(j) || (j && j.error && /[一-鿿]/.test(j.error.message || "") ? j.error.message : "暫時沒有回應，過幾分鐘再試"));
-      $(".aska", item).innerHTML = `<p>${esc(j.a)}</p>${j.news && j.news.length ? `<details class="pmmore"><summary>參考的新聞</summary><div class="newslist">${newsHTML(j.news, null)}</div></details>` : ""}`;
+      TWDom.html($(".aska", item), `<p>${esc(j.a)}</p>${j.news && j.news.length ? `<details class="pmmore"><summary>參考的新聞</summary><div class="newslist">${newsHTML(j.news, null)}</div></details>` : ""}`);
     } catch (e) {
-      $(".aska", item).innerHTML = `<p class="sub warn">${/[一-鿿]/.test(e.message || "") ? esc(e.message) : "連不到分析服務，請稍後再試。"}</p>`;
+      TWDom.html($(".aska", item), `<p class="sub warn">${/[一-鿿]/.test(e.message || "") ? esc(e.message) : "連不到分析服務，請稍後再試。"}</p>`);
     }
     go.disabled = false;
     resSet("ask:" + code, out.innerHTML);
   }
   function askRestore(code) {
     const out = $("#dpStock .askout"); if (!out) return;
-    const o = resGet("ask:" + code); out.innerHTML = o && o.v ? o.v : ""; ASK.code = code;
+    const o = resGet("ask:" + code); TWDom.html(out, o && o.v ? o.v : ""); ASK.code = code;
   }
 

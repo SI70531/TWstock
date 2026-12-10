@@ -22,6 +22,9 @@ a file name is its place. Put new code in the part about the same thing; add a p
 between two numbers) for a new section.
 
 ### `src/js/boot/` — before the page exists
+- `dom.js` — `TWDom`: the only way scripts write HTML (`html`), show / hide (`hide`, `hidden`), animate,
+  remove and fetch. It holds the site-wide rules for those (1.5 s motion, no redraw of unchanged markup,
+  fade-out of popups, …). The browser's own objects are never changed; the build fails if a script uses them directly.
 - `settings.js` — the settings store (`TWSet`), accounts (`twAcct`), theme, the animation speed patch.
 - `login.js` — the sign-in card (`twLogin`).
 - `intro.js` — the opening intro; it waits for the data and then opens the site.
@@ -66,7 +69,7 @@ Data loading (`01`), live quotes (`02`), 總覽 (`03`, `10`), 分析 (`04`, `11`
 ## Rules for new code
 1. Find the area above and add to that file; make a new file only for a new menu or a new site-wide layer,
    and add it to `tools/build.py` and to this list.
-2. Do not patch another file's behaviour from outside (wrapping its functions, overriding its CSS with a
+2. Never change the browser's built-in objects (prototypes, `window.fetch`). Do not patch another file's behaviour from outside (wrapping its functions, overriding its CSS with a
    later, stronger selector). Change the code where the behaviour lives.
 3. Shared helpers belong in `core/`, not copied into each file.
 4. Commit messages are in English.

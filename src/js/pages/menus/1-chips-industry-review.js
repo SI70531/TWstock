@@ -25,13 +25,13 @@
   const nm = c => { const s = A.DB.by.get(c); return s ? s.name : c; };
   const lots = v => Number(v).toLocaleString("zh-TW");
   const sg = v => (v > 0 ? "+" : "") + lots(v);
-  const grow = (el, to) => el.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 700, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
+  const grow = (el, to) => TWDom.animate(el, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 700, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
 
   /* ---------------- 籌碼 ---------------- */
   const MG = { k: "fu", data: null, loading: false };
   function buildChip() {
     const panel = $("#dpChip"); if (!panel) return;
-    panel.innerHTML = `<div class="nwgrid"></div>`;
+    TWDom.html(panel, `<div class="nwgrid"></div>`);
     const grid = $(".nwgrid", panel);
     const temp = $(".xtempcard"); if (temp) { temp.classList.add("wide"); grid.appendChild(temp); }
     [$(".ft"), $(".bd-strk")].forEach(c => c && grid.appendChild(c));
@@ -45,41 +45,41 @@
     if (window.ResizeObserver) new ResizeObserver(() => A.segMark(seg)).observe(seg);
     mg.addEventListener("click", e => { const r = e.target.closest(".instrow"); if (r) A.openStock(r.dataset.code); });
     const flag = $(".bd-flag"); if (flag) { flag.classList.add("wide"); grid.appendChild(flag); }
-    const b2 = $(".board2"); if (b2 && !b2.children.length) b2.remove();
+    const b2 = $(".board2"); if (b2 && !b2.children.length) TWDom.remove(b2);
     /* 股票 → 排行: the day's biggest gainers and losers, moved from 總覽 */
     const dl = $("#dpList"), up = $(".bd-up"), dn = $(".bd-down");
     if (dl && up && dn) {
-      const rk = document.createElement("div"); rk.className = "dcard rk"; rk.dataset.sub = "rk"; rk.hidden = true;
-      rk.innerHTML = `<div class="rkgrid"></div>`; [up, dn].forEach(c => { c.classList.remove("dcard"); $(".rkgrid", rk).appendChild(c); });
+      const rk = document.createElement("div"); rk.className = "dcard rk"; rk.dataset.sub = "rk"; TWDom.hide(rk, true);
+      TWDom.html(rk, `<div class="rkgrid"></div>`); [up, dn].forEach(c => { c.classList.remove("dcard"); $(".rkgrid", rk).appendChild(c); });
       const mkt = $(".mkt", dl); (mkt || dl.lastElementChild).after(rk);
       rk.addEventListener("click", e => { const r = e.target.closest("[data-code]"); if (r) A.openStock(r.dataset.code, r); });
     }
-    const bd = $("#dpOverview > .board:not(.board2)"); if (bd && !bd.children.length) bd.remove();
+    const bd = $("#dpOverview > .board:not(.board2)"); if (bd && !bd.children.length) TWDom.remove(bd);
   }
   async function mgLoad() {
     if (MG.loading) return; MG.loading = true;
     try { MG.data = await A.J(`${A.worker}/tw/margintop`); mgPaint(true); }
-    catch (e) { MG.data = null; { const el = $(".mgout"); if (el) el.innerHTML = `<p class="sub">融資融券排行讀不到資料（${A.esc(A.whyOf(e))}）。</p>`; } }
+    catch (e) { MG.data = null; { const el = $(".mgout"); if (el) TWDom.html(el, `<p class="sub">融資融券排行讀不到資料（${A.esc(A.whyOf(e))}）。</p>`); } }
     finally { MG.loading = false; }
   }
   function mgPaint(animate) {
     const D = MG.data, card = $(".mg"); if (!D || !card) return;
     $(".mgday", card).textContent = String(D.day).slice(5).replace("-", "/") + "・單位：張";
     const T = D.total || {}, tile = (t, v, c) => `<div><span>${t}</span><b>${lots(Math.round(v))}</b><i class="${c > 0 ? "up" : c < 0 ? "down" : ""}">${c ? sg(Math.round(c)) : "0"}</i></div>`;
-    $(".mgsum", card).innerHTML = tile("全市場融資餘額", T.fin || 0, T.finChg) + tile("全市場融券餘額", T.sht || 0, T.shtChg);
+    TWDom.html($(".mgsum", card), tile("全市場融資餘額", T.fin || 0, T.finChg) + tile("全市場融券餘額", T.sht || 0, T.shtChg));
     const key = { fu: "finUp", fd: "finDown", su: "shtUp", sd: "shtDown" }[MG.k], isFin = MG.k[0] === "f", rows = D[key] || [];
     const mx = Math.max(1, ...rows.map(r => Math.abs(r[isFin ? 2 : 4])));
-    $(".mgout", card).innerHTML = rows.length ? rows.map(r => {
+    TWDom.html($(".mgout", card), rows.length ? rows.map(r => {
       const chg = r[isFin ? 2 : 4], bal = r[isFin ? 1 : 3], s = A.DB.by.get(r[0]);
       return `<button type="button" class="instrow mgrow" data-code="${A.esc(r[0])}"><span class="nm"><b>${A.esc(nm(r[0]))}</b><em>${A.esc(r[0])}${s && Number.isFinite(s.pct) ? "・" + A.pct(s.pct) : ""}</em></span><span class="mgbar"><i class="${chg > 0 ? "up" : "down"}" style="width:${Math.max(4, Math.abs(chg) / mx * 100).toFixed(0)}%"></i></span><span class="rr"><b class="${chg > 0 ? "up" : "down"}">${sg(chg)}</b><i>餘額 ${lots(bal)}</i></span></button>`;
-    }).join("") : `<p class="sub">沒有資料。</p>`;
+    }).join("") : `<p class="sub">沒有資料。</p>`);
     if (animate) { A.rise($$(".mgrow", card), 28); $$(".mgbar i", card).forEach(grow); A.rise($$(".mgsum > div", card), 60); }
   }
 
   /* ---------------- 產業 ---------------- */
   function buildInd() {
     const panel = $("#dpInd"); if (!panel) return;
-    panel.innerHTML = `<div class="nwgrid"></div>`;
+    TWDom.html(panel, `<div class="nwgrid"></div>`);
     const grid = $(".nwgrid", panel);
     grid.insertAdjacentHTML("beforeend", `<div class="dcard bd-heat wide"><div class="bd-h"><h3>類股熱力圖</h3><span class="sub bd-n"></span></div><div class="hmsel"></div><div class="hm"></div></div>
       <div class="dcard rot wide"><div class="aihead"><div><h3>產業輪動</h3></div><span class="sub rotn"></span></div>
@@ -89,21 +89,21 @@
     /* the three views of the sectors live in one card, one at a time */
     const box = document.createElement("div"); box.className = "dcard indx wide";
     const VIEWS = [["heat", "熱力圖", ".bd-heat"], ["rot", "輪動", ".rot"], ["ir", "強弱排行", ".ir"]];
-    box.innerHTML = `<div class="aihead"><div><h3>產業</h3></div><div class="hmseg indseg" role="group" aria-label="產業檢視">${VIEWS.map(([k, l]) => `<button type="button" data-iv="${k}" aria-pressed="false">${l}</button>`).join("")}<i></i></div></div><div class="indpanes"></div>`;
+    TWDom.html(box, `<div class="aihead"><div><h3>產業</h3></div><div class="hmseg indseg" role="group" aria-label="產業檢視">${VIEWS.map(([k, l]) => `<button type="button" data-iv="${k}" aria-pressed="false">${l}</button>`).join("")}<i></i></div></div><div class="indpanes"></div>`);
     grid.prepend(box);
     const panes = $(".indpanes", box), iseg = $(".indseg", box);
-    VIEWS.forEach(([k, , sel]) => { const c = $(sel, grid); if (!c) return; c.classList.remove("dcard", "wide"); c.classList.add("indpane"); c.dataset.iv = k; const h = $(":scope > .bd-h h3, :scope > .aihead h3", c); if (h) h.remove(); panes.appendChild(c); });
+    VIEWS.forEach(([k, , sel]) => { const c = $(sel, grid); if (!c) return; c.classList.remove("dcard", "wide"); c.classList.add("indpane"); c.dataset.iv = k; const h = $(":scope > .bd-h h3, :scope > .aihead h3", c); if (h) TWDom.remove(h); panes.appendChild(c); });
     const ivShow = (k, anim) => {
       const order = VIEWS.map(v => v[0]), prev = box.dataset.v || k, dir = order.indexOf(k) >= order.indexOf(prev) ? 1 : -1; box.dataset.v = k; A.store.set("twnew-indv", k);
       $$("[data-iv]", iseg).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.iv === k)));
-      $$(".indpane", panes).forEach(c => { const on = c.dataset.iv === k; c.hidden = !on; if (on && anim) c.animate([{ opacity: 0, transform: `translateX(${dir * 40}px)` }, { opacity: 1, transform: "none" }], { duration: 360, easing: "cubic-bezier(.16,1,.3,1)" }); });
+      $$(".indpane", panes).forEach(c => { const on = c.dataset.iv === k; TWDom.hide(c, !on); if (on && anim) TWDom.animate(c, [{ opacity: 0, transform: `translateX(${dir * 40}px)` }, { opacity: 1, transform: "none" }], { duration: 360, easing: "cubic-bezier(.16,1,.3,1)" }); });
       requestAnimationFrame(() => { A.segMark(iseg); if (k === "heat") { A.paintHeat(anim); } else if (k === "rot") rotPaint(anim); else irPaint(anim); });
     };
     iseg.addEventListener("click", e => { const b = e.target.closest("[data-iv]"); if (b) { ivShow(b.dataset.iv, true); A.navSync(); } });
     if (window.ResizeObserver) new ResizeObserver(() => A.segMark(iseg)).observe(iseg);
     ivShow(VIEWS.some(v => v[0] === A.store.get("twnew-indv", "heat")) ? A.store.get("twnew-indv", "heat") : "heat", false);
     A.subRoute("dpInd", "heat", () => box.dataset.v, k => { if (VIEWS.some(v => v[0] === k)) ivShow(k, false); });
-    const gp = $(".gp"); if (gp) { gp.removeAttribute("data-sub"); gp.hidden = false; grid.appendChild(gp); }
+    const gp = $(".gp"); if (gp) { gp.removeAttribute("data-sub"); TWDom.hide(gp, false); grid.appendChild(gp); }
     grid.insertAdjacentHTML("beforeend", `<div class="dcard gpm"><div class="aihead"><div><h3>族群內領漲／領跌</h3></div><span class="sub">上方族群成員的個股前後 8 名</span></div><div class="gpmout"></div></div>`);
     $(".gpm", grid).addEventListener("click", e => { const m = e.target.closest("[data-code]"); if (m) A.openStock(m.dataset.code); });
     const rot = $(".rot", grid), rseg = $(".rotseg", rot);
@@ -111,7 +111,7 @@
     if (window.ResizeObserver) new ResizeObserver(() => A.segMark(rseg)).observe(rseg);
     const hm = $(".hm", grid);
     hm.addEventListener("pointermove", e => { if (!$(".hmcard", hm)) A.heatTip(e); A.heatFocus(e); });
-    hm.addEventListener("pointerleave", e => { const t = $(".hmtip", hm); if (t) t.hidden = true; A.heatFocus(e); });
+    hm.addEventListener("pointerleave", e => { const t = $(".hmtip", hm); if (t) TWDom.hide(t, true); A.heatFocus(e); });
     $(".ir", grid).addEventListener("click", e => {
       const m = e.target.closest("[data-code]"); if (m) { A.openStock(m.dataset.code); return; }
       const h = e.target.closest(".gphead"); if (h) h.parentElement.classList.toggle("open");
@@ -122,7 +122,7 @@
   async function rotLoad() {
     if (ROT.loading) return; ROT.loading = true;
     try { ROT.data = await A.J(`${A.worker}/tw/sectorhist`); rotPaint(true); }
-    catch (e) { ROT.data = null; { const el = $(".rotout"); if (el) el.innerHTML = `<p class="sub">產業輪動讀不到資料（${A.esc(A.whyOf(e))}）。</p>`; } }
+    catch (e) { ROT.data = null; { const el = $(".rotout"); if (el) TWDom.html(el, `<p class="sub">產業輪動讀不到資料（${A.esc(A.whyOf(e))}）。</p>`); } }
     finally { ROT.loading = false; }
   }
   function rotPaint(animate) {
@@ -132,25 +132,25 @@
     $(".rotn").textContent = `${days[days.length - N].slice(5).replace("-", "/")} – ${days[days.length - 1].slice(5).replace("-", "/")}`;
     const cell = p => { const v = p == null ? 0 : p, a = Math.min(1, Math.abs(v) / 3), c = v >= 0 ? "var(--color-up)" : "var(--color-down)"; return `<i class="rc" style="background:color-mix(in oklab, ${c} ${(6 + a * 40).toFixed(0)}%, transparent)">${Math.abs(v) >= 0.05 ? (v > 0 ? "+" : "") + v.toFixed(1) : "0"}</i>`; };
     const mx = Math.max(1, ...rows.map(r => Math.abs(r.c)));
-    el.innerHTML = `<div class="rothead"><span></span><span class="rdays">${days.slice(-N).map(d => `<em>${d.slice(8)}</em>`).join("")}</span><span>累計</span></div>` + rows.map(r => `<div class="rotrow"><b>${A.esc(r.n.replace(/(?<!工)業$/, ""))}</b><span class="rdays">${r.d.slice(-N).map(cell).join("")}</span><span class="rcum ${A.tone(r.c)}">${A.pct(r.c)}</span></div>`).join("");
-    if (animate) { A.rise($$(".rotrow", el), 18); $$(".rc", el).forEach((c, i) => c.animate([{ opacity: 0, transform: "scale(.4)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: 120 + (i % 20) * 14, easing: "cubic-bezier(.2,.9,.3,1.2)", fill: "backwards" })); }
+    TWDom.html(el, `<div class="rothead"><span></span><span class="rdays">${days.slice(-N).map(d => `<em>${d.slice(8)}</em>`).join("")}</span><span>累計</span></div>` + rows.map(r => `<div class="rotrow"><b>${A.esc(r.n.replace(/(?<!工)業$/, ""))}</b><span class="rdays">${r.d.slice(-N).map(cell).join("")}</span><span class="rcum ${A.tone(r.c)}">${A.pct(r.c)}</span></div>`).join(""));
+    if (animate) { A.rise($$(".rotrow", el), 18); $$(".rc", el).forEach((c, i) => TWDom.animate(c, [{ opacity: 0, transform: "scale(.4)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: 120 + (i % 20) * 14, easing: "cubic-bezier(.2,.9,.3,1.2)", fill: "backwards" })); }
   }
   function irPaint(animate) {
     const el = $(".irout"); if (!el) return;
     const groups = A.heatGroups ? A.heatGroups() : [];
-    if (!groups.length) { el.innerHTML = `<p class="sub">${A.DB.live ? "產業分類還沒發布，稍後會出現。" : "讀不到資料。"}</p>`; return; }
+    if (!groups.length) { TWDom.html(el, `<p class="sub">${A.DB.live ? "產業分類還沒發布，稍後會出現。" : "讀不到資料。"}</p>`); return; }
     const open = new Set($$(".ir .gpg.open .gpname").map(x => x.textContent)), tot = groups.reduce((a, g) => a + g.val, 0);
     const gs = groups.filter(g => g.list.length >= 3).sort((a, b) => b.pct - a.pct), mx = Math.max(0.5, ...gs.map(g => Math.abs(g.pct)));
     const html = gs.map(g => `<div class="gpg${open.has(g.name) ? " open" : ""}"><button type="button" class="gphead"><span class="gpname">${A.esc(g.name)}</span><span class="gpbar"><i class="${A.tone(g.pct)}" style="width:${Math.max(4, Math.abs(g.pct) / mx * 100).toFixed(0)}%"></i></span><b class="${A.tone(g.pct)}">${A.pct(g.pct)}</b><em>${g.up}/${g.list.length} 漲・${(g.val / tot * 100).toFixed(0)}%</em></button><div class="gpmem">${g.list.slice().sort((a, b) => b.price * b.vol - a.price * a.vol).slice(0, 8).map(s => `<button type="button" data-code="${A.esc(s.code)}"><span>${A.esc(s.name)}</span><i class="${A.tone(s.pct)}">${A.pct(s.pct)}</i></button>`).join("")}</div></div>`).join("");
-    if (el.dataset.h === html) return; el.dataset.h = html; el.innerHTML = html;
+    if (el.dataset.h === html) return; el.dataset.h = html; TWDom.html(el, html);
     if (animate) { A.rise($$(".gpg", el), 22); $$(".gpbar i", el).forEach(grow); }
   }
   function gpmPaint(animate) {
     const el = $(".gpmout"); if (!el) return;
-    if (!A.DB.live || !A.DB.list.length) { el.innerHTML = `<p class="sub">讀不到資料。</p>`; return; }
+    if (!A.DB.live || !A.DB.list.length) { TWDom.html(el, `<p class="sub">讀不到資料。</p>`); return; }
     const M = A.groupMovers(), col = (t, arr) => `<div class="instcol"><h4>${t}</h4>${arr.map(({ s, g }) => `<button type="button" class="instrow" data-code="${A.esc(s.code)}"><span class="nm"><b>${A.esc(s.name)}</b><em>${A.esc(s.code)}・${A.esc(g)}</em></span><span class="rr ${A.tone(s.pct)}">${A.fmt(s.price, A.dig(s.price))}<i>${A.pct(s.pct)}</i></span></button>`).join("")}</div>`;
     const html = `<div class="instcols">${col("領漲", M.up)}${col("領跌", M.down)}</div>`;
-    if (el.dataset.h === html) return; el.dataset.h = html; el.innerHTML = html;
+    if (el.dataset.h === html) return; el.dataset.h = html; TWDom.html(el, html);
     if (animate) A.rise($$(".instrow", el), 18);
   }
   function paintInd(animate) {
@@ -168,24 +168,24 @@
   async function rvLoad() {
     if (RV.loading) return; RV.loading = true;
     try { const j = await A.J(`${A.worker}/tw/review`); RV.rows = Array.isArray(j.rows) ? j.rows : []; rvPaint(true); }
-    catch (e) { RV.rows = null; { const el = $(".rvwout"); if (el) el.innerHTML = `<p class="sub">每日對帳讀不到資料（${A.esc(A.whyOf(e))}）。</p>`; } }
+    catch (e) { RV.rows = null; { const el = $(".rvwout"); if (el) TWDom.html(el, `<p class="sub">每日對帳讀不到資料（${A.esc(A.whyOf(e))}）。</p>`); } }
     finally { RV.loading = false; }
   }
   const mark = h => (h == null ? "—" : h ? "✓" : "✗");
   function rvPaint(animate) {
     const el = $(".rvwout"), R = (RV.rows || []).slice().sort((a, b) => (a.day < b.day ? 1 : -1)); if (!el) return;
     $(".rvwn").textContent = R.length ? `累計 ${R.length} 個交易日` : "";
-    if (!R.length) { el.innerHTML = `<p class="sub">還沒有紀錄</p>`; return; }
+    if (!R.length) { TWDom.html(el, `<p class="sub">還沒有紀錄</p>`); return; }
     const rate = (arr, f) => { const a = arr.filter(x => f(x) != null); const h = a.filter(x => f(x)).length; return { n: a.length, h, p: a.length ? h / a.length * 100 : null }; };
     const o = rate(R, x => x.open && x.open.hit), c = rate(R, x => x.close && x.close.hit);
     const last10 = R.slice(0, 10), o10 = rate(last10, x => x.open && x.open.hit), c10 = rate(last10, x => x.close && x.close.hit);
     let streak = 0; for (const x of R) { const hs = [x.open && x.open.hit, x.close && x.close.hit].filter(v => v != null); if (hs.length && hs.every(Boolean)) streak++; else break; }
     const tile = (t, r, r10) => `<div class="rvt"><span>${t}</span><b>${r.p == null ? "—" : r.p.toFixed(0) + "%"}</b><i style="--w:${(r.p || 0).toFixed(0)}%"></i></div>`;
-    el.innerHTML = `<div class="rvtiles">${tile("開盤方向命中", o, o10)}${tile("收盤紅黑命中", c, c10)}<div class="rvt"><span>連續全中</span><b>${streak} 天</b></div></div>
+    TWDom.html(el, `<div class="rvtiles">${tile("開盤方向命中", o, o10)}${tile("收盤紅黑命中", c, c10)}<div class="rvt"><span>連續全中</span><b>${streak} 天</b></div></div>
       <div class="mwrap"><table class="mtbl rvtbl"><thead><tr><th class="l">日期</th><th>開盤預測</th><th>實際跳空</th><th><span class="sr-only">開盤結果</span></th><th>收盤預測</th><th>實際漲跌</th><th><span class="sr-only">收盤結果</span></th></tr></thead><tbody>${R.slice(0, 30).map(x => {
         const op = x.open, cl = x.close;
         return `<tr><td class="l">${A.esc(String(x.day).slice(5).replace("-", "/"))}</td><td>${op ? A.esc(op.call) : "—"}</td><td>${op && op.actual != null ? (op.actual > 0 ? "+" : "") + Math.round(op.actual) + " 點" : "—"}</td><td class="${op && op.hit != null ? (op.hit ? "up" : "down") : ""}">${mark(op && op.hit)}</td><td>${cl ? A.esc(cl.call) : "—"}</td><td>${cl && cl.actual != null ? A.pct(cl.actual) : "—"}</td><td class="${cl && cl.hit != null ? (cl.hit ? "up" : "down") : ""}">${mark(cl && cl.hit)}</td></tr>`;
-      }).join("")}</tbody></table></div>`;
+      }).join("")}</tbody></table></div>`);
     if (animate) { A.rise($$(".rvt", el), 70); $$(".rvt i", el).forEach(grow); A.rise($$(".rvtbl tbody tr", el).slice(0, 14), 24, 200); }
   }
 
@@ -240,7 +240,7 @@
   function bsMount(host) {
     if (BC.host === host) return;
     BC.host = host; BC.w = 0;
-    host.innerHTML = `<div class="bsch"><span class="sub">價差走勢</span><span class="chips bsr"><span class="clab">區間</span><button type="button" class="chip" data-r="s">本盤</button><button type="button" class="chip" data-r="d">一天</button></span></div><div class="bscw"><svg class="bsc" aria-hidden="true"></svg><div class="bstip" hidden></div></div><div class="bsrng"></div>`;
+    TWDom.html(host, `<div class="bsch"><span class="sub">價差走勢</span><span class="chips bsr"><span class="clab">區間</span><button type="button" class="chip" data-r="s">本盤</button><button type="button" class="chip" data-r="d">一天</button></span></div><div class="bscw"><svg class="bsc" aria-hidden="true"></svg><div class="bstip" hidden></div></div><div class="bsrng"></div>`);
     const wrap = host.querySelector(".bscw"), svg = host.querySelector("svg"), tip = host.querySelector(".bstip");
     const zoom = (k, cx) => { if (bsPts.length < 2) return; const [va, vb] = bsView(), [f0, f1] = bsFull(), sp = vb - va, ns = Math.max(60000, Math.min(f1 - f0, sp * k)); if (ns === sp) return; const fr = Math.max(0, Math.min(1, cx == null ? .5 : cx)); const tc = va + sp * fr; BC.a = Math.max(f0, Math.min(tc - ns * fr, f1 - ns)); BC.b = BC.a + ns; bsDraw(false); };
     host.addEventListener("click", e => { const rb = e.target.closest("[data-r]"); if (rb) { if (bsPts.length < 2) return; const [f0, f1] = bsFull(); BC.a = BC.b = null; BC.day = rb.dataset.r === "d"; bsDraw(true); return; } const b = e.target.closest("[data-z]"); if (!b) return; if (b.dataset.z === "all") { BC.a = BC.b = null; bsDraw(true); } else zoom(b.dataset.z === "in" ? 1 / 1.6 : 1.6); });
@@ -250,24 +250,24 @@
     const hover = e => {
       if (bsPts.length < 2 || BC.w <= 0) return; const [va, vb] = bsView(), f = Math.max(0, Math.min(1, frac(e))), t = va + (vb - va) * f;
       let k = 0, best = 1e18; bsPts.forEach((p, i) => { const dd = Math.abs(p.t - t); if (dd < best) { best = dd; k = i; } });
-      const p = bsPts[k], x = BC.pl + (p.t - va) / (vb - va) * (BC.w - BC.pl - BC.pr), g = svg.querySelector(".bshv"); if (!g || p.t < va || p.t > vb) { if (g) g.setAttribute("opacity", "0"); tip.hidden = true; return; }
+      const p = bsPts[k], x = BC.pl + (p.t - va) / (vb - va) * (BC.w - BC.pl - BC.pr), g = svg.querySelector(".bshv"); if (!g || p.t < va || p.t > vb) { if (g) g.setAttribute("opacity", "0"); TWDom.hide(tip, true); return; }
       const yy = +g.dataset.y0 + 0, [lo, hi] = [+g.dataset.lo, +g.dataset.hi], y = BC.pt + (hi - p.v) / (hi - lo) * (BC.h - BC.pt - BC.pb);
       g.setAttribute("opacity", "1"); g.querySelector("line").setAttribute("x1", x); g.querySelector("line").setAttribute("x2", x); const c = g.querySelector("circle"); c.setAttribute("cx", x); c.setAttribute("cy", y);
-      tip.hidden = false; tip.textContent = bsTime(p.t, true) + "　" + bsSigned(p.v, 2) + " 點"; const tw = tip.offsetWidth; tip.style.left = Math.max(4, Math.min(BC.w - tw - 4, x - tw / 2)) + "px";
+      TWDom.hide(tip, false); tip.textContent = bsTime(p.t, true) + "　" + bsSigned(p.v, 2) + " 點"; const tw = tip.offsetWidth; tip.style.left = Math.max(4, Math.min(BC.w - tw - 4, x - tw / 2)) + "px";
     };
     wrap.addEventListener("pointermove", e => { if (BC.ptr.has(e.pointerId)) BC.ptr.set(e.pointerId, e); if (BC.ptr.size === 2) { const [p, q] = [...BC.ptr.values()], d = Math.hypot(p.clientX - q.clientX, p.clientY - q.clientY); if (BC.pinch) { zoom(BC.pinch / d, frac({ clientX: (p.clientX + q.clientX) / 2 })); } BC.pinch = d; return; } if (BC.drag && e.pointerType !== "mouse" || (BC.drag && e.buttons)) { const [va, vb] = bsView(), [f0, f1] = bsFull(), dt = -(e.clientX - BC.drag.x) / Math.max(1, BC.w - BC.pl - BC.pr) * (vb - va); if (Math.abs(e.clientX - BC.drag.x) > 2) { const sp = vb - va, a = Math.max(f0, Math.min(BC.drag.a + dt, f1 - sp)); BC.a = a; BC.b = a + sp; bsDraw(false); } } hover(e); });
     wrap.addEventListener("pointerdown", e => { BC.ptr.set(e.pointerId, e); BC.pinch = 0; const [va] = bsView(); BC.drag = { x: e.clientX, a: va }; try { wrap.setPointerCapture(e.pointerId); } catch (er) {} hover(e); });
-    const up = e => { BC.ptr.delete(e.pointerId); BC.pinch = 0; BC.drag = null; if (e.pointerType !== "mouse") { const g = svg.querySelector(".bshv"); if (g) g.setAttribute("opacity", "0"); tip.hidden = true; } };
+    const up = e => { BC.ptr.delete(e.pointerId); BC.pinch = 0; BC.drag = null; if (e.pointerType !== "mouse") { const g = svg.querySelector(".bshv"); if (g) g.setAttribute("opacity", "0"); TWDom.hide(tip, true); } };
     wrap.addEventListener("pointerup", up); wrap.addEventListener("pointercancel", up);
-    wrap.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !BC.ptr.size) { const g = svg.querySelector(".bshv"); if (g) g.setAttribute("opacity", "0"); tip.hidden = true; } });
+    wrap.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !BC.ptr.size) { const g = svg.querySelector(".bshv"); if (g) g.setAttribute("opacity", "0"); TWDom.hide(tip, true); } });
     if (window.ResizeObserver) new ResizeObserver(() => { if (wrap.clientWidth !== BC.w) bsDraw(false); }).observe(wrap);
     if (window.IntersectionObserver) { let out = 0; new IntersectionObserver(es => es.forEach(en => { if (!en.isIntersecting) { if (!(window.twShifting && window.twShifting())) out = performance.now(); } else if (out && performance.now() - out > 100) { out = 0; bsDraw(true); } }), { threshold: 0.1 }).observe(host); }
   }
   function bsDraw(animate) {
     const host = BC.host; if (!host || !host.isConnected) return; const wrap = host.querySelector(".bscw"), svg = host.querySelector("svg"), rng = host.querySelector(".bsrng");
-    if (bsPts.length < 2) { svg.innerHTML = ""; svg.setAttribute("hidden", ""); let m = wrap.querySelector(".bswait"); if (!m) { m = document.createElement("p"); m.className = "sub bswait"; wrap.appendChild(m); } m.textContent = "記錄中：價差變動後會畫出走勢。"; rng.textContent = ""; return; }
-    { const m = wrap.querySelector(".bswait"); if (m) m.remove(); svg.removeAttribute("hidden"); }
-    const tp = wrap.querySelector(".bstip"); if (tp) tp.hidden = true;
+    if (bsPts.length < 2) { TWDom.html(svg, ""); svg.setAttribute("hidden", ""); let m = wrap.querySelector(".bswait"); if (!m) { m = document.createElement("p"); m.className = "sub bswait"; wrap.appendChild(m); } m.textContent = "記錄中：價差變動後會畫出走勢。"; rng.textContent = ""; return; }
+    { const m = wrap.querySelector(".bswait"); if (m) TWDom.remove(m); svg.removeAttribute("hidden"); }
+    const tp = wrap.querySelector(".bstip"); if (tp) TWDom.hide(tp, true);
     { const [f0, f1] = bsFull(), [a, b] = bsView(), full = BC.a == null ? BC.day : a <= f0 + 1000 && b >= f1 - 1000, def = BC.a == null && !BC.day; host.querySelectorAll("[data-r]").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.r === "d" ? full : def))); }
     const W = wrap.clientWidth; if (!(W > 40)) return; BC.w = W; const H = BC.h, pl = BC.pl, pr = BC.pr, pt = BC.pt, pb = BC.pb, pw = W - pl - pr, ph = H - pt - pb;
     const [va, vb] = bsView(), sp = vb - va, X = t => pl + (t - va) / sp * pw;
@@ -286,16 +286,16 @@
     let area = "", line = ""; segs.forEach(g => { if (g.length < 2) { line += `<circle cx="${X(g[0].t).toFixed(1)}" cy="${Y(g[0].v).toFixed(1)}" r="2.5" class="dt ${cls}"/>`; return; } const d = g.map((p, i) => (i ? "L" : "M") + X(p.t).toFixed(1) + " " + Y(p.v).toFixed(1)).join(""); line += `<path d="${d}" class="ln ${cls}"/>`; area += `<path d="${d}L${X(g[g.length - 1].t).toFixed(1)} ${H - pb}L${X(g[0].t).toFixed(1)} ${H - pb}Z" class="ar ${cls}"/>`; });
     const lx = X(last.t), ly = Y(last.v);
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("width", W); svg.setAttribute("height", H);
-    svg.innerHTML = `<defs><clipPath id="bsclip"><rect x="${pl}" y="${pt - 2}" width="${pw}" height="${ph + 4}"/></clipPath></defs>${grid}${xt}<g clip-path="url(#bsclip)"><g class="bsln">${area}${line}</g></g>${lx >= pl && lx <= W - pr ? `<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="4.5" class="dt ${cls}"/>` : ""}<g class="bshv" opacity="0" data-lo="${lo}" data-hi="${hi}"><line y1="${pt}" y2="${H - pb}"/><circle r="4.5" class="${cls}"/></g>`;
+    TWDom.html(svg, `<defs><clipPath id="bsclip"><rect x="${pl}" y="${pt - 2}" width="${pw}" height="${ph + 4}"/></clipPath></defs>${grid}${xt}<g clip-path="url(#bsclip)"><g class="bsln">${area}${line}</g></g>${lx >= pl && lx <= W - pr ? `<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="4.5" class="dt ${cls}"/>` : ""}<g class="bshv" opacity="0" data-lo="${lo}" data-hi="${hi}"><line y1="${pt}" y2="${H - pb}"/><circle r="4.5" class="${cls}"/></g>`);
     const all = bsPts.reduce((m, p) => ({ lo: p.v < m.lo.v ? p : m.lo, hi: p.v > m.hi.v ? p : m.hi }), { lo: bsPts[0], hi: bsPts[0] });
-    rng.innerHTML = `<span>最低 <b>${bsSigned(all.lo.v, 2)}</b>（${bsTime(all.lo.t)}）</span><span>最高 <b>${bsSigned(all.hi.v, 2)}</b>（${bsTime(all.hi.t)}）</span>`;
-    if (animate) { const g = svg.querySelector(".bsln"); if (g && g.animate) g.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 750, easing: "cubic-bezier(.3,.7,.3,1)" }); }
+    TWDom.html(rng, `<span>最低 <b>${bsSigned(all.lo.v, 2)}</b>（${bsTime(all.lo.t)}）</span><span>最高 <b>${bsSigned(all.hi.v, 2)}</b>（${bsTime(all.hi.t)}）</span>`);
+    if (animate) { const g = svg.querySelector(".bsln"); if (g && g.animate) TWDom.animate(g, [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 750, easing: "cubic-bezier(.3,.7,.3,1)" }); }
   }
   function paintBasis() {
     const el = $(".bsout"); if (!el) return;
     const spot = A.IDX.find(i => i.k === "t00"), fut = A.IDX.find(i => i.k === "fut");
     if (!spot || !fut || !(spot.z > 0) || !(fut.z > 0)) {
-      if (A.DB.failed || A.DB.rt === false || (el.dataset.h && el.dataset.h.indexOf("bsrow") > -1) || Date.now() - (window.__tw0 || (window.__tw0 = Date.now())) > 30000) { bsPts = []; bsDay = ""; BC.host = null; el.dataset.m = ""; const m = `<p class="sub">讀不到資料。</p>`; if (el.dataset.h !== m) { el.dataset.h = m; el.innerHTML = m; $(".bsn").textContent = ""; } }
+      if (A.DB.failed || A.DB.rt === false || (el.dataset.h && el.dataset.h.indexOf("bsrow") > -1) || Date.now() - (window.__tw0 || (window.__tw0 = Date.now())) > 30000) { bsPts = []; bsDay = ""; BC.host = null; el.dataset.m = ""; const m = `<p class="sub">讀不到資料。</p>`; if (el.dataset.h !== m) { el.dataset.h = m; TWDom.html(el, m); $(".bsn").textContent = ""; } }
       return;
     }
     const d = fut.z - spot.z, p = d / spot.z * 100, cls = d > 0 ? "up" : d < 0 ? "down" : "";
@@ -311,9 +311,9 @@
     bsBackfill(); bsPts = bsPts.filter(p => bsSess(p.t)); if (bsSess(Date.now())) bsRecord(d); bsServer();
     /* the numbers are rewritten when they change; the chart under them keeps its own zoom and position */
     let first = false;
-    if (el.dataset.m !== "1") { first = true; el.dataset.m = "1"; el.dataset.h = ""; BC.host = null; el.innerHTML = `<div class="bstop"></div><div class="bschart"></div>`; }
+    if (el.dataset.m !== "1") { first = true; el.dataset.m = "1"; el.dataset.h = ""; BC.host = null; TWDom.html(el, `<div class="bstop"></div><div class="bschart"></div>`); }
     const top = $(".bstop", el);
-    if (el.dataset.h !== html) { el.dataset.h = html; top.innerHTML = html; if (first) { A.rise($$(".bsrow, .bsdiff, .bskv > div, .bsnote", top), 60); const bar = $(".bsbar i", top); if (bar) bar.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 700, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" }); } }
+    if (el.dataset.h !== html) { el.dataset.h = html; TWDom.html(top, html); if (first) { A.rise($$(".bsrow, .bsdiff, .bskv > div, .bsnote", top), 60); const bar = $(".bsbar i", top); if (bar) TWDom.animate(bar, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 700, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" }); } }
     bsMount($(".bschart", el)); bsDraw(first);
   }
 
@@ -326,7 +326,7 @@
     const e = { day: n.day, at: n.at, call: a.call || "", headline: a.headline || "", market: a.market || "", flows: a.flows || "", lead: a.lead || [], lag: a.lag || [], next: a.next || [], z: X.z, pct: X.pct };
     const L = arList().filter(x => x.day !== n.day); L.push(e); L.sort((x, y) => (x.day < y.day ? 1 : -1));
     A.store.set(ARK, L.slice(0, 90));
-    if ($(".arc") && !$(".arc").hidden) arPaint(false);
+    if ($(".arc") && !TWDom.hidden($(".arc"))) arPaint(false);
   }
   function buildArchive() {
     const pre = $("#dpPre"); if (!pre || $(".arc", pre)) return;
@@ -347,13 +347,13 @@
   function arPaint(animate) {
     const el = $(".arout"), L = arList(); if (!el) return;
     $(".arn").textContent = L.length ? `${L.length} 天` : "";
-    if (!L.length) { el.innerHTML = `<p class="sub">還沒有存檔</p>`; return; }
+    if (!L.length) { TWDom.html(el, `<p class="sub">還沒有存檔</p>`); return; }
     const li = a => (Array.isArray(a) ? a : []).map(x => `<li>${A.esc(x)}</li>`).join("");
     const open = new Set($$(".arg.open .ard", el).map(x => x.textContent));
     const html = L.map(x => { const t = /紅/.test(x.call) ? "up" : /黑/.test(x.call) ? "down" : "";
       return `<div class="arg"><button type="button" class="arh"><span class="ard">${A.esc(String(x.day).slice(5).replace("-", "/"))}</span><span class="aitag ${t}">${A.esc(x.call)}</span><span class="arl">${A.esc(x.headline)}</span>${Number.isFinite(x.pct) ? `<b class="${A.tone(x.pct)}">${A.pct(x.pct)}</b>` : ""}</button>
         <div class="arb"><p>${A.esc(x.market)}</p>${x.lead.length || x.lag.length ? `<div class="aicols"><div><h4>領漲</h4><ul>${li(x.lead)}</ul></div><div><h4>落後</h4><ul>${li(x.lag)}</ul></div></div>` : ""}${x.flows ? `<h4>法人</h4><p>${A.esc(x.flows)}</p>` : ""}${x.next.length ? `<h4>當時盯的</h4><ul>${li(x.next)}</ul>` : ""}</div></div>`; }).join("");
-    if (el.dataset.h === html) return; el.dataset.h = html; el.innerHTML = html;   /* a repaint with nothing new must not close what was opened */
+    if (el.dataset.h === html) return; el.dataset.h = html; TWDom.html(el, html);   /* a repaint with nothing new must not close what was opened */
     $$(".arg", el).forEach(g => { if (open.has($(".ard", g).textContent)) g.classList.add("open"); });
     if (animate) A.rise($$(".arg", el).slice(0, 20), 28);
   }
@@ -372,7 +372,7 @@
     if (hdvBusy) return; hdvBusy = true;
     const out = $(".hdvout", box), H = (A.store.get("twlab-hold", []) || []).filter(h => h && h.code && h.shares > 0);
     try {
-      if (!H.length) { out.innerHTML = `<p class="sub">還沒有持股</p>`; return; }
+      if (!H.length) { TWDom.html(out, `<p class="sub">還沒有持股</p>`); return; }
       const yr = new Date(Date.now() + 8 * 3600e3 - 400 * 864e5).toISOString().slice(0, 10);
       const rows = await Promise.all(H.map(async h => {
         let per = 0; try { const a = (await dvGet(h.code)).data || []; per = a.filter(r => String(r.CashExDividendTradingDate || "") >= yr).reduce((t, r) => t + (Number(r.CashEarningsDistribution) || 0) + (Number(r.CashStatutorySurplus) || 0), 0); } catch (e) { per = null; }
@@ -380,8 +380,8 @@
       }));
       const tot = rows.reduce((t, r) => t + r.inc, 0), cost = rows.filter(r => r.inc > 0).reduce((t, r) => t + (r.cost || 0), 0), mx = Math.max(1, ...rows.map(r => r.inc));
       $(".hdvn", box).textContent = "近一年現金股利";
-      out.innerHTML = `<div class="hdvt"><div><span>預估年股息</span><b class="${tot ? "up" : ""}">${tot ? Math.round(tot).toLocaleString("zh-TW") + " 元" : "—"}</b></div><div><span>對成本殖利率</span><b>${tot && cost ? (tot / cost * 100).toFixed(2) + "%" : "—"}</b></div></div>
-        <div class="hdvl">${rows.sort((a, b) => b.inc - a.inc).map(r => `<button type="button" class="instrow hdvrow" data-code="${A.esc(r.code)}"><span class="nm"><b>${A.esc(nm(r.code))}</b><em>${A.esc(r.code)}・${r.shares.toLocaleString("zh-TW")} 股</em></span><span class="mgbar"><i class="up" style="width:${r.inc > 0 ? Math.max(4, r.inc / mx * 100).toFixed(0) : 0}%"></i></span><span class="rr"><b>${r.per == null ? "讀不到" : r.inc > 0 ? Math.round(r.inc).toLocaleString("zh-TW") + " 元" : "無配息"}</b><i>${r.per > 0 ? "每股 " + r.per.toFixed(2) + " 元" : ""}</i></span></button>`).join("")}</div>`;
+      TWDom.html(out, `<div class="hdvt"><div><span>預估年股息</span><b class="${tot ? "up" : ""}">${tot ? Math.round(tot).toLocaleString("zh-TW") + " 元" : "—"}</b></div><div><span>對成本殖利率</span><b>${tot && cost ? (tot / cost * 100).toFixed(2) + "%" : "—"}</b></div></div>
+        <div class="hdvl">${rows.sort((a, b) => b.inc - a.inc).map(r => `<button type="button" class="instrow hdvrow" data-code="${A.esc(r.code)}"><span class="nm"><b>${A.esc(nm(r.code))}</b><em>${A.esc(r.code)}・${r.shares.toLocaleString("zh-TW")} 股</em></span><span class="mgbar"><i class="up" style="width:${r.inc > 0 ? Math.max(4, r.inc / mx * 100).toFixed(0) : 0}%"></i></span><span class="rr"><b>${r.per == null ? "讀不到" : r.inc > 0 ? Math.round(r.inc).toLocaleString("zh-TW") + " 元" : "無配息"}</b><i>${r.per > 0 ? "每股 " + r.per.toFixed(2) + " 元" : ""}</i></span></button>`).join("")}</div>`);
       A.rise($$(".hdvt > div, .hdvrow", out), 40); $$(".hdvrow .mgbar i", out).forEach(grow);
       if (!out.dataset.bound) { out.dataset.bound = "1"; out.addEventListener("click", e => { const r = e.target.closest(".instrow"); if (r) A.openStock(r.dataset.code); }); }
     } finally { hdvBusy = false; }
@@ -415,14 +415,14 @@
     function glide(before, fadeRest) {
       parts().forEach(e => {
         const o = before.get(e), n = e.getBoundingClientRect();
-        if (o && o.width > 4 && o.height > 4 && n.width > 4 && n.height > 4) e.animate([{ transformOrigin: "0 0", transform: `translate(${o.left - n.left}px, ${o.top - n.top}px) scale(${o.width / n.width}, ${o.height / n.height})` }, { transformOrigin: "0 0", transform: "none" }], { duration: 750, easing: "cubic-bezier(.16,1,.3,1)" });
-        else if (n.width > 4) e.animate([{ opacity: 0, transform: "scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 750, easing: "ease-out" });
+        if (o && o.width > 4 && o.height > 4 && n.width > 4 && n.height > 4) TWDom.animate(e, [{ transformOrigin: "0 0", transform: `translate(${o.left - n.left}px, ${o.top - n.top}px) scale(${o.width / n.width}, ${o.height / n.height})` }, { transformOrigin: "0 0", transform: "none" }], { duration: 750, easing: "cubic-bezier(.16,1,.3,1)" });
+        else if (n.width > 4) TWDom.animate(e, [{ opacity: 0, transform: "scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 750, easing: "ease-out" });
       });
-      if (fadeRest) { const ap = $(".app"); if (ap) ap.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 750, easing: "ease-out" }); }
+      if (fadeRest) { const ap = $(".app"); if (ap) TWDom.animate(ap, [{ opacity: 0 }, { opacity: 1 }], { duration: 750, easing: "ease-out" }); }
     }
     const relayout = () => requestAnimationFrame(() => { BC.w = 0; try { bsDraw(false); } catch (e) {} });
     function show() {
-      const A = api(); if (on || document.hidden || !A || !$(".ixgrid")) return;
+      const A = api(); if (on || TWDom.hidden(document) || !A || !$(".ixgrid")) return;
       on = true; shownAt = Date.now(); prev = A.tabNow ? A.tabNow() : "";
       if (prev !== "dpOverview") A.openTab("dpOverview");
       const before = rects(); document.body.classList.add("idle-on"); glide(before, false); relayout();
@@ -439,7 +439,7 @@
       last = Date.now();
     };
     ["pointermove", "pointerdown", "keydown", "wheel", "touchstart", "scroll", "click"].forEach(n => window.addEventListener(n, act, { capture: true, passive: true }));
-    setInterval(() => { if (!on && !document.hidden && Date.now() - last >= IDLE) show(); }, 5000);
+    setInterval(() => { if (!on && !TWDom.hidden(document) && Date.now() - last >= IDLE) show(); }, 5000);
     window.twIdle = { show, hide };
   })();
 

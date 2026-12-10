@@ -6,9 +6,8 @@
   try { seen = sessionStorage.getItem("twintro-seen") === "1" && !/[?&]intro=1/.test(location.search); sessionStorage.setItem("twintro-seen", "1"); } catch (e) {}
   if (robot || seen) { soloSignIn(); return; }
 
-  /* counts every request the page makes while the intro plays */
+  /* counts every request the page makes while the intro plays (TWDom.fetch counts into it) */
   const NET = window.__twNet = { pend: 0, done: 0, total: 0, fail: 0 };
-  if (window.fetch) { const of = window.fetch; window.fetch = function () { NET.pend++; NET.total++; const end = () => { NET.pend--; NET.done++; }; let r; try { r = of.apply(this, arguments); } catch (e) { NET.fail++; end(); throw e; } r.then(end, () => { NET.fail++; end(); }); return r; }; }
   const fx = document.createElement("canvas");
   fx.id = "fx"; fx.setAttribute("aria-hidden", "true");
   document.body.appendChild(fx);
@@ -61,7 +60,7 @@
   function playIntro() {
     const el = document.createElement("div");
     el.className = "intro intro3"; el.setAttribute("aria-hidden", "true");
-    el.innerHTML = '<canvas class="fly"></canvas><div class="halo"></div><div class="center"><div class="mk">TW</div><div class="ti"></div></div><i class="probe"></i>';
+    TWDom.html(el, '<canvas class="fly"></canvas><div class="halo"></div><div class="center"><div class="mk">TW</div><div class="ti"></div></div><i class="probe"></i>');
     document.body.appendChild(el);
     const cv = el.querySelector(".fly"), c = cv.getContext("2d"), C = el.querySelector(".center");
     let W = 0, H = 0, HZ = 0, F = 0;
@@ -185,13 +184,13 @@
 
     /* the mark comes out of the vanishing point as we arrive (small and far, then close), the name's letters flip up under it */
     const mk = el.querySelector(".mk"), ti = el.querySelector(".ti");
-    mk.animate([{ transform: "scale(.06)", opacity: 0, filter: "blur(6px)" }, { transform: "scale(.3)", opacity: 1, filter: "blur(2px)", offset: .35 }, { transform: "scale(1.1)", opacity: 1, filter: "none", offset: .8 }, { transform: "none", opacity: 1 }],
+    TWDom.animate(mk, [{ transform: "scale(.06)", opacity: 0, filter: "blur(6px)" }, { transform: "scale(.3)", opacity: 1, filter: "blur(2px)", offset: .35 }, { transform: "scale(1.1)", opacity: 1, filter: "none", offset: .8 }, { transform: "none", opacity: 1 }],
       { duration: 700, delay: 700, easing: "cubic-bezier(.5,0,.2,1)", fill: "both" });
     setTimeout(() => { if (!closed) { const [mx, my] = rectCenter(mk); spawn(mx, my, 52, Object.assign({ v0: 80, v1: 380, l0: .5, l1: 1, s0: 1.2, s1: 3, c: GREENS, drag: .93, force: "dark" }, FULL)); } }, 2900);
-    ti.innerHTML = "TWstock".split("").map((ch, i) => `<span style="--k:${i}">${ch}</span>`).join("");
-    ti.querySelectorAll("span").forEach((sp, i) => sp.animate([{ transform: "translateY(.6em) rotateX(-90deg)", opacity: 0, filter: "blur(6px)" }, { transform: "translateY(-.08em) rotateX(12deg)", opacity: 1, filter: "none", offset: .7 }, { transform: "none", opacity: 1 }],
+    TWDom.html(ti, "TWstock".split("").map((ch, i) => `<span style="--k:${i}">${ch}</span>`).join(""));
+    ti.querySelectorAll("span").forEach((sp, i) => TWDom.animate(sp, [{ transform: "translateY(.6em) rotateX(-90deg)", opacity: 0, filter: "blur(6px)" }, { transform: "translateY(-.08em) rotateX(12deg)", opacity: 1, filter: "none", offset: .7 }, { transform: "none", opacity: 1 }],
       { duration: 620, delay: 1300 + i * 35, easing: "cubic-bezier(.2,1,.3,1)", fill: "both" }));
-    el.querySelector(".halo").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 900, fill: "both" });
+    TWDom.animate(el.querySelector(".halo"), [{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 900, fill: "both" });
 
     /* the way out: a circle opens from the middle and the site shows through it */
     const ring = document.createElement("div");
@@ -200,9 +199,9 @@
     function reveal() {
       if (closed) return;
       closed = true;
-      C.animate([{ transform: "none", opacity: 1 }, { transform: "scale(1.5)", opacity: 0 }], { duration: 520, easing: "cubic-bezier(.23,1,.32,1)", fill: "forwards" });
+      TWDom.animate(C, [{ transform: "none", opacity: 1 }, { transform: "scale(1.5)", opacity: 0 }], { duration: 520, easing: "cubic-bezier(.23,1,.32,1)", fill: "forwards" });
       (function kick(n) { if (!el.isConnected) return; boost = Math.min(70, boost + 4); if (n < 40) requestAnimationFrame(() => kick(n + 1)); })(0);   /* the camera surges forward as the iris opens */
-      el.querySelector(".halo").animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: "forwards" });
+      TWDom.animate(el.querySelector(".halo"), [{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: "forwards" });
       const R = Math.hypot(innerWidth, innerHeight) / 2 + 30, t0 = performance.now(), D = 1000;
       ring.style.opacity = "1";
       setTimeout(() => { if (window.twReplayPage) window.twReplayPage(); }, 120);
@@ -213,7 +212,7 @@
         ring.style.width = ring.style.height = (r * 2) + "px";
         ring.style.opacity = String(1 - k * k);
         if (k < 1) requestAnimationFrame(frame);
-        else { el.remove(); ring.remove(); fx.remove(); }
+        else { TWDom.remove(el); TWDom.remove(ring); TWDom.remove(fx); }
       })(t0);
     }
     /* the intro is a real stage: the site opens once the show has played AND everything it reads has arrived (first list, every request settled for a moment, fonts), so nothing hitches afterwards.
@@ -225,13 +224,13 @@
       dlg = document.createElement("div");
       dlg.style.cssText = "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);z-index:5;padding:20px";
       dlg.setAttribute("role", "alertdialog"); dlg.setAttribute("aria-modal", "true");
-      dlg.innerHTML = '<div style="max-width:360px;width:100%;padding:22px 20px;border-radius:18px;background:var(--glass-solid,#fff);color:var(--color-ink,#111);box-shadow:0 20px 60px rgba(0,0,0,.35);text-align:center;font:inherit"><b style="display:block;font-size:1.05em;margin-bottom:8px">讀不到資料</b><p class="idmsg" style="margin:0 0 16px;font-size:.92em;line-height:1.6;opacity:.8"></p><div style="display:flex;gap:10px;justify-content:center"><button type="button" class="btn idre" style="min-height:40px;padding:0 16px">重新嘗試</button></div></div>';
+      TWDom.html(dlg, '<div style="max-width:360px;width:100%;padding:22px 20px;border-radius:18px;background:var(--glass-solid,#fff);color:var(--color-ink,#111);box-shadow:0 20px 60px rgba(0,0,0,.35);text-align:center;font:inherit"><b style="display:block;font-size:1.05em;margin-bottom:8px">讀不到資料</b><p class="idmsg" style="margin:0 0 16px;font-size:.92em;line-height:1.6;opacity:.8"></p><div style="display:flex;gap:10px;justify-content:center"><button type="button" class="btn idre" style="min-height:40px;padding:0 16px">重新嘗試</button></div></div>');
       dlg.querySelector(".idmsg").textContent = why;
       dlg.querySelector(".idre").addEventListener("click", () => location.reload());
       el.appendChild(dlg);
-      dlg.firstElementChild.animate([{ opacity: 0, transform: "translateY(16px) scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 500, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
+      TWDom.animate(dlg.firstElementChild, [{ opacity: 0, transform: "translateY(16px) scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 500, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
     }
-    function hideDlg() { if (!dlg) return; const d = dlg; dlg = null; d.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" }).onfinish = () => d.remove(); }
+    function hideDlg() { if (!dlg) return; const d = dlg; dlg = null; TWDom.animate(d, [{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" }).onfinish = () => TWDom.remove(d); }
     const st = document.createElement("div"); st.className = "sk ld"; st.style.bottom = "84px"; el.appendChild(st);
     const bar = { remove() {} };   /* the progress is the light along the horizon (el.setProgress) */
     let preDone = false;
@@ -254,7 +253,7 @@
       st.textContent = "載入資料中…";
       const offline = navigator.onLine === false, noData = played && !listIn && now - T_START > 6000 && NET.fail > 0 && NET.pend === 0;
       if (!settled && (offline || noData)) showDlg(offline ? "目前沒有網路連線，讀不到資料。連上網路後按「重新嘗試」。" : "資料來源沒有回應，讀不到資料。請稍後按「重新嘗試」。"); else if (dlg && !offline && !noData) hideDlg();
-      if (forced || (!dlg && played && (settled || now - T_START > 20000))) { st.remove(); bar.remove(); signIn(reveal, el); return; }
+      if (forced || (!dlg && played && (settled || now - T_START > 20000))) { TWDom.remove(st); TWDom.remove(bar); signIn(reveal, el); return; }
       requestAnimationFrame(wait);
     })();
   }
@@ -266,7 +265,7 @@
     window.twLogin.open(el, r => { if (r && r.reload) { location.reload(); return; } if (el.classList.contains("intro")) el.setAttribute("aria-hidden", "true"); done(); });
   }
   function soloSignIn() {
-    const go = () => { if (!window.twAcct || window.twAcct.get()) return; const host = document.createElement("div"); host.className = "inlogsolo"; document.body.appendChild(host); signIn(() => host.remove(), host); };
+    const go = () => { if (!window.twAcct || window.twAcct.get()) return; const host = document.createElement("div"); host.className = "inlogsolo"; document.body.appendChild(host); signIn(() => TWDom.remove(host), host); };
     if (document.body) go(); else document.addEventListener("DOMContentLoaded", go, { once: true });
   }
   playIntro();

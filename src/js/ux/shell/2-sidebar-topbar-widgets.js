@@ -51,43 +51,43 @@
 
   /* ---------- shell ---------- */
   function buildShell() {
-    const allTabs = $$('.dtabs button[role="tab"]'), tabs = allTabs.filter(t => !t.hidden); if (!tabs.length || $(".side")) return;
+    const allTabs = $$('.dtabs button[role="tab"]'), tabs = allTabs.filter(t => !TWDom.hidden(t)); if (!tabs.length || $(".side")) return;
     /* sidebar */
     const side = document.createElement("aside");
     /* the top tab bar (phones and tablets) gets the same icons as the sidebar */
     allTabs.forEach(t => { if (!$("svg", t) && ICONS[t.dataset.p]) t.insertAdjacentHTML("afterbegin", `<svg class="tabic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[t.dataset.p]}</svg>`); });
     window.dispatchEvent(new Event("resize"));
     side.className = "side"; side.setAttribute("aria-label", "側欄");
-    side.innerHTML = `<div class="sb-clock"><div class="s"><span class="statuschip" data-s="closed"><i></i><span class="ss">—</span></span></div><div class="trow"><div class="t">--:--:--</div><span class="sd"></span></div>
+    TWDom.html(side, `<div class="sb-clock"><div class="s"><span class="statuschip" data-s="closed"><i></i><span class="ss">—</span></span></div><div class="trow"><div class="t">--:--:--</div><span class="sd"></span></div>
         <div class="sb-prog" hidden><div class="bar"><i></i></div><span></span></div>
         <div class="sb-ix" data-k="t00"><span>加權</span><b>—</b></div><div class="sb-ix" data-k="fut"><span>台指期</span><b>—</b></div></div>
-      <nav aria-label="主要導覽"><i class="sb-hl"></i>${tabs.map(t => `<button type="button" data-p="${t.dataset.p}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[t.dataset.p] || '<circle cx="12" cy="12" r="3"/>'}</svg>${t.textContent.trim()}</button>`).join("")}</nav>`;
+      <nav aria-label="主要導覽"><i class="sb-hl"></i>${tabs.map(t => `<button type="button" data-p="${t.dataset.p}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[t.dataset.p] || '<circle cx="12" cy="12" r="3"/>'}</svg>${t.textContent.trim()}</button>`).join("")}</nav>`);
     document.body.appendChild(side);
     side.addEventListener("click", e => {
       const b = e.target.closest("nav button"); if (b) { const t = tabs.find(x => x.dataset.p === b.dataset.p); t && t.click(); return; }
       const r = e.target.closest(".sb-row"); if (r && A) A.openStock(r.dataset.code);
     });
     const place = () => {
-      const sel = allTabs.find(t => t.getAttribute("aria-selected") === "true"), key = sel ? (sel.hidden ? sel.dataset.under : sel.dataset.p) : "";
+      const sel = allTabs.find(t => t.getAttribute("aria-selected") === "true"), key = sel ? (TWDom.hidden(sel) ? sel.dataset.under : sel.dataset.p) : "";
       const i = Math.max(0, tabs.findIndex(t => t.dataset.p === key));
       $$("nav button", side).forEach((b, k) => b.setAttribute("aria-current", String(k === i)));
       const hl = $(".sb-hl", side), btn = $$("nav button", side)[i]; if (btn) hl.style.transform = `translateY(${btn.offsetTop}px)`;
-      const tt = $(".topbar .tb-title h2"); if (tt) tt.textContent = (sel && sel.hidden ? sel : tabs[i]).textContent.trim();
+      const tt = $(".topbar .tb-title h2"); if (tt) tt.textContent = (sel && TWDom.hidden(sel) ? sel : tabs[i]).textContent.trim();
     };
     new MutationObserver(place).observe($(".dtabs"), { subtree: true, attributes: true, attributeFilter: ["aria-selected"] });
 
     /* top bar: page title, market status, appearance */
     const main = $(".app main"), bar = document.createElement("div");
     bar.className = "topbar";
-    bar.innerHTML = `<div class="tb-brand" translate="no">TWstock</div><div class="tb-title"><h2>總覽</h2></div>
-      <span class="statuschip tbchip" data-s="closed"><i></i><span class="ss">—</span></span><div class="tb-right"></div>`;
+    TWDom.html(bar, `<div class="tb-brand" translate="no">TWstock</div><div class="tb-title"><h2>總覽</h2></div>
+      <span class="statuschip tbchip" data-s="closed"><i></i><span class="ss">—</span></span><div class="tb-right"></div>`);
     main.insertBefore(bar, main.firstChild);
     /* phones and tablets have no sidebar: the clock and the two quotes sit in a second row of the (sticky) top bar */
     const mc = document.createElement("div");
     mc.className = "mclock";
-    mc.innerHTML = `<div class="mc-t"><b class="t">--:--:--</b><span class="sd"></span></div>
+    TWDom.html(mc, `<div class="mc-t"><b class="t">--:--:--</b><span class="sd"></span></div>
       <div class="sb-ix" data-k="t00"><span>加權</span><b>—</b></div><div class="sb-ix" data-k="fut"><span>台指期</span><b>—</b></div>
-      <div class="sb-prog" hidden><div class="bar"><i></i></div><span></span></div>`;
+      <div class="sb-prog" hidden><div class="bar"><i></i></div><span></span></div>`);
     bar.appendChild(mc);
     let sf = 0;
     const onScroll = () => { if (sf) return; sf = requestAnimationFrame(() => {
@@ -100,12 +100,12 @@
     /* the command palette (twmain.js) also opens with Ctrl+K */
     const sb = document.createElement("button");
     sb.type = "button"; sb.className = "tbsearch"; sb.setAttribute("aria-label", "搜尋 Ctrl K：股票或頁面");
-    sb.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>搜尋</span><kbd>Ctrl K</kbd>`;
+    TWDom.html(sb, `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>搜尋</span><kbd>Ctrl K</kbd>`);
     sb.addEventListener("click", () => document.dispatchEvent(new Event("twdash:palette")));
     right.appendChild(sb);
     const gb = document.createElement("button"); gb.type = "button"; gb.className = "thbtn tbset"; gb.setAttribute("aria-label", "設定"); gb.title = "設定";
-    gb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
-    gb.addEventListener("click", () => { gb.animate([{ transform: "rotate(0)" }, { transform: "rotate(90deg)" }], { duration: 420, easing: "cubic-bezier(.16,1,.3,1)" }); document.dispatchEvent(new Event("twdash:settings")); });
+    TWDom.html(gb, '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>');
+    gb.addEventListener("click", () => { TWDom.animate(gb, [{ transform: "rotate(0)" }, { transform: "rotate(90deg)" }], { duration: 420, easing: "cubic-bezier(.16,1,.3,1)" }); document.dispatchEvent(new Event("twdash:settings")); });
     right.appendChild(gb);
     requestAnimationFrame(place);
     addEventListener("resize", place);
@@ -116,7 +116,7 @@
     /* four fixed places: 台股 (top left), 台指期 (top right), 美股 (bottom left), 美股期貨 (bottom right). A place shows only while its market trades;
        when none of the four does, 休市 takes the top left. The places stay reserved (hidden, not removed) so nothing moves. */
     const ux = !us && S && S.usExt ? S.usExt() : "", twOpen = s === "day" || s === "pre", futOpen = !!fk && fk !== "closed", none = !twOpen && !futOpen && !us && !ux && !usf;
-    const slot = (base, cls, text, on, st) => { let c = base.parentNode.querySelector(":scope > ." + cls); if (!c) { c = document.createElement("span"); c.className = "statuschip " + cls; c.innerHTML = "<i></i><span class=\"ss\"></span>"; }
+    const slot = (base, cls, text, on, st) => { let c = base.parentNode.querySelector(":scope > ." + cls); if (!c) { c = document.createElement("span"); c.className = "statuschip " + cls; TWDom.html(c, "<i></i><span class=\"ss\"></span>"); }
       const ss = $(".ss", c); if (ss.textContent !== text) ss.textContent = text; c.dataset.s = st; c.classList.toggle("off", !on); return c; };
     $$(".statuschip:not(.futchip):not(.uschip):not(.usfchip)").forEach(c => {
       c.dataset.s = twOpen ? s : "closed"; const ss = $(".ss", c); const tx = twOpen ? label : "休市"; if (ss && ss.textContent !== tx) ss.textContent = tx;
@@ -131,11 +131,11 @@
     /* how far the session has run, and how long until it ends (or opens) */
     const prs = $$(".sb-prog"), now = new Date(Date.now() + 8 * 3600e3), sec = t.m * 60 + now.getUTCSeconds();
     const span = s === "day" ? [540, 810, "距收盤"] : s === "pre" ? [525, 540, "距開盤"] : s === "night" ? [900, 1740, "距夜盤收盤"] : null;
-    if (!span) { prs.forEach(pr => { pr.hidden = true; }); return; }
+    if (!span) { prs.forEach(pr => { TWDom.hide(pr, true); }); return; }
     const cur = s === "night" && sec < 300 * 60 ? sec + 1440 * 60 : sec, a = span[0] * 60, b = span[1] * 60, left = Math.max(0, b - cur);
     const hh = Math.floor(left / 3600), mm = Math.floor(left % 3600 / 60), ss = left % 60, two = n => String(n).padStart(2, "0");
     prs.forEach(pr => {
-      pr.hidden = false; pr.dataset.s = s;
+      TWDom.hide(pr, false); pr.dataset.s = s;
       $("i", pr).style.transform = `scaleX(${Math.min(1, Math.max(0, (cur - a) / (b - a))).toFixed(4)})`;
       $("span", pr).textContent = `${span[2]} ${hh ? hh + ":" + two(mm) : mm}:${two(ss)}`;
       pr.classList.toggle("ending", s === "day" && left <= 300);
@@ -150,18 +150,18 @@
       $$(`.sb-ix[data-k="${i.k}"] b`).forEach(el => {
         /* price and percentage are two spans, so each one rolls on its own and a running animation is left alone until it ends */
         if (!Number.isFinite(i.z)) { const t = i.why ? "讀不到" : "—"; if (el.textContent !== t) el.textContent = t; el.title = i.why || ""; } else {
-          if (el.children.length !== 2) el.innerHTML = '<i class="ixp"></i><i class="ixc"></i>';
+          if (el.children.length !== 2) TWDom.html(el, '<i class="ixp"></i><i class="ixc"></i>');
           [fmt(i.z, 2), sp(p)].forEach((t, n) => { const e = el.children[n]; if (!RUN.has(e) && e.textContent !== t) e.textContent = t; });
         }
         el.className = p > 0 ? "up" : p < 0 ? "down" : "";
       });
     });
     const W = (A.watch ? A.watch() : A.store.get("twtrade-watch", []) || []).slice(0, 12), box = $(".sb-watch", side);
-    if (box && A.DB.list.length) box.innerHTML = W.length ? W.map(c => {
+    if (box && A.DB.list.length) TWDom.html(box, W.length ? W.map(c => {
       const s = A.DB.by.get(c); if (!s) return "";
       const t = s.chg > 0 ? "up" : s.chg < 0 ? "down" : "";
       return `<button type="button" class="sb-row" data-code="${A.esc(c)}"><b>${A.esc(s.name)}</b><span class="p ${t}">${fmt(s.price, s.price < 50 ? 2 : s.price < 1000 ? 1 : 0)}</span><span>${A.esc(c)}</span><span class="p ${t}">${sp(s.pct)}</span></button>`;
-    }).join("") : `<p class="sb-empty">還沒有自選股。在清單點 ★ 加入。</p>`;
+    }).join("") : `<p class="sb-empty">還沒有自選股。在清單點 ★ 加入。</p>`);
     /* the aurora leans red or green with the TAIEX */
     const ix = A.IDX[0], p = Number.isFinite(ix.z) && Number.isFinite(ix.y) ? (ix.z / ix.y - 1) * 100 : 0;
     root.dataset.mood = p > 0.3 ? "up" : p < -0.3 ? "down" : "flat";
@@ -233,7 +233,7 @@
     const svg = card && card.querySelector(".spark"), pp = svg && svg.querySelector("path"); if (!pp || !pp.getAttribute("d")) return;
     const now = performance.now(); if (svg.__sk && now - svg.__sk < 250) return; svg.__sk = now;
     if (svg.__sa) try { svg.__sa.cancel(); } catch (e) {}
-    svg.__sa = svg.animate([{ clipPath: "inset(-4px 100% -4px 0)" }, { clipPath: "inset(-4px -4px -4px 0)" }], { duration: 700, easing: "cubic-bezier(.215,.61,.355,1)" });
+    svg.__sa = TWDom.animate(svg, [{ clipPath: "inset(-4px 100% -4px 0)" }, { clipPath: "inset(-4px -4px -4px 0)" }], { duration: 700, easing: "cubic-bezier(.215,.61,.355,1)" });
   };
   function countTo(el, from, to, text, force) {
     if (window.TWSet && window.TWSet.calm()) { el.textContent = text; return; }
@@ -258,7 +258,7 @@
     if (!old || old.length !== text.length) return;
     RUN.add(el);
     { const cs = getComputedStyle(el), lh = parseFloat(cs.lineHeight); el.style.setProperty("--odh", (Number.isFinite(lh) ? lh : parseFloat(cs.fontSize) * 1.25).toFixed(2) + "px"); }
-    el.innerHTML = [...text].map((c, i) => (c !== old[i] && /\d/.test(c) ? `<span class="odo ${up ? "o-up" : "o-dn"}"><span>${up ? `<i>${old[i]}</i><i>${c}</i>` : `<i>${c}</i><i>${old[i]}</i>`}</span></span>` : c)).join("");
+    TWDom.html(el, [...text].map((c, i) => (c !== old[i] && /\d/.test(c) ? `<span class="odo ${up ? "o-up" : "o-dn"}"><span>${up ? `<i>${old[i]}</i><i>${c}</i>` : `<i>${c}</i><i>${old[i]}</i>`}</span></span>` : c)).join(""));
     setTimeout(() => { el.textContent = text; RUN.delete(el); }, 750 * ((window.TWSet && window.TWSet.k()) || 1));
   }
   /* switching to a tab: its big numbers count up again from 0, and an index card's line draws along with its number */
@@ -284,7 +284,7 @@
         if (first || (was && performance.now() - was > 100)) {
           requestAnimationFrame(() => window.twNumIn(c));
           const svg = c.querySelector(".cbox svg.kchart");
-          if (svg && svg.animate) svg.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 750, easing: "cubic-bezier(.3,.7,.3,1)" });
+          if (svg && svg.animate) TWDom.animate(svg, [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 750, easing: "cubic-bezier(.3,.7,.3,1)" });
         }
       } else if (!(window.twShifting && window.twShifting())) out.set(c, performance.now());
     }), { threshold: 0.05 });
@@ -323,7 +323,7 @@
       if (loading && t !== "讀取中…" && !el.children.length) el.textContent = "讀取中…";
       el.classList.toggle("skel", loading);
       /* data arrived: the real content melts in where the bars were */
-      if (was && !loading && el.isConnected) el.animate([{ opacity: 0, filter: "blur(6px)", transform: "translateY(6px)" }, { opacity: 1, filter: "none", transform: "none" }], { duration: 520, easing: "cubic-bezier(.16,1,.3,1)" });
+      if (was && !loading && el.isConnected) TWDom.animate(el, [{ opacity: 0, filter: "blur(6px)", transform: "translateY(6px)" }, { opacity: 1, filter: "none", transform: "none" }], { duration: 520, easing: "cubic-bezier(.16,1,.3,1)" });
       if (loading && (el.tagName === "P" || el.classList.contains("mempty"))) el.classList.add("block"); else el.classList.remove("block");
     });
   }
@@ -366,9 +366,9 @@
     const d = Math.hypot(Math.max(e.clientX - r.left, r.right - e.clientX), Math.max(e.clientY - r.top, r.bottom - e.clientY)) * 2;
     dot.style.cssText = `left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px;width:${d}px;height:${d}px`;
     host.appendChild(dot); document.body.appendChild(host);
-    const a = dot.animate([{ transform: "scale(.15)", opacity: 0.5 }, { transform: "scale(1)", opacity: 0 }], { duration: 650, easing: "cubic-bezier(.16,1,.3,1)" });
-    a.onfinish = () => host.remove();
-    if (el.matches("button, .chip, .bd-row, .tp, .sb-row")) el.animate([{ transform: "scale(1)" }, { transform: "scale(.96)" }, { transform: "scale(1)" }], { duration: 260, easing: "cubic-bezier(.16,1,.3,1)" });
+    const a = TWDom.animate(dot, [{ transform: "scale(.15)", opacity: 0.5 }, { transform: "scale(1)", opacity: 0 }], { duration: 650, easing: "cubic-bezier(.16,1,.3,1)" });
+    a.onfinish = () => TWDom.remove(host);
+    if (el.matches("button, .chip, .bd-row, .tp, .sb-row")) TWDom.animate(el, [{ transform: "scale(1)" }, { transform: "scale(.96)" }, { transform: "scale(1)" }], { duration: 260, easing: "cubic-bezier(.16,1,.3,1)" });
   }
 
   /* ---------- hot cards: a brighter ring and glow for big moves, a pulse at limit up / down ---------- */
@@ -389,7 +389,7 @@
   function start() {
     A = window.TWDash && window.TWDash.api;
     buildShell(); tickClock(); paintSide(); scanSkeletons(); scanHot();
-    setInterval(() => { if (!document.hidden) tickClock(); }, 1000);
+    setInterval(() => { if (!TWDom.hidden(document)) tickClock(); }, 1000);
     ["twdash:live", "twdash:list", "twdash:tab"].forEach(n => document.addEventListener(n, () => setTimeout(paintSide, 0)));
     document.addEventListener("twdash:list", paintSide);
     document.addEventListener("twdash:live", paintSide);
@@ -415,10 +415,8 @@
   document.addEventListener("twdash:tab", () => { act = performance.now(); });
   const seen = new Map();   /* where a chart sits (page, card, its class) -> when it was last drawn */
   const keyOf = svg => { const pane = svg.closest("[id]"), card = svg.closest(".dcard, .ixdetail, .gbdet, .gbcell, .wdcell, .ixcard"); return (pane ? pane.id : "") + "|" + (card ? card.className.split(" ")[0] + (card.dataset.k || card.dataset.s || "") : "") + "|" + (svg.getAttribute("class") || ""); };
-  const live = el => { const s = el.closest && el.closest("svg"); return !!(s && s.__twLive && performance.now() - s.__twLive < 2500); };
-  /* any entrance a module starts on a live-refreshed chart (now or a moment later) is skipped */
-  const anim = Element.prototype.animate;
-  Element.prototype.animate = function (k, o) { if (live(this) && !this.__twOwn) return anim.call(this, k, Object.assign({}, typeof o === "number" ? {} : o, { duration: 0, delay: 0 })); return anim.call(this, k, o); };
+  /* any entrance a module starts on a live-refreshed chart (now or a moment later) is skipped (TWDom.animate checks svg.__twLive) */
+  TWDom.on.liveSkip = true;
   const css = document.createElement("style");
   css.textContent = "svg.twlive, svg.twlive * { animation: none !important; }";
   document.head.appendChild(css);
@@ -438,12 +436,12 @@
       try {
         if (step && b.width < step * 1.5 && b.x > right - step * 2.5) {   /* the newest candle / bar: grows in at the right end */
           el.style.transformBox = "fill-box"; el.style.transformOrigin = "50% 100%";
-          el.animate([{ opacity: 0, transform: "scaleY(.2)" }, { opacity: 1, transform: "none" }], { duration: 600, easing: E });
+          TWDom.animate(el, [{ opacity: 0, transform: "scaleY(.2)" }, { opacity: 1, transform: "none" }], { duration: 600, easing: E });
         } else if (step && (b.width < step * 1.5 || /path|polyline/i.test(el.tagName))) {
-          el.animate([{ transform: "translateX(" + step + "px)" }, { transform: "none" }], { duration: 600, easing: E });
+          TWDom.animate(el, [{ transform: "translateX(" + step + "px)" }, { transform: "none" }], { duration: 600, easing: E });
         } else if (/path|polyline/i.test(el.tagName) && b.width > 20) {   /* a line: its newest stretch draws on */
           const cut = Math.max(0, Math.min(100, (b.x + b.width - (b.x + b.width - Math.min(b.width, (vb && vb.width ? vb.width : W) * 0.04))) / b.width * 100));
-          el.animate([{ clipPath: "inset(-10px " + cut.toFixed(1) + "% -10px -10px)" }, { clipPath: "inset(-10px -10px -10px -10px)" }], { duration: 600, easing: E });
+          TWDom.animate(el, [{ clipPath: "inset(-10px " + cut.toFixed(1) + "% -10px -10px)" }, { clipPath: "inset(-10px -10px -10px -10px)" }], { duration: 600, easing: E });
         }
       } catch (e) {}
       el.__twOwn = false;

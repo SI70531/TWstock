@@ -18,7 +18,7 @@
   function page(id, subs, def, paint) {
     const el = document.getElementById(id); if (!el) return null;
     const S = { k: def, el, paint };
-    el.innerHTML = `<div class="hmseg mkseg" role="tablist" aria-label="分頁">${subs.map(([k, t]) => `<button type="button" role="tab" data-mk="${k}" aria-selected="${k === def}" aria-pressed="${k === def}">${t}</button>`).join("")}<i></i></div><div class="mkout"></div>`;
+    TWDom.html(el, `<div class="hmseg mkseg" role="tablist" aria-label="分頁">${subs.map(([k, t]) => `<button type="button" role="tab" data-mk="${k}" aria-selected="${k === def}" aria-pressed="${k === def}">${t}</button>`).join("")}<i></i></div><div class="mkout"></div>`);
     const seg = $(".mkseg", el);
     const set = (k, animate) => { if (!subs.some(s => s[0] === k)) k = def; S.k = k; $$("[data-mk]", seg).forEach(b => { b.setAttribute("aria-selected", String(b.dataset.mk === k)); b.setAttribute("aria-pressed", String(b.dataset.mk === k)); }); if (A.segMark) A.segMark(seg); if (A.tabNow() === id) paint(k, $(".mkout", el), animate); else S.dirty = true; };
     seg.addEventListener("click", e => { const b = e.target.closest("[data-mk]"); if (b) { set(b.dataset.mk, true); A.navSync(); } });
@@ -29,12 +29,12 @@
   }
   let PAGES = {};
   function onTab(id) { const S = PAGES[id]; if (S && S.dirty) { S.dirty = false; S.paint(S.k, $(".mkout", S.el), true); } }
-  const put = (out, html, animate) => { out.innerHTML = html; if (animate) A.rise(Array.from(out.children), 50); };
+  const put = (out, html, animate) => { TWDom.html(out, html); if (animate) A.rise(Array.from(out.children), 50); };
 
   /* ================= ETF ================= */
   const EF = { q: "", sort: "size", dir: -1, kind: "all" };
   async function etfPaint(k, out, animate) {
-    if (k === "one") { out.innerHTML = `<p class="sub">在清單點一檔 ETF，會打開它的個股頁（ETF 分頁有成分股、配息與規模）。</p>`; return; }
+    if (k === "one") { TWDom.html(out, `<p class="sub">在清單點一檔 ETF，會打開它的個股頁（ETF 分頁有成分股、配息與規模）。</p>`); return; }
     put(out, miss("讀取中…"));
     let rows; try { rows = (await A.J(`${A.worker}/tw/etf`)).rows || []; } catch (e) { put(out, miss("ETF 清單讀不到", e)); return; }
     EF.rows = rows; etfList(out, animate);
@@ -93,7 +93,7 @@
       const atm = $(".oit .atm", out); if (atm) { const box = atm.parentElement; box.scrollTop = Math.max(0, atm.offsetTop - box.clientHeight / 2); }
       /* every bar grows from the strike price outwards, all together, and a row that scrolls into view draws its own bars */
       const oit = $(".oit", out); if (oit) {
-        const grow = r => $$(".oic i, .oip i", r).forEach(i => i.animate([{ transform: "scaleX(0)" }, { transform: "none" }], { duration: 750, easing: "cubic-bezier(.3,.7,.3,1)", fill: "backwards" }));
+        const grow = r => $$(".oic i, .oip i", r).forEach(i => TWDom.animate(i, [{ transform: "scaleX(0)" }, { transform: "none" }], { duration: 750, easing: "cubic-bezier(.3,.7,.3,1)", fill: "backwards" }));
         const rows = $$(".oirow:not(.oih)", oit); rows.forEach(r => $$(".oic i", r).forEach(i => { i.style.transformOrigin = "right"; })); rows.forEach(r => $$(".oip i", r).forEach(i => { i.style.transformOrigin = "left"; }));
         /* each row is its own unit: it draws when it comes into view, and again every time it is scrolled back into view (leaving for under 0.1 s does not count as leaving) */
         if (window.IntersectionObserver) { const left = new WeakMap(), io = new IntersectionObserver(es => es.forEach(e => { const r = e.target; if (!e.isIntersecting) { left.set(r, performance.now()); return; } const t = left.get(r); if (t == null || performance.now() - t >= 100) grow(r); }), { root: oit }); rows.forEach(r => io.observe(r)); }

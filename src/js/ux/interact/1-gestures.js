@@ -15,8 +15,8 @@
   const buzz = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
 
   /* ---------- tabs in order, and which one is on ---------- */
-  const tabs = () => $$('.dtabs button[role="tab"]').filter(t => !t.hidden);
-  const curIdx = () => { const s = $('.dtabs button[aria-selected="true"]'), k = s ? (s.hidden ? s.dataset.under : s.dataset.p) : ""; return Math.max(0, tabs().findIndex(t => t.dataset.p === k)); };
+  const tabs = () => $$('.dtabs button[role="tab"]').filter(t => !TWDom.hidden(t));
+  const curIdx = () => { const s = $('.dtabs button[aria-selected="true"]'), k = s ? (TWDom.hidden(s) ? s.dataset.under : s.dataset.p) : ""; return Math.max(0, tabs().findIndex(t => t.dataset.p === k)); };
   const panelOn = () => $(".dpanel.on") || $(".dpanel:not([hidden])");
 
   /* ---------- 1. swipe between tabs ---------- */
@@ -43,7 +43,7 @@
     }, { passive: true });
     document.addEventListener("touchend", e => {
       if (!on) return; on = false;
-      if (edge) { edge.remove(); edge = null; }
+      if (edge) { TWDom.remove(edge); edge = null; }
       if (dir !== 1 || !pnl) return;
       const t = e.changedTouches[0], dx = t.clientX - sx, fast = Math.abs(dx) > 50 && Date.now() - st < 280;
       const i = curIdx(), list = tabs(), j = i + (dx < 0 ? 1 : -1);
@@ -53,7 +53,7 @@
         pnl.style.transition = "transform .18s cubic-bezier(.23,1,.32,1), opacity .18s"; pnl.style.transform = `translateX(${dx < 0 ? -60 : 60}px)`; pnl.style.opacity = "0";
         const old = pnl;
         setTimeout(() => { old.style.transition = ""; old.style.transform = ""; old.style.opacity = ""; list[j].click();
-          const np = panelOn(); if (np && np !== old) np.animate([{ transform: `translateX(${dx < 0 ? 50 : -50}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, easing: "cubic-bezier(.16,1,.3,1)" }); }, 170);
+          const np = panelOn(); if (np && np !== old) TWDom.animate(np, [{ transform: `translateX(${dx < 0 ? 50 : -50}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 320, easing: "cubic-bezier(.16,1,.3,1)" }); }, 170);
       } else back();
     }, { passive: true });
   }
@@ -62,7 +62,7 @@
   function pullRefresh() {
     let sy = 0, on = false, d = 0, busy = false;
     const ring = document.createElement("div");
-    ring.className = "ptr"; ring.setAttribute("aria-hidden", "true");   /* a gesture cue, only seen while pulling */ ring.innerHTML = '<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14"/><path d="M18 4a14 14 0 0 1 14 14"/></svg><span>放開更新</span>';
+    ring.className = "ptr"; ring.setAttribute("aria-hidden", "true");   /* a gesture cue, only seen while pulling */ TWDom.html(ring, '<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14"/><path d="M18 4a14 14 0 0 1 14 14"/></svg><span>放開更新</span>');
     document.body.appendChild(ring);
     const set = v => { ring.style.transform = `translate(-50%, ${Math.min(v, 90) - 60}px) rotate(${v * 3}deg)`; ring.style.opacity = String(Math.min(v / 70, 1)); ring.classList.toggle("ready", v > 75); };
     document.addEventListener("touchstart", e => { if (busy || scrollY > 2 || e.touches.length !== 1 || e.target.closest("input, textarea, .hm, .kchart, .ixfig, .hmcard, .pal")) { on = false; return; } sy = e.touches[0].clientY; d = 0; on = true; }, { passive: true });
@@ -102,7 +102,7 @@
     document.addEventListener("touchend", () => {
       if (!row) return;
       const r = row, go = dir === 1 && dx < -90; row = null;
-      if (tag) { const t = tag; tag = null; t.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220 }).onfinish = () => t.remove(); }
+      if (tag) { const t = tag; tag = null; TWDom.animate(t, [{ opacity: 1 }, { opacity: 0 }], { duration: 220 }).onfinish = () => TWDom.remove(t); }
       r.style.transition = "transform .35s cubic-bezier(.2,.9,.3,1.2)"; r.style.transform = ""; setTimeout(() => { r.style.transition = ""; }, 400);
       if (go) { buzz(12); const b = $(".wlbtn", r); if (b) b.click(); }
     }, { passive: true });
@@ -131,7 +131,7 @@
       if (prev == null || prev.length !== txt.length) return;
       const up = parseFloat(txt.replace(/,/g, "")) >= parseFloat(prev.replace(/,/g, ""));
       el.dataset.rolling = "1";
-      el.innerHTML = [...txt].map((c, i) => c !== prev[i] && /\d/.test(c) ? `<span class="rd ${up ? "o-up" : "o-dn"}"><i>${prev[i]}</i><i>${c}</i></span>` : c).join("");
+      TWDom.html(el, [...txt].map((c, i) => c !== prev[i] && /\d/.test(c) ? `<span class="rd ${up ? "o-up" : "o-dn"}"><i>${prev[i]}</i><i>${c}</i></span>` : c).join(""));
       setTimeout(() => { if (el.querySelector(".rd")) el.textContent = txt; delete el.dataset.rolling; }, 700);
     };
     new MutationObserver(ms => ms.forEach(m => { const el = m.target.nodeType === 3 ? m.target.parentElement : m.target; if (el && el.matches && el.matches(SEL)) roll(el); }))
@@ -147,18 +147,18 @@
       if (!row || !A) return;
       e.stopPropagation(); e.preventDefault();
       const open = row.nextElementSibling && row.nextElementSibling.classList.contains("peek") ? row.nextElementSibling : null;
-      $$("#dpOverview .peek").forEach(p => { p.animate([{ opacity: 1, maxHeight: p.offsetHeight + "px" }, { opacity: 0, maxHeight: "0px" }], { duration: 220, easing: "cubic-bezier(.23,1,.32,1)" }).onfinish = () => p.remove(); });
+      $$("#dpOverview .peek").forEach(p => { TWDom.animate(p, [{ opacity: 1, maxHeight: p.offsetHeight + "px" }, { opacity: 0, maxHeight: "0px" }], { duration: 220, easing: "cubic-bezier(.23,1,.32,1)" }).onfinish = () => TWDom.remove(p); });
       $$("#dpOverview .bd-row.peeking").forEach(r => r.classList.remove("peeking"));
       if (open) return;
       const s = A.DB.by.get(row.dataset.code); if (!s) return;
       row.classList.add("peeking"); buzz(6);
       const pk = document.createElement("div"); pk.className = "peek";
       const d = A.dig(s.price), tn = A.tone(s.chg);
-      pk.innerHTML = `<div class="pk-chart"><svg viewBox="0 0 300 90" preserveAspectRatio="none"><path class="pk-ln" d=""/></svg><span class="pk-read sub">載入近 3 個月走勢…</span></div>
+      TWDom.html(pk, `<div class="pk-chart"><svg viewBox="0 0 300 90" preserveAspectRatio="none"><path class="pk-ln" d=""/></svg><span class="pk-read sub">載入近 3 個月走勢…</span></div>
         <div class="pk-kv"><span>成交價</span><b class="${tn}">${A.fmt(s.price, d)}</b><span>漲跌幅</span><b class="${tn}">${A.pct(s.pct)}</b><span>成交量</span><b>${A.fmt(s.vol)} 張</b></div>
-        <button type="button" class="btn pk-go" data-code="${A.esc(s.code)}">看個股 →</button>`;
+        <button type="button" class="btn pk-go" data-code="${A.esc(s.code)}">看個股 →</button>`);
       row.after(pk);
-      pk.animate([{ opacity: 0, maxHeight: "0px" }, { opacity: 1, maxHeight: "200px" }], { duration: 320, easing: "cubic-bezier(.16,1,.3,1)" });
+      TWDom.animate(pk, [{ opacity: 0, maxHeight: "0px" }, { opacity: 1, maxHeight: "200px" }], { duration: 320, easing: "cubic-bezier(.16,1,.3,1)" });
       /* about 3 months of closes, drawn left to right; drag a finger across to read a day */
       try {
         const got = await A.loadHist(s.code), h = A.HIST.get(s.code), cs = (Array.isArray(got) ? got : h && h.cs ? h.cs : []).slice(-63);
@@ -167,7 +167,7 @@
         const ln = $(".pk-ln", pk), rd = $(".pk-read", pk), svg = $("svg", pk);
         ln.setAttribute("d", cl.map((v, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(v).toFixed(1)).join(""));
         ln.classList.add(cl[cl.length - 1] >= cl[0] ? "up" : "down");
-        const L = ln.getTotalLength(); ln.style.strokeDasharray = L; ln.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: 800, easing: "ease-out", fill: "backwards" });
+        const L = ln.getTotalLength(); ln.style.strokeDasharray = L; TWDom.animate(ln, [{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: 800, easing: "ease-out", fill: "backwards" });
         const base = `近 3 個月 ${A.pct((cl[cl.length - 1] / cl[0] - 1) * 100)}`; rd.textContent = base;
         const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle"); dot.setAttribute("r", "3.5"); dot.setAttribute("class", "pk-dot"); dot.style.display = "none"; svg.appendChild(dot);
         const mv = ev => { const b = svg.getBoundingClientRect(), i = Math.round(Math.max(0, Math.min(1, (ev.clientX - b.left) / b.width)) * (cl.length - 1));
@@ -188,7 +188,7 @@
       for (const [b, i, h] of SEGS) { const x = e.target.closest(b); if (x) { box = x; itemSel = i; hlSel = h; break; } }
       if (!box) return;
       const btn = e.target.closest(itemSel); if (!btn || !box.contains(btn)) return;
-      const items = () => $$(itemSel, box).filter(b => !b.hidden && b.offsetWidth), hl = hlSel ? $(hlSel, box) : null;
+      const items = () => $$(itemSel, box).filter(b => !TWDom.hidden(b) && b.offsetWidth), hl = hlSel ? $(hlSel, box) : null;
       const isCur = b => ["aria-selected", "aria-pressed", "aria-current"].some(a => b.getAttribute(a) === "true");
       const id = e.pointerId, x0 = e.clientX; let moved = false, hot = btn, lastX = x0;
       if (isCur(btn)) box.classList.add("lift");

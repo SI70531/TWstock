@@ -72,7 +72,7 @@
     if (all.n < 30) warn.push(`只有 ${all.n} 筆交易，樣本太少，勝率與獲利因子很容易是運氣。`);
     if (ok(ins.tot) && ok(oos.tot) && ins.tot > 0 && oos.tot < 0) warn.push("樣本內賺錢、樣本外虧損：典型的過度擬合跡象，參數可能只適合過去。");
     if (all.tot < bh * 100) warn.push(`策略報酬 ${F(all.tot, 1, "%")} 低於同期買進持有 ${F(bh * 100, 1, "%")}。`);
-    out.innerHTML = `
+    TWDom.html(out, `
       <div class="ltblwrap"><table class="mtbl ltbl"><thead><tr><th class="l">區間</th><th>交易次數</th><th>勝率</th><th>獲利因子</th><th>最大回撤</th><th>平均每筆</th><th>累積報酬</th></tr></thead><tbody>
         ${row(`全部 ${iso(cs[0][0])}～${iso(cs[n - 1][0])}`, all)}${row(`樣本內（前 70%）`, ins)}${row(`樣本外（後 30%，自 ${iso(cs[cut][0])}）`, oos)}
         <tr class="lrise"><td class="l">買進持有（開盤買、最後收盤）</td><td>1</td><td>—</td><td>—</td><td>—</td><td>—</td><td class="${A.tone(bh)}">${F(bh * 100, 1, "%")}</td></tr></tbody></table></div>
@@ -80,7 +80,7 @@
       <p class="sub"><i class="lg lc"></i>策略淨值（起點 100，已扣成本） <i class="lg lm60"></i>買進持有</p>
       ${warn.length ? `<div class="lwarn lrise">${warn.map(w => `<p>${w}</p>`).join("")}</div>` : ""}
       <div class="lform"><button type="button" class="btn" data-act="bcsv">下載交易明細 CSV</button><button type="button" class="btn" data-act="bdata">下載使用的日線 CSV</button></div>
-      ${note(`檢查：前視偏誤＝訊號用收盤、隔日開盤成交，已避免；過度擬合＝請比較樣本內外，並試試相鄰參數是否結果相近；未計入除權息（股價除息會被當成下跌）、漲跌停無法成交與最低手續費 ${prefs().minFee} 元。過去績效不代表未來。`)}`;
+      ${note(`檢查：前視偏誤＝訊號用收盤、隔日開盤成交，已避免；過度擬合＝請比較樣本內外，並試試相鄰參數是否結果相近；未計入除權息（股價除息會被當成下跌）、漲跌停無法成交與最低手續費 ${prefs().minFee} 元。過去績效不代表未來。`)}`);
     BTLAST = { code, strat, prm, stop, cost, trades, cs };
     msg.textContent = `完成：${STRATS[strat].name} ${JSON.stringify(prm)}${stop ? "，停損 " + stop + "%" : ""}`;
     watchIn(out); drawIn(out);

@@ -154,7 +154,7 @@
     walk(document.body); flush();
     mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["placeholder", "aria-label", "title"] });
     /* the phrase table is a separate file, read only in English mode; the page is walked again when it arrives */
-    fetch("assets/en.json").then(r => (r.ok ? r.json() : {})).then(map => { buildFragments(map); walk(document.body); flush(); }).catch(() => {});
+    TWDom.fetch("assets/en.json").then(r => (r.ok ? r.json() : {})).then(map => { buildFragments(map); walk(document.body); flush(); }).catch(() => {});
   };
   if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
 })();

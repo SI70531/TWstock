@@ -9,7 +9,7 @@
     };
     const PID = { alert: "dpAlert", hold: "dpHold", cal: "dpCal" }, tools = nav;
     $$("nav button", side).forEach(bt => { if (/^(dpAlert|dpHold)$/.test(bt.dataset.p)) bt.insertAdjacentHTML("beforeend", '<em class="sbn" hidden></em>'); });
-    const rec = document.createElement("div"); rec.className = "sb-recent"; rec.innerHTML = '<div class="sb-h">最近瀏覽</div><div class="sb-rlist"></div>'; nav.after(rec);
+    const rec = document.createElement("div"); rec.className = "sb-recent"; TWDom.html(rec, '<div class="sb-h">最近瀏覽</div><div class="sb-rlist"></div>'); nav.after(rec);
     const tone = v => (v > 0 ? "up" : v < 0 ? "down" : "flat"), num = v => (Number.isFinite(v) ? v : NaN), sgn = (v, d = 0) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: d });
     const px = c => { const x = DB.by.get(c); return x ? num(x.price) : NaN; };
     const nm = c => { const x = DB.by.get(c); return x ? x.name : c; };
@@ -18,9 +18,9 @@
     const RK = "tw-recent";
     const noteHash = () => { const m = location.hash.match(/#stock\/([0-9A-Za-z]+)/); if (!m) return; const c = m[1].toUpperCase(), L = (store.get(RK, []) || []).filter(x => x !== c); L.unshift(c); store.set(RK, L.slice(0, 8)); paintRecent(); };
     function paintRecent() {
-      const L = (store.get(RK, []) || []).filter(c => DB.by.get(c)).slice(0, 6), box = $(".sb-rlist", rec); rec.hidden = !L.length;
+      const L = (store.get(RK, []) || []).filter(c => DB.by.get(c)).slice(0, 6), box = $(".sb-rlist", rec); TWDom.hide(rec, !L.length);
       const html = L.map(c => { const x = DB.by.get(c), t = tone(x.pct); return `<button type="button" class="sb-row" data-code="${esc(c)}"><b>${esc(x.name)}</b><span class="p ${t}">${fmt(x.price, x.price < 50 ? 2 : x.price < 1000 ? 1 : 0)}</span><span>${esc(c)}</span><span class="p ${t}">${(x.pct > 0 ? "+" : "") + (x.pct || 0).toFixed(2)}%</span></button>`; }).join("");
-      if (box.dataset.h !== html) { box.dataset.h = html; box.innerHTML = html; }
+      if (box.dataset.h !== html) { box.dataset.h = html; TWDom.html(box, html); }
     }
     window.addEventListener("hashchange", noteHash); noteHash();
     /* pushState / replaceState never fire hashchange, so hook them: opening a stock counts as a view at once */
@@ -32,8 +32,8 @@
     const isOn = k => A.tabNow && A.tabNow() === PID[k];
     function page(k, title, body) {
       const el = document.getElementById(PID[k]); if (!el) return null;
-      if (!$(".sbpage", el)) el.innerHTML = `<div class="dcard sbpage"><div class="sbmb"></div></div>`;
-      const b = $(".sbmb", el); b.innerHTML = body; el.dataset.k = k; cur = el; return el;
+      if (!$(".sbpage", el)) TWDom.html(el, `<div class="dcard sbpage"><div class="sbmb"></div></div>`);
+      const b = $(".sbmb", el); TWDom.html(b, body); el.dataset.k = k; cur = el; return el;
     }
 
     /* ----- price alerts ----- */
@@ -42,13 +42,13 @@
       const act = 0, b = null;
       const H = store.get("twlab-hold", []) || [], hb = $('nav [data-p="dpHold"] .sbn', side);
       let net = 0, n = 0; H.forEach(h => { const p = px(h.code); if (Number.isFinite(p) && h.shares > 0) { const v = p * h.shares, c = sell(h.code, v, h.shares); net += v - c.fee - c.tax - h.cost; n++; } });
-      hb.hidden = !n; hb.textContent = sgn(net); hb.className = "sbn " + tone(net);
+      TWDom.hide(hb, !n); hb.textContent = sgn(net); hb.className = "sbn " + tone(net);
     }
     function ping(a, now) {
       let host = $(".toasts"); if (!host) { host = document.createElement("div"); host.className = "toasts"; host.setAttribute("aria-live", "polite"); document.body.appendChild(host); }
       const el = document.createElement("div"); el.className = "toast " + (a.op === "above" ? "up" : "down");
-      el.innerHTML = `<span class="tt-badge">價格提醒</span><button type="button" class="tt-body"><b>${esc(nm(a.code))} <i>${esc(a.code)}</i></b><span>現價 ${fmt(now, now < 50 ? 2 : 1)}，已${a.op === "above" ? "漲到" : "跌到"} ${fmt(a.px, a.px < 50 ? 2 : 1)}</span></button>`;
-      el.addEventListener("click", () => { A.openStock(a.code); el.remove(); }); host.prepend(el); setTimeout(() => el.remove(), 15000);
+      TWDom.html(el, `<span class="tt-badge">價格提醒</span><button type="button" class="tt-body"><b>${esc(nm(a.code))} <i>${esc(a.code)}</i></b><span>現價 ${fmt(now, now < 50 ? 2 : 1)}，已${a.op === "above" ? "漲到" : "跌到"} ${fmt(a.px, a.px < 50 ? 2 : 1)}</span></button>`);
+      el.addEventListener("click", () => { A.openStock(a.code); TWDom.remove(el); }); host.prepend(el); setTimeout(() => TWDom.remove(el), 15000);
       try { if (window.Notification && Notification.permission === "granted") new Notification("價格提醒 " + nm(a.code), { body: `現價 ${now}，已${a.op === "above" ? "漲到" : "跌到"} ${a.px}` }); } catch (e) {}
     }
     function checkAlerts() {
@@ -147,10 +147,10 @@
       const shown = ev.filter(e => !CMINE || mine(e.code)), byD = {}; shown.forEach(e => (byD[e.d] = byD[e.d] || []).push(e));
       const T0 = taipei().iso, T1 = (() => { const d = new Date(T0 + "T00:00:00"); d.setMonth(d.getMonth() + 1); return ymd(d.getFullYear(), d.getMonth(), d.getDate()); })(), mp = CY + "-" + String(CM + 1).padStart(2, "0"), inM = shown.filter(e => CMODE === "list" ? (e.d >= T0 && e.d <= T1) : e.d.startsWith(mp)), exM = inM.filter(e => e.t === "ex"), agM = inM.filter(e => e.t === "agm");
       const myEx = ev.filter(e => e.t === "ex" && (CMODE === "list" ? (e.d >= T0 && e.d <= T1) : e.d.startsWith(mp)) && HM.has(e.code) && e.cash > 0), income = myEx.reduce((a, e) => a + e.cash * HM.get(e.code), 0);
-      $(".sbsm", root).innerHTML = `<div><span>${CMODE === "list" ? "未來一個月" : "本月"}除權息</span><b>${exM.length}</b><small>${CMINE ? "我的" : "全部"}檔數</small></div><div><span>${CMODE === "list" ? "未來一個月" : "本月"}股東會</span><b>${agM.length}</b><small>${CMINE ? "我的" : "全部"}場數</small></div><div><span>我的預估股息</span><b class="${income ? "up" : ""}">${income ? Math.round(income).toLocaleString("en-US") : "—"}</b><small>${myEx.length ? myEx.length + " 檔持股除息" : (CMODE === "list" ? "未來一個月" : "本月") + "沒有持股除息"}</small></div>`;
+      TWDom.html($(".sbsm", root), `<div><span>${CMODE === "list" ? "未來一個月" : "本月"}除權息</span><b>${exM.length}</b><small>${CMINE ? "我的" : "全部"}檔數</small></div><div><span>${CMODE === "list" ? "未來一個月" : "本月"}股東會</span><b>${agM.length}</b><small>${CMINE ? "我的" : "全部"}場數</small></div><div><span>我的預估股息</span><b class="${income ? "up" : ""}">${income ? Math.round(income).toLocaleString("en-US") : "—"}</b><small>${myEx.length ? myEx.length + " 檔持股除息" : (CMODE === "list" ? "未來一個月" : "本月") + "沒有持股除息"}</small></div>`);
       if (quick || (!dv.length && !ag.length)) $$(".sbsm b", root).forEach(b => { b.textContent = quick ? "…" : "讀不到"; });
       $$("[data-cmine]", root).forEach(b => b.setAttribute("aria-pressed", String((b.dataset.cmine === "1") === CMINE))); $$("[data-cmode]", root).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.cmode === CMODE)));
-      $(".sbch b", root).textContent = CMODE === "list" ? `${T0.slice(5).replace("-", "/")} – ${T1.slice(5).replace("-", "/")}（未來一個月）` : `${CY} 年 ${CM + 1} 月`; $$("[data-cm]", root).forEach(b => { b.hidden = CMODE === "list"; });
+      $(".sbch b", root).textContent = CMODE === "list" ? `${T0.slice(5).replace("-", "/")} – ${T1.slice(5).replace("-", "/")}（未來一個月）` : `${CY} 年 ${CM + 1} 月`; $$("[data-cm]", root).forEach(b => { TWDom.hide(b, CMODE === "list"); });
       const evHTML = e => { const mineTag = mine(e.code) ? "<i>我的</i>" : "", sh = HM.get(e.code);
         if (e.t === "ex") return `<button type="button" class="sbev ex" data-go="${esc(e.code)}"><u class="dx"></u><b>${esc(e.name)}</b> ${esc(e.code)} 除${/權/.test(e.kind) && !/息/.test(e.kind) ? "權" : "息"}<span>${e.cash ? "現金 " + e.cash + " 元" : ""}${e.stock ? "　股票 " + e.stock : ""}${sh && e.cash > 0 ? "　預估領 " + Math.round(e.cash * sh).toLocaleString("en-US") + " 元（" + sh.toLocaleString("en-US") + " 股）" : ""}</span>${mineTag}</button>`;
         if (e.t === "conf") return `<button type="button" class="sbev ag cf" data-go="${esc(e.code)}"><u class="dc"></u><b>${esc(e.name)}</b> ${esc(e.code)} 法說會${e.tm ? " " + esc(e.tm.replace(/時/, ":").replace(/分/, "")) : ""}${mineTag}<span>${esc(e.at || "")}${e.memo ? "・" + esc(e.memo.slice(0, 60)) : ""}</span></button>`;
@@ -161,23 +161,23 @@
         const y2 = +T1.slice(0, 4), LL = { ...legal(+T0.slice(0, 4)), ...(y2 !== +T0.slice(0, 4) ? legal(y2) : {}) };
         const hol2 = y2 !== CY ? { ...hol, ...(await holidays(y2)) } : hol;
         const inR = d => d >= T0 && d <= T1, all = [...new Set([...Object.keys(byD), ...Object.keys(LL)])].filter(inR).sort();
-        g.hidden = true; g.innerHTML = "";
-        out.innerHTML = all.length ? all.map(d => `<div class="sbld"><h4>${dayHead(d)}${hol2[d] ? "　休市：" + esc(hol2[d]) : ""}</h4>${(byD[d] || []).slice(0, 60).map(evHTML).join("")}${(LL[d] || []).map(t => `<p class="sbev lg"><u class="dl"></u><em class="sbt">${esc(t)}</em></p>`).join("")}</div>`).join("") : `<p class="sub">${CMINE ? "未來一個月沒有你的持股或自選股的事件。切到「全部」可以看所有公司。" : "未來一個月沒有已知的事件。"}</p>`;
-        if (quick) root.dataset.q = "1"; else if (root.dataset.q) delete root.dataset.q; else out.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "cubic-bezier(.2,.8,.2,1)" });
+        TWDom.hide(g, true); TWDom.html(g, "");
+        TWDom.html(out, all.length ? all.map(d => `<div class="sbld"><h4>${dayHead(d)}${hol2[d] ? "　休市：" + esc(hol2[d]) : ""}</h4>${(byD[d] || []).slice(0, 60).map(evHTML).join("")}${(LL[d] || []).map(t => `<p class="sbev lg"><u class="dl"></u><em class="sbt">${esc(t)}</em></p>`).join("")}</div>`).join("") : `<p class="sub">${CMINE ? "未來一個月沒有你的持股或自選股的事件。切到「全部」可以看所有公司。" : "未來一個月沒有已知的事件。"}</p>`);
+        if (quick) root.dataset.q = "1"; else if (root.dataset.q) delete root.dataset.q; else TWDom.animate(out, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "cubic-bezier(.2,.8,.2,1)" });
         return;
       }
-      g.hidden = false;
+      TWDom.hide(g, false);
       const first = new Date(CY, CM, 1).getDay(), days = new Date(CY, CM + 1, 0).getDate(), today = taipei().iso;
       let cells = "日一二三四五六".split("").map(w => `<i class="sbw">${w}</i>`).join("");
       for (let i = 0; i < first; i++) cells += "<i></i>";
       for (let d = 1; d <= days; d++) { const k = ymd(CY, CM, d), wd = new Date(CY, CM, d).getDay(), es = byD[k] || [], ex = es.filter(e => e.t === "ex"), ag2 = es.filter(e => e.t === "agm"), cf2 = es.filter(e => e.t === "conf"), lg = L[k] || [], my = es.some(e => mine(e.code));
         cells += `<button type="button" class="sbc${wd % 6 === 0 || hol[k] ? " off" : ""}${k === today ? " today" : ""}${k === CSEL ? " sel" : ""}${my ? " mine" : ""}" data-d="${k}"><span>${d}</span><em>${ex.length ? `<u class="dx"></u>${ex.length > 1 ? "<q>" + ex.length + "</q>" : ""}` : ""}${ag2.length ? `<u class="da"></u>${ag2.length > 1 ? "<q>" + ag2.length + "</q>" : ""}` : ""}${cf2.length ? '<u class="dc"></u>' : ""}${lg.length ? '<u class="dl"></u>' : ""}</em>${hol[k] ? `<small>${esc(hol[k])}</small>` : ""}</button>`; }
-      g.innerHTML = cells;
-      g.animate([{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "cubic-bezier(.2,.8,.2,1)" });
+      TWDom.html(g, cells);
+      TWDom.animate(g, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: "cubic-bezier(.2,.8,.2,1)" });
       const sel = CSEL && CSEL.startsWith(mp) ? CSEL : "";
-      if (!sel) { out.innerHTML = ""; return; }
+      if (!sel) { TWDom.html(out, ""); return; }
       const es = (byD[sel] || []), lg = L[sel] || [];
-      out.innerHTML = `<h4>${dayHead(sel)}</h4>` + (hol[sel] ? `<p class="sbev off"><em class="sbt">休市：${esc(hol[sel])}</em></p>` : "") + lg.map(t => `<p class="sbev lg"><u class="dl"></u><em class="sbt">${esc(t)}</em></p>`).join("") + es.slice(0, 80).map(evHTML).join("") + ((!es.length && !lg.length && !hol[sel]) ? `<p class="sub">${CMINE ? "這天沒有你的持股或自選股的事件。" : "這天沒有已知的事件。"}</p>` : "");
+      TWDom.html(out, `<h4>${dayHead(sel)}</h4>` + (hol[sel] ? `<p class="sbev off"><em class="sbt">休市：${esc(hol[sel])}</em></p>` : "") + lg.map(t => `<p class="sbev lg"><u class="dl"></u><em class="sbt">${esc(t)}</em></p>`).join("") + es.slice(0, 80).map(evHTML).join("") + ((!es.length && !lg.length && !hol[sel]) ? `<p class="sub">${CMINE ? "這天沒有你的持股或自選股的事件。" : "這天沒有已知的事件。"}</p>` : ""));
     }
 
     /* ----- clicks ----- */

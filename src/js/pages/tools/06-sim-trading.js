@@ -81,7 +81,7 @@
     if (paid && simShown()) paintSim();
   }
   function buildSim() {
-    simBox().innerHTML = `
+    TWDom.html(simBox(), `
       <div class="dcard"><div class="aihead"><div><h3>模擬交易</h3></div><span class="sub simasof"></span></div><div class="simsum"></div><div class="simcurve"></div><p class="sub simsync"></p></div>
       <div class="dcard"><h3>下單</h3>
         <div class="lform"><label>股票 <input class="in" name="code" list="twstocks" autocomplete="off" placeholder="代號或名稱"></label>
@@ -94,7 +94,7 @@
       <div class="dcard"><h3>目前部位</h3><div class="simpos"></div></div>
       <div class="dcard"><h3>交易統計</h3><div class="simstat"></div></div>
       <div class="dcard"><h3>成交與帳戶紀錄</h3><div class="simlog"></div>
-        <div class="lform"><label>重設的起始資金 <select class="in" name="sstart">${STARTS.map(v => `<option value="${v}"${v === account().start ? " selected" : ""}>${A.fmt(v / 1e4)} 萬</option>`).join("")}</select></label><button type="button" class="btn phold" data-reset data-hold="1300" data-hold-done="已重設">按住重設帳戶</button></div></div>`;
+        <div class="lform"><label>重設的起始資金 <select class="in" name="sstart">${STARTS.map(v => `<option value="${v}"${v === account().start ? " selected" : ""}>${A.fmt(v / 1e4)} 萬</option>`).join("")}</select></label><button type="button" class="btn phold" data-reset data-hold="1300" data-hold-done="已重設">按住重設帳戶</button></div></div>`);
     const el = simBox();
     el.addEventListener("hold:done", e => { if (e.target.closest("[data-reset]")) { save(fresh(+$('[name="sstart"]', el).value || START)); input.value = ""; paintSim(); paintQuote(); } });
     const input = $('[name="code"]', el);
@@ -103,7 +103,7 @@
       if (e.target.name === "code") { const c = findStock(e.target.value); if (c) { const a = account(); a.pick = c; save(a); A.quoteNow(c).then(paintQuote); A.rtPoll(); } paintQuote(); }
       if (e.target.name === "qty" || e.target.name === "opx") paintQuote();
     });
-    el.addEventListener("change", e => { if (e.target.name === "okind") { const k = e.target.value; $(".simpx", el).hidden = k === "mkt"; $(".simpxl", el).textContent = k === "stop" ? "觸發價" : "限價"; paintQuote(); } });
+    el.addEventListener("change", e => { if (e.target.name === "okind") { const k = e.target.value; TWDom.hide($(".simpx", el), k === "mkt"); $(".simpxl", el).textContent = k === "stop" ? "觸發價" : "限價"; paintQuote(); } });
     el.addEventListener("click", e => {
       const s = e.target.closest("[data-side]"); if (s) return confirmOrder(s.dataset.side);
       const st = e.target.closest("[data-q]");
@@ -130,10 +130,10 @@
   async function confirmOrder(side) {
     const el = simBox(), chk = await order(side, true); if (!chk || !window.twPill) { if (chk) order(side); return; }
     const btns = $(".simbtns", el), host = $(".simslide", el), verb = side === "buy" ? "買進" : "賣出";
-    btns.hidden = true;
+    TWDom.hide(btns, true);
     const yes = await window.twPill.slide(host, { label: `滑動確認${chk.kindName}${verb} · ${chk.name} ${A.fmt(chk.n)} 股${chk.px ? " @ " + chk.px : ""}`, tone: side, doneText: `已送出 · ${chk.name} ${A.fmt(chk.n)} 股` });
     if (yes) await order(side);
-    setTimeout(() => { host.hidden = true; host.innerHTML = ""; btns.hidden = false; }, yes ? 1500 : 0);
+    setTimeout(() => { TWDom.hide(host, true); TWDom.html(host, ""); TWDom.hide(btns, false); }, yes ? 1500 : 0);
   }
   async function order(side, dry) {
     const el = simBox(), say = (t, warn) => { const m = $(".simmsg", el); m.textContent = t; m.classList.toggle("warn", !!warn); };
@@ -178,19 +178,19 @@
     if (allKnown && A.DB.live) { const d = A.DB.date || taipei().ymd, last = a.eq[a.eq.length - 1]; if (!last || last[0] !== d || Math.abs(last[1] - eq) > 0.5) { if (last && last[0] === d) last[1] = Math.round(eq); else a.eq.push([d, Math.round(eq)]); a.eq = a.eq.slice(-500); save(a); } }
     const free = a.cash - reserved(a), ret = (eq / a.start - 1) * 100;
     $(".simasof", el).textContent = `起始資金 ${F(a.start / 1e4)} 萬`;
-    $(".simsum", el).innerHTML = `<div class="sbsum"><div><span>帳戶淨值</span><b>${money(eq)}</b></div><div><span>總報酬</span><b class="${A.tone(ret)}">${sg(ret, 2)}%</b></div><div><span>現金（可用）</span><b>${money(a.cash)}</b><i>${money(free)}</i></div><div><span>今日損益</span><b class="${A.tone(dayTot)}">${dayKnown ? sg(dayTot) : "—"}</b></div></div>`;
+    TWDom.html($(".simsum", el), `<div class="sbsum"><div><span>帳戶淨值</span><b>${money(eq)}</b></div><div><span>總報酬</span><b class="${A.tone(ret)}">${sg(ret, 2)}%</b></div><div><span>現金（可用）</span><b>${money(a.cash)}</b><i>${money(free)}</i></div><div><span>今日損益</span><b class="${A.tone(dayTot)}">${dayKnown ? sg(dayTot) : "—"}</b></div></div>`);
     const P = window.TWPro;
-    $(".simcurve", el).innerHTML = P && a.eq.length > 1 ? P.mini(a.eq.map(x => +x[0].slice(4, 6) + "/" + +x[0].slice(6)), [{ n: "帳戶淨值", v: a.eq.map(x => x[1] / 1e4), c: 1, unit: "萬" }, { n: "起始資金", v: a.eq.map(() => a.start / 1e4), c: 8, unit: "萬", dash: 1 }], { title: "淨值曲線（每天一點）", h: 150 }) : "";
-    $(".simord", el).innerHTML = a.ord.length ? table(["時間", "商品", "委託", "股數", "價格", "有效日", ""], a.ord.map(o => `<tr><td class="l">${twTime(o.at)}</td><td>${A.esc(nameOf(o.code))}</td><td>${KIND[o.kind]}${o.side === "buy" ? "買" : "賣"}</td><td>${F(o.qty)}</td><td>${o.lim ? F(o.lim, A.dig(o.lim)) : o.stop ? "觸發 " + F(o.stop, A.dig(o.stop)) : "市價"}</td><td>${slash(o.day)}</td><td><button type="button" class="btn" data-ocancel="${o.id}">取消</button></td></tr>`)) + `<p class="sub">委託只在這個網站開著、而且是交易時間時，才會拿即時報價比對成交（用成交價，不是五檔）。</p>` : msg("沒有委託中的單。限價與停損單、以及非交易時間送出的市價單會在這裡等成交。");
-    $(".simpos", el).innerHTML = rows.length ? table(["商品", "股數", "均價成本", "現價", "市值", "損益", "報酬", ""], rows.map(r => `<tr><td class="l nm"><b>${A.esc(nameOf(r.code))}</b><span>${A.esc(r.code)}</span></td><td>${F(r.qty)}</td><td>${F(r.cost / r.qty, 2)}</td><td class="${ok(r.chg) ? A.tone(r.chg) : ""}">${ok(r.px) ? F(r.px, A.dig(r.px)) : "—"}</td><td>${money(r.mv)}</td><td class="${A.tone(r.pnl)}">${ok(r.pnl) ? A.signed(r.pnl, 0) : "—"}</td><td class="${A.tone(r.pnl)}">${ok(r.rt) ? A.signed(r.rt, 2) + "%" : "—"}</td><td><button type="button" class="btn" data-simpick="${A.esc(r.code)}">賣出…</button></td></tr>`)) : msg(`目前沒有部位。上面輸入代號和股數下單，資金上限是帳戶的現金。`);
+    TWDom.html($(".simcurve", el), P && a.eq.length > 1 ? P.mini(a.eq.map(x => +x[0].slice(4, 6) + "/" + +x[0].slice(6)), [{ n: "帳戶淨值", v: a.eq.map(x => x[1] / 1e4), c: 1, unit: "萬" }, { n: "起始資金", v: a.eq.map(() => a.start / 1e4), c: 8, unit: "萬", dash: 1 }], { title: "淨值曲線（每天一點）", h: 150 }) : "");
+    TWDom.html($(".simord", el), a.ord.length ? table(["時間", "商品", "委託", "股數", "價格", "有效日", ""], a.ord.map(o => `<tr><td class="l">${twTime(o.at)}</td><td>${A.esc(nameOf(o.code))}</td><td>${KIND[o.kind]}${o.side === "buy" ? "買" : "賣"}</td><td>${F(o.qty)}</td><td>${o.lim ? F(o.lim, A.dig(o.lim)) : o.stop ? "觸發 " + F(o.stop, A.dig(o.stop)) : "市價"}</td><td>${slash(o.day)}</td><td><button type="button" class="btn" data-ocancel="${o.id}">取消</button></td></tr>`)) + `<p class="sub">委託只在這個網站開著、而且是交易時間時，才會拿即時報價比對成交（用成交價，不是五檔）。</p>` : msg("沒有委託中的單。限價與停損單、以及非交易時間送出的市價單會在這裡等成交。"));
+    TWDom.html($(".simpos", el), rows.length ? table(["商品", "股數", "均價成本", "現價", "市值", "損益", "報酬", ""], rows.map(r => `<tr><td class="l nm"><b>${A.esc(nameOf(r.code))}</b><span>${A.esc(r.code)}</span></td><td>${F(r.qty)}</td><td>${F(r.cost / r.qty, 2)}</td><td class="${ok(r.chg) ? A.tone(r.chg) : ""}">${ok(r.px) ? F(r.px, A.dig(r.px)) : "—"}</td><td>${money(r.mv)}</td><td class="${A.tone(r.pnl)}">${ok(r.pnl) ? A.signed(r.pnl, 0) : "—"}</td><td class="${A.tone(r.pnl)}">${ok(r.rt) ? A.signed(r.rt, 2) + "%" : "—"}</td><td><button type="button" class="btn" data-simpick="${A.esc(r.code)}">賣出…</button></td></tr>`)) : msg(`目前沒有部位。上面輸入代號和股數下單，資金上限是帳戶的現金。`));
     /* statistics from the closed trades and the curve */
     const sells = a.log.filter(t => t.side === "sell"), wins = sells.filter(x => x.pnl > 0), losses = sells.filter(x => x.pnl <= 0), sum = L => L.reduce((t, x) => t + x.pnl, 0);
     const divs = a.log.filter(t => t.side === "div").reduce((t, x) => t + x.pnl, 0), costs = a.log.reduce((t, x) => t + (x.fee || 0) + (x.tax || 0), 0);
     let peak = -Infinity, mdd = 0; a.eq.forEach(([, v]) => { peak = Math.max(peak, v); mdd = Math.min(mdd, (v / peak - 1) * 100); });
     const cell = (k, v, cls) => `<div><span>${k}</span><b class="${cls || ""}">${v}</b></div>`;
-    $(".simstat", el).innerHTML = `<div class="sbsum simst">${cell("已實現損益", sg(sum(sells)), A.tone(sum(sells)))}${cell("賣出筆數", F(sells.length))}${cell("勝率", sells.length ? (wins.length / sells.length * 100).toFixed(0) + "%" : "—")}${cell("平均獲利", wins.length ? sg(sum(wins) / wins.length) : "—", "up")}${cell("平均虧損", losses.length ? sg(sum(losses) / losses.length) : "—", "down")}${cell("獲利因子", losses.length && sum(losses) ? (sum(wins) / -sum(losses)).toFixed(2) : "—")}${cell("最大回落", a.eq.length > 1 ? mdd.toFixed(2) + "%" : "—", mdd < 0 ? "down" : "")}${cell("領到股利", money(divs))}${cell("累計手續費與稅", money(costs))}</div><p class="sub">獲利因子＝總獲利 ÷ 總虧損；最大回落是淨值從高點掉下來最多的比例。</p>`;
+    TWDom.html($(".simstat", el), `<div class="sbsum simst">${cell("已實現損益", sg(sum(sells)), A.tone(sum(sells)))}${cell("賣出筆數", F(sells.length))}${cell("勝率", sells.length ? (wins.length / sells.length * 100).toFixed(0) + "%" : "—")}${cell("平均獲利", wins.length ? sg(sum(wins) / wins.length) : "—", "up")}${cell("平均虧損", losses.length ? sg(sum(losses) / losses.length) : "—", "down")}${cell("獲利因子", losses.length && sum(losses) ? (sum(wins) / -sum(losses)).toFixed(2) : "—")}${cell("最大回落", a.eq.length > 1 ? mdd.toFixed(2) + "%" : "—", mdd < 0 ? "down" : "")}${cell("領到股利", money(divs))}${cell("累計手續費與稅", money(costs))}</div><p class="sub">獲利因子＝總獲利 ÷ 總虧損；最大回落是淨值從高點掉下來最多的比例。</p>`);
     const sideName = { buy: "買進", sell: "賣出", div: "現金股利", sdiv: "配股", cancel: "取消／失效" };
-    $(".simlog", el).innerHTML = a.log.length ? table(["時間", "商品", "類別", "股數", "價格", "費稅", "金額／已實現", "說明"], a.log.slice(0, 100).map(t => `<tr><td class="l">${twTime(t.at)}</td><td>${A.esc(nameOf(t.code))}</td><td>${sideName[t.side] || t.side}</td><td>${F(t.qty)}</td><td>${t.price ? F(t.price, A.dig(t.price)) : "—"}</td><td>${t.fee + t.tax ? money(t.fee + t.tax) : "—"}</td><td class="${A.tone(t.pnl)}">${t.pnl == null ? "—" : A.signed(t.pnl, 0)}</td><td class="l">${A.esc(t.src || "")}</td></tr>`)) : msg("還沒有紀錄。");
+    TWDom.html($(".simlog", el), a.log.length ? table(["時間", "商品", "類別", "股數", "價格", "費稅", "金額／已實現", "說明"], a.log.slice(0, 100).map(t => `<tr><td class="l">${twTime(t.at)}</td><td>${A.esc(nameOf(t.code))}</td><td>${sideName[t.side] || t.side}</td><td>${F(t.qty)}</td><td>${t.price ? F(t.price, A.dig(t.price)) : "—"}</td><td>${t.fee + t.tax ? money(t.fee + t.tax) : "—"}</td><td class="${A.tone(t.pnl)}">${t.pnl == null ? "—" : A.signed(t.pnl, 0)}</td><td class="l">${A.esc(t.src || "")}</td></tr>`)) : msg("還沒有紀錄。"));
     if (!paintSim.div) { paintSim.div = 1; payDividends().finally(() => { paintSim.div = 0; }); }
   }
   document.addEventListener("twdash:list", () => { try { processOrders(); } catch (e) {} });

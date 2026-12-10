@@ -10,39 +10,39 @@
     const B = DIST;
     const cnt = B.map(b => live.filter(s => b[1](s.pct)).length), mx = Math.max(1, ...cnt);
     if ($(".bd-bars", box)) { $(".bd-n", box).textContent = `${fmt(live.length)} 檔`;
-    $(".bd-bars", box).innerHTML = B.map((b, i) => `<button type="button" class="bd-col" data-dist="${i}" aria-label="漲跌幅 ${b[0]}：${cnt[i]} 檔，點一下在股票清單列出"><span class="bd-c">${fmt(cnt[i])}</span><i class="bd-b ${b[2]}" style="--h:${(cnt[i] / mx * 100).toFixed(1)}%"></i><span class="bd-l">${b[0]}</span></button>`).join(""); }
+    TWDom.html($(".bd-bars", box), B.map((b, i) => `<button type="button" class="bd-col" data-dist="${i}" aria-label="漲跌幅 ${b[0]}：${cnt[i]} 檔，點一下在股票清單列出"><span class="bd-c">${fmt(cnt[i])}</span><i class="bd-b ${b[2]}" style="--h:${(cnt[i] / mx * 100).toFixed(1)}%"></i><span class="bd-l">${b[0]}</span></button>`).join("")); }
     const row = (s, v, t) => `<button type="button" class="bd-row" data-code="${esc(s.code)}"><span class="bd-nm"><b>${esc(s.name)}</b><i>${esc(s.code)}</i></span><span class="bd-px">${fmt(s.price, dig(s.price))}</span><span class="bd-v ${t}">${v}</span></button>`;
     const up = liq.slice().sort((a, b) => b.pct - a.pct).slice(0, 15), dn = liq.slice().sort((a, b) => a.pct - b.pct).slice(0, 15), vol = live.slice().sort((a, b) => b.vol - a.vol).slice(0, 10), vmx = vol.length ? vol[0].vol : 1;
-    $(".bd-up .bd-list").innerHTML = up.map(s => row(s, pct(s.pct), "up")).join("");
-    $(".bd-down .bd-list").innerHTML = dn.map(s => row(s, pct(s.pct), "down")).join("");
+    TWDom.html($(".bd-up .bd-list"), up.map(s => row(s, pct(s.pct), "up")).join(""));
+    TWDom.html($(".bd-down .bd-list"), dn.map(s => row(s, pct(s.pct), "down")).join(""));
     { const lu = live.filter(s => s.pct >= 9.4).sort((x, y) => y.vol - x.vol), ld = live.filter(s => s.pct <= -9.4).sort((x, y) => y.vol - x.vol), lc = $("#dpOverview .bd-lim"), lr = (s, t, tg) => `<button type="button" class="bd-row" data-code="${esc(s.code)}"><span class="bd-nm"><b>${esc(s.name)}</b><i>${esc(s.code)}</i></span><span class="bd-px">${fmt(s.price, dig(s.price))}</span><span class="bd-v ${t}">${tg}</span></button>`;
-      if (lc) { $(".bd-n", lc).textContent = `漲停 ${lu.length}・跌停 ${ld.length}`; $(".bd-list", lc).innerHTML = lu.length || ld.length ? lu.map(s => lr(s, "up", "漲停")).join("") + ld.map(s => lr(s, "down", "跌停")).join("") : `<p class="sub">目前沒有漲停或跌停的股票。</p>`; } }
-    ($("#dpOverview .bd-vol .bd-list") || {}).innerHTML = vol.map(s => `<button type="button" class="bd-row bd-vrow" data-code="${esc(s.code)}" style="--w:${(s.vol / vmx * 100).toFixed(1)}%"><span class="bd-nm"><b>${esc(s.name)}</b><i>${esc(s.code)}</i></span><span class="bd-px ${tone(s.chg)}">${pct(s.pct)}</span><span class="bd-v">${fmt(s.vol)}</span></button>`).join("");
+      if (lc) { $(".bd-n", lc).textContent = `漲停 ${lu.length}・跌停 ${ld.length}`; TWDom.html($(".bd-list", lc), lu.length || ld.length ? lu.map(s => lr(s, "up", "漲停")).join("") + ld.map(s => lr(s, "down", "跌停")).join("") : `<p class="sub">目前沒有漲停或跌停的股票。</p>`); } }
+    TWDom.html(($("#dpOverview .bd-vol .bd-list") || {}), vol.map(s => `<button type="button" class="bd-row bd-vrow" data-code="${esc(s.code)}" style="--w:${(s.vol / vmx * 100).toFixed(1)}%"><span class="bd-nm"><b>${esc(s.name)}</b><i>${esc(s.code)}</i></span><span class="bd-px ${tone(s.chg)}">${pct(s.pct)}</span><span class="bd-v">${fmt(s.vol)}</span></button>`).join(""));
     const a = PMN && PMN.analysis;
-    ($(".bd-pmout", box) || {}).innerHTML = a ? `<div class="bd-call"><span class="aitag ${/高/.test(a.call) ? "up" : /低/.test(a.call) ? "down" : ""}">${esc(a.call)}</span><span class="sub">預測 ${esc(String(PMN.day).slice(5).replace("-", "/"))} 開盤・${esc(a.gap || "")}</span>${a.close && a.close.call ? `<span class="aitag ${/紅/.test(a.close.call) ? "up" : /黑/.test(a.close.call) ? "down" : ""}">${esc(a.close.call)}</span><span class="sub">收盤 ${esc(a.close.range || "")}</span>` : ""}</div><p class="bd-head">${esc(a.headline || "")}</p>
-      ${Array.isArray(a.picks) && a.picks.length ? `<div class="bd-picks">${a.picks.slice(0, 8).map(x => `<button type="button" class="bd-row" data-code="${esc(x.code)}"><span class="bd-nm"><b>${esc(x.name)}</b><i>${esc(x.code)}</i></span><span class="bd-px">${esc(x.tag || "")}</span><span class="bd-v ${/買|續抱/.test(x.action || "") ? "up" : /賣|減/.test(x.action || "") ? "down" : ""}">${esc(actFor(x.code, x.action || ""))}</span></button>`).join("")}</div>` : ""}<div class="bd-ch">${["開高", "平盤", "開低"].map(k => `<div><span>${k}</span><b class="${k === "開高" ? "up" : k === "開低" ? "down" : ""}">${esc((a.chances || {})[k] || "—")}</b></div>`).join("")}</div>` : `<p class="sub">05:30 自動產生。</p>`;
+    TWDom.html(($(".bd-pmout", box) || {}), a ? `<div class="bd-call"><span class="aitag ${/高/.test(a.call) ? "up" : /低/.test(a.call) ? "down" : ""}">${esc(a.call)}</span><span class="sub">預測 ${esc(String(PMN.day).slice(5).replace("-", "/"))} 開盤・${esc(a.gap || "")}</span>${a.close && a.close.call ? `<span class="aitag ${/紅/.test(a.close.call) ? "up" : /黑/.test(a.close.call) ? "down" : ""}">${esc(a.close.call)}</span><span class="sub">收盤 ${esc(a.close.range || "")}</span>` : ""}</div><p class="bd-head">${esc(a.headline || "")}</p>
+      ${Array.isArray(a.picks) && a.picks.length ? `<div class="bd-picks">${a.picks.slice(0, 8).map(x => `<button type="button" class="bd-row" data-code="${esc(x.code)}"><span class="bd-nm"><b>${esc(x.name)}</b><i>${esc(x.code)}</i></span><span class="bd-px">${esc(x.tag || "")}</span><span class="bd-v ${/買|續抱/.test(x.action || "") ? "up" : /賣|減/.test(x.action || "") ? "down" : ""}">${esc(actFor(x.code, x.action || ""))}</span></button>`).join("")}</div>` : ""}<div class="bd-ch">${["開高", "平盤", "開低"].map(k => `<div><span>${k}</span><b class="${k === "開高" ? "up" : k === "開低" ? "down" : ""}">${esc((a.chances || {})[k] || "—")}</b></div>`).join("")}</div>` : `<p class="sub">05:30 自動產生。</p>`);
     if (first || cur === "dpOverview") boardIn(box, first);
   }
   /* the reading over a distribution bar: how many, and the busiest stocks in that bucket */
   function distTip(e) {
     const card = e.currentTarget, col = e.target.closest && e.target.closest(".bd-col");
     let tip = $(".bdtip", card);
-    if (!col) { if (tip) tip.hidden = true; return; }
+    if (!col) { if (tip) TWDom.hide(tip, true); return; }
     if (!tip) { tip = document.createElement("div"); tip.className = "hmtip bdtip"; card.appendChild(tip); }
     const b = DIST[+col.dataset.dist], list = DB.list.filter(x => ok(x.price) && x.price > 0 && ok(x.pct) && b[1](x.pct));
     const top = list.slice().sort((a, c) => c.vol - a.vol).slice(0, 5);
-    tip.innerHTML = `<b>漲跌幅 ${esc(b[0])}${/~/.test(b[0]) ? "%" : ""} <em>${fmt(list.length)} 檔</em></b>${top.length ? `<ul>${top.map(x => `<li><span>${esc(x.name)}</span><em class="${tone(x.chg)}">${pct(x.pct)}</em></li>`).join("")}</ul>` : ""}<p>點一下在股票清單列出全部</p>`;
-    tip.hidden = false;
+    TWDom.html(tip, `<b>漲跌幅 ${esc(b[0])}${/~/.test(b[0]) ? "%" : ""} <em>${fmt(list.length)} 檔</em></b>${top.length ? `<ul>${top.map(x => `<li><span>${esc(x.name)}</span><em class="${tone(x.chg)}">${pct(x.pct)}</em></li>`).join("")}</ul>` : ""}<p>點一下在股票清單列出全部</p>`);
+    TWDom.hide(tip, false);
     const r = card.getBoundingClientRect(), cr = col.getBoundingClientRect(), w = tip.offsetWidth;
     tip.style.transform = `translate(${Math.round(clamp(cr.left - r.left + cr.width / 2 - w / 2, 6, r.width - w - 6))}px, ${Math.round(Math.max(6, cr.top - r.top + 24))}px)`;
   }
   /* bars grow from the baseline, list rows slide in one after another, tiles pop in */
   function boardIn(box, full) {
-    $$(".bd-b", box).forEach((b, i) => b.animate([{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }], { duration: 700, delay: full ? 150 + i * 60 : 0, easing: "cubic-bezier(.2,.9,.3,1.1)", fill: "backwards" }));
+    $$(".bd-b", box).forEach((b, i) => TWDom.animate(b, [{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }], { duration: 700, delay: full ? 150 + i * 60 : 0, easing: "cubic-bezier(.2,.9,.3,1.1)", fill: "backwards" }));
     if (!full) return;
-    $$(".bd-row", box).forEach((r, i) => r.animate([{ opacity: 0, transform: "translateX(-8px)" }, { opacity: 1, transform: "none" }], { duration: 400, delay: 250 + (i % 8) * 45, fill: "backwards" }));
-    $$(".bd-vrow", box).forEach((r, i) => r.animate([{ backgroundSize: "0% 100%" }, { backgroundSize: "var(--w) 100%" }], { duration: 900, delay: 400 + i * 60, easing: "ease-out", fill: "backwards" }));
-    $$(".bd-tile", box).forEach((t, i) => t.animate([{ opacity: 0, transform: "scale(.85)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: 300 + i * 50, easing: "cubic-bezier(.2,.9,.3,1.3)", fill: "backwards" }));
+    $$(".bd-row", box).forEach((r, i) => TWDom.animate(r, [{ opacity: 0, transform: "translateX(-8px)" }, { opacity: 1, transform: "none" }], { duration: 400, delay: 250 + (i % 8) * 45, fill: "backwards" }));
+    $$(".bd-vrow", box).forEach((r, i) => TWDom.animate(r, [{ backgroundSize: "0% 100%" }, { backgroundSize: "var(--w) 100%" }], { duration: 900, delay: 400 + i * 60, easing: "ease-out", fill: "backwards" }));
+    $$(".bd-tile", box).forEach((t, i) => TWDom.animate(t, [{ opacity: 0, transform: "scale(.85)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: 300 + i * 50, easing: "cubic-bezier(.2,.9,.3,1.3)", fill: "backwards" }));
   }
 
   /* ---------------- index cards: intraday sparklines and a detail chart (Yahoo Taiwan through the Worker) ---------------- */
@@ -66,7 +66,7 @@
     return CH[k + ":" + r];
   }
   async function loadCharts(first) {
-    if (!first && document.hidden) { setTimeout(() => loadCharts(false), 5000); return; }
+    if (!first && TWDom.hidden(document)) { setTimeout(() => loadCharts(false), 5000); return; }
     await Promise.all(IDX.map(i => (first || sessOpen(i.k) || !CH[i.k + ":tick"] ? loadChart(i.k, "tick").catch(() => null) : null)));
     paintSparks(); if (first && cur === "dpOverview") drawSpark();
     if (IXV.k && IXV.r === "tick" && sessOpen(IXV.k)) ixPaint(false);
@@ -78,11 +78,11 @@
       /* an open futures session whose last trade was a while ago: carry the last price on to now, so the line keeps running like the number does */
       if (isFut(i.k) && sessOpen(i.k) && d === tk) { const nowS = Math.floor(Date.now() / 1000), L = d.pts[d.pts.length - 1]; if (nowS - L[0] > 120) d = { pts: d.pts.concat([[nowS, L[1]]]), prev: d.prev }; }
       const sg = d.pts.length + ":" + d.pts[d.pts.length - 1][1] + ":" + d.prev + ":" + d.pts[0][0] + ":" + Math.floor(d.pts[d.pts.length - 1][0] / 60); if (svg.dataset.sg === sg) return; svg.dataset.sg = sg;
-      { const card = svg.closest(".ixcard"); let ax = $(".spax", card); if (!ax) { ax = document.createElement("div"); ax.className = "spax"; ax.innerHTML = "<span></span><span></span>"; card.appendChild(ax); } const L = axLabels(d.pts); ax.children[0].textContent = L[0]; ax.children[1].textContent = L[1]; }
+      { const card = svg.closest(".ixcard"); let ax = $(".spax", card); if (!ax) { ax = document.createElement("div"); ax.className = "spax"; TWDom.html(ax, "<span></span><span></span>"); card.appendChild(ax); } const L = axLabels(d.pts); ax.children[0].textContent = L[0]; ax.children[1].textContent = L[1]; }
       const ys = d.pts.map(p => p[1]), base = ok(d.prev) ? d.prev : ys[0], lo = Math.min(base, ...ys), hi = Math.max(base, ...ys), span = hi - lo || 1, n = ys.length - 1;
       const Y = v => (26 - (v - lo) / span * 24).toFixed(1);
       /* a single-colour line (red when the day is above yesterday's close, green when below) */
-      $$(".cd", svg).forEach(x => x.remove());
+      $$(".cd", svg).forEach(x => TWDom.remove(x));
       let pth = $("path", svg); if (!pth) { pth = document.createElementNS("http://www.w3.org/2000/svg", "path"); svg.appendChild(pth); }
       pth.setAttribute("d", ys.map((v, k) => (k ? "L" : "M") + (k / n * 76).toFixed(2) + " " + Y(v)).join(""));
       const b = $(".spbase", svg); b.setAttribute("y1", Y(base)); b.setAttribute("y2", Y(base));
@@ -97,12 +97,12 @@
     const cols = Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(" ").length), last = Math.min(cards.length - 1, (Math.floor(i / cols) + 1) * cols - 1);
     panel.style.gridColumn = "1 / -1"; panel.style.marginTop = "0"; cards[last].after(panel);
   }
-  addEventListener("resize", () => { const p = $("#dpOverview .ixdetail"); if (p && !p.hidden && IXV.k) ixPlace(p, IXV.k); });
+  addEventListener("resize", () => { const p = $("#dpOverview .ixdetail"); if (p && !TWDom.hidden(p) && IXV.k) ixPlace(p, IXV.k); });
   function ixOpen(k) {
     const panel = $("#dpOverview .ixdetail");
     $$(".ixcard").forEach(c => c.setAttribute("aria-expanded", "false"));
-    if (IXV.k === k && !panel.hidden) { IXV.k = null; window.twCollapse ? window.twCollapse(panel, () => { if (!IXV.k) panel.hidden = true; }) : (panel.hidden = true); return; }
-    const wasHidden = panel.hidden; IXV.k = k; IXV.r = (IDX.find(i => i.k === k) || {}).us ? "3mo" : "tick"; ixPlace(panel, k); panel.hidden = false;
+    if (IXV.k === k && !TWDom.hidden(panel)) { IXV.k = null; window.twCollapse ? window.twCollapse(panel, () => { if (!IXV.k) TWDom.hide(panel, true); }) : (TWDom.hide(panel, true)); return; }
+    const wasHidden = TWDom.hidden(panel); IXV.k = k; IXV.r = (IDX.find(i => i.k === k) || {}).us ? "3mo" : "tick"; ixPlace(panel, k); TWDom.hide(panel, false);
     $(`.ixcard[data-k="${k}"]`).setAttribute("aria-expanded", "true");
     ixPaint(true);
     if ((wasHidden || panel.__run) && window.twExpand) window.twExpand(panel);
@@ -112,16 +112,16 @@
   const ixWarm = e => { const c = e.target.closest && e.target.closest(".ixcard"); if (!c) return; const k = c.dataset.k, it = IDX.find(i => i.k === k); if (!it) return; const r = it.us ? "3mo" : "tick", key = k + ":" + (r === "tick" ? "tick" : "day"); if (!CH[key] && !ixWarm.p[key]) { ixWarm.p[key] = 1; Promise.resolve().then(() => loadChart(k, r === "tick" ? "tick" : "day")).catch(() => {}).finally(() => { delete ixWarm.p[key]; }); } };
   ixWarm.p = {}; ["pointerover", "pointerdown", "touchstart"].forEach(t => document.addEventListener(t, ixWarm, { capture: true, passive: true }));
   async function ixPaint(animate) {
-    const panel = $("#dpOverview .ixdetail"), k = IXV.k, r = IXV.r; if (!k || panel.hidden) return;
+    const panel = $("#dpOverview .ixdetail"), k = IXV.k, r = IXV.r; if (!k || TWDom.hidden(panel)) return;
     const it = IDX.find(i => i.k === k), key = k + ":" + (r === "tick" ? "tick" : "day");
-    if (!CH[key] || (r !== "tick" && !CH[key].pts.length)) { panel.innerHTML = `<p class="sub">載入走勢…</p>`; try { await loadChart(k, r === "tick" ? "tick" : "day"); } catch (e) { const syn = histChart(it, r); if (syn) CH[key] = syn; else { panel.innerHTML = `<p class="sub">走勢讀不到，請稍後再試。</p>`; return; } } }
+    if (!CH[key] || (r !== "tick" && !CH[key].pts.length)) { TWDom.html(panel, `<p class="sub">載入走勢…</p>`); try { await loadChart(k, r === "tick" ? "tick" : "day"); } catch (e) { const syn = histChart(it, r); if (syn) CH[key] = syn; else { TWDom.html(panel, `<p class="sub">走勢讀不到，請稍後再試。</p>`); return; } } }
     if (IXV.k !== k || IXV.r !== r) return;
     const d = CH[key], pts = r === "tick" ? d.pts : d.pts.slice(r === "3mo" ? -66 : -250);
     const z = ok(it.z) ? it.z : d.last, y = ok(it.y) ? it.y : d.prev, ch = z - y, t = tone(ch), dg = 2;
     const sessName = isFut(k) ? (nightOpen() || (taipei().mins < 525) ? "夜盤（15:00 起）" : "日盤（08:45 起）") : "當日（09:00–13:30）";
     const vol = isFut(k) ? (ok(it.v) || ok(d.volume) ? fmt(ok(d.volume) ? d.volume : it.v) + " 口" : "—") : ok(d.volume) ? fmt(d.volume / 1e8, 1) + " 億股" : "—";
     const kv = (a, b, c) => `<div class="snap ixkv"><span>${a}</span><b class="${c || ""}">${b}</b></div>`;
-    panel.innerHTML = `
+    TWDom.html(panel, `
       <div class="ixdhead"><div><h3>${esc(it.name)}<em class="ixen">${it.en}</em>${it.label ? " (" + esc(it.label.replace(/^臺指期\s*/, "")) + ")" : ""}</h3>
           <div class="ixdnow"><b class="big ${t}">${ok(z) ? fmt(z, dg) : "—"}</b><span class="${t}">${ok(ch) ? `${arrow(ch)} ${fmt(Math.abs(ch), dg)} (${pct(ch / y * 100)})` : ""}</span><span class="sub">${esc(twStamp(it))}</span></div></div>
         <div class="chips">${[["tick", sessName.replace(/（.*/, "") + "走勢"], ["3mo", "日線 3 個月"], ["1y", "日線 1 年"]].map(([v, l]) => `<button type="button" class="chip" data-ixr="${v}" aria-pressed="${v === r}">${l}</button>`).join("")}
@@ -129,7 +129,7 @@
       <div class="ixdbody"><div class="ixdchart">${ixSVG(pts, r === "tick" ? y : null, r, k)}<p class="sub ixread"></p></div>
         <div class="ixdstats">${kv("開盤", ok(d.open) ? fmt(d.open, dg) : "—")}${kv("最高", ok(it.h) ? fmt(it.h, dg) : ok(d.high) ? fmt(d.high, dg) : "—", "up")}${kv("最低", ok(it.l) ? fmt(it.l, dg) : ok(d.low) ? fmt(d.low, dg) : "—", "down")}
           ${kv(isFut(k) ? "參考價" : "昨收", ok(y) ? fmt(y, dg) : "—")}${kv("振幅", ok(d.high) && ok(d.low) && ok(y) ? pct((d.high - d.low) / y * 100).replace("+", "") : "—")}${kv("成交量", vol)}
-          ${isFut(k) && ok(d.limitUp) ? kv("漲停／跌停", `${fmt(d.limitUp, 0)}／${fmt(d.limitDown, 0)}`) : ""}${r !== "tick" && pts.length > 1 ? kv("區間漲跌", pct((pts[pts.length - 1][1] / pts[0][1] - 1) * 100), tone(pts[pts.length - 1][1] - pts[0][1])) + kv("區間最高", fmt(Math.max(...pts.map(p => p[1])), 0), "up") + kv("區間最低", fmt(Math.min(...pts.map(p => p[1])), 0), "down") : ""}</div></div>${IXDESC[k] ? `<div class="ixdesc"><p><b>這是什麼</b>${esc(IXDESC[k][0])}</p><p><b>怎麼看</b>${esc(IXDESC[k][1])}</p></div>` : ""}`;
+          ${isFut(k) && ok(d.limitUp) ? kv("漲停／跌停", `${fmt(d.limitUp, 0)}／${fmt(d.limitDown, 0)}`) : ""}${r !== "tick" && pts.length > 1 ? kv("區間漲跌", pct((pts[pts.length - 1][1] / pts[0][1] - 1) * 100), tone(pts[pts.length - 1][1] - pts[0][1])) + kv("區間最高", fmt(Math.max(...pts.map(p => p[1])), 0), "up") + kv("區間最低", fmt(Math.min(...pts.map(p => p[1])), 0), "down") : ""}</div></div>${IXDESC[k] ? `<div class="ixdesc"><p><b>這是什麼</b>${esc(IXDESC[k][0])}</p><p><b>怎麼看</b>${esc(IXDESC[k][1])}</p></div>` : ""}`);
     ixHover(panel, pts, r);
     if (animate) ixAnimate(panel);
   }
@@ -185,10 +185,10 @@
   function ixAnimate(panel) {
     const svg = $(".ixfig", panel);
     if (svg) {
-      $$(".ixbk > *", svg).forEach((el, i) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: i * 25, fill: "backwards" }));
+      $$(".ixbk > *", svg).forEach((el, i) => TWDom.animate(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: i * 25, fill: "backwards" }));
       const ln = $(".ixline", svg), L = ln.getTotalLength(), t0 = 350;
-      ln.style.strokeDasharray = L; ln.animate([{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: 1100, delay: t0, easing: "ease-out", fill: "backwards" });
-      $(".ixarea", svg).animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: t0 + 1000, fill: "backwards" });
+      ln.style.strokeDasharray = L; TWDom.animate(ln, [{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { duration: 1100, delay: t0, easing: "ease-out", fill: "backwards" });
+      TWDom.animate($(".ixarea", svg), [{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: t0 + 1000, fill: "backwards" });
     }
     rise($$(".ixkv", panel), 50, 300);
   }

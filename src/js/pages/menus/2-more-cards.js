@@ -13,7 +13,7 @@
   const tone = v => (v > 0 ? "up" : v < 0 ? "down" : "flat");
   const nm = c => { const s = A.DB.by.get(c); return s ? s.name : c; };
   const esc = s => A.esc(String(s));
-  const grow = el => el.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 700, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
+  const grow = el => TWDom.animate(el, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 700, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
   const median = a => { const v = a.filter(Number.isFinite).sort((x, y) => x - y); if (!v.length) return NaN; const m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
   const stockish = s => /^\d{4}$/.test(s.code) && s.mkt !== "esb";
   const mount = (id, fn) => { const p = $(id); if (p) fn(p); };
@@ -23,7 +23,7 @@
     return `<button type="button" class="instrow mgrow" data-code="${esc(code)}"><span class="nm"><b>${esc(nm(code))}</b><em>${esc(code)}${s && Number.isFinite(s.pct) ? "・" + A.pct(s.pct) : ""}</em></span><span class="mgbar"><i class="${cls}" style="width:${Math.max(4, Math.min(100, w)).toFixed(0)}%"></i></span><span class="rr"><b class="${cls}">${main}</b><i>${sub}</i></span></button>`;
   }
   function paintList(el, html, animate) {
-    if (el.dataset.h === html) return; el.dataset.h = html; el.innerHTML = html;
+    if (el.dataset.h === html) return; el.dataset.h = html; TWDom.html(el, html);
     if (animate) { A.rise($$(".mgrow", el), 26); $$(".mgbar i", el).forEach(grow); }
   }
   function seg(cls, segs, cur) {
@@ -66,7 +66,7 @@
   async function ccLoad(ep) {
     const S = CS[ep]; if (!S || S.busy) return; S.busy = true;
     try { S.data = await A.J(`${A.worker}/tw/${ep}`); ccPaint(ep, true); }
-    catch (e) { S.data = null; $(".ccout", S.card).innerHTML = `<p class="sub">讀不到資料（${A.esc(A.whyOf(e))}）。</p>`; }
+    catch (e) { S.data = null; TWDom.html($(".ccout", S.card), `<p class="sub">讀不到資料（${A.esc(A.whyOf(e))}）。</p>`); }
     S.busy = false;
   }
   function ccPaint(ep, animate) {
@@ -85,7 +85,7 @@
     rk.addEventListener("click", e => { const r = e.target.closest(".instrow"); if (r) A.openStock(r.dataset.code); });
   }
   function rkPaint(animate) {
-    const rk = $("#dpList .rk"); if (!rk || rk.hidden) return;
+    const rk = $("#dpList .rk"); if (!rk || TWDom.hidden(rk)) return;
     const L = A.DB.list.filter(s => stockish(s) && s.price > 0 && s.vol > 0 && Number.isFinite(s.pct));
     const put = (k, html) => { const el = $(`[data-x="${k}"] .xl`, rk); if (el) paintList(el, html || `<p class="sub">沒有資料。</p>`, animate); };
     const val = L.slice().sort((a, b) => b.price * b.vol - a.price * a.vol).slice(0, 15), mv = Math.max(1, ...val.map(s => s.price * s.vol));
@@ -101,8 +101,8 @@
   }
   async function loadTech() {
     if (techBusy || !A.tech) return; techBusy = true;
-    try { A.techNow = await A.tech((i, n) => { techPct = Math.round(i / n * 100); const rk = $("#dpList .rk"); if (rk && !rk.hidden && !A.techNow) { const w = $$('[data-x="hi"] .xprog i, [data-x="lo"] .xprog i', rk); w.forEach(x => { x.style.width = techPct + "%"; }); } }); rkPaint(true); }
-    catch (e) { const rk = $("#dpList .rk"); if (rk) $$('[data-x="hi"] .xl, [data-x="lo"] .xl', rk).forEach(el => { el.dataset.h = ""; el.innerHTML = `<p class="sub">${esc(e.message || "讀不到")}</p>`; }); }
+    try { A.techNow = await A.tech((i, n) => { techPct = Math.round(i / n * 100); const rk = $("#dpList .rk"); if (rk && !TWDom.hidden(rk) && !A.techNow) { const w = $$('[data-x="hi"] .xprog i, [data-x="lo"] .xprog i', rk); w.forEach(x => { x.style.width = techPct + "%"; }); } }); rkPaint(true); }
+    catch (e) { const rk = $("#dpList .rk"); if (rk) $$('[data-x="hi"] .xl, [data-x="lo"] .xl', rk).forEach(el => { el.dataset.h = ""; TWDom.html(el, `<p class="sub">${esc(e.message || "讀不到")}</p>`); }); }
     techBusy = false;
   }
 
@@ -118,8 +118,8 @@
     return CP.codes;
   }
   function buildCompare(dl) {
-    const card = document.createElement("div"); card.className = "dcard cpc"; card.dataset.sub = "cp"; card.hidden = true;
-    card.innerHTML = `<div class="cpbar"><div class="cpchips"></div><div class="cpadd"><input class="in cpq" type="text" inputmode="search" autocomplete="off" placeholder="代號或名稱" aria-label="加入比較"></div></div><div class="chips cpspan">${[[20, "20 日"], [60, "60 日"], [120, "120 日"]].map(([n, t]) => `<button type="button" class="chip" data-cpspan="${n}" aria-pressed="${n === spanGet()}">${t}</button>`).join("")}</div><div class="cpchart"></div><div class="cptbl"></div>`;
+    const card = document.createElement("div"); card.className = "dcard cpc"; card.dataset.sub = "cp"; TWDom.hide(card, true);
+    TWDom.html(card, `<div class="cpbar"><div class="cpchips"></div><div class="cpadd"><input class="in cpq" type="text" inputmode="search" autocomplete="off" placeholder="代號或名稱" aria-label="加入比較"></div></div><div class="chips cpspan">${[[20, "20 日"], [60, "60 日"], [120, "120 日"]].map(([n, t]) => `<button type="button" class="chip" data-cpspan="${n}" aria-pressed="${n === spanGet()}">${t}</button>`).join("")}</div><div class="cpchart"></div><div class="cptbl"></div>`);
     const rk = $(".rk", dl); (rk || dl.lastElementChild).after(card);
     const q = $(".cpq", card);
     const add = () => { const hit = A.findStock && A.findStock(q.value); if (!hit) return; q.value = ""; const c = cpCodes(); if (!c.includes(hit.code)) { if (c.length >= 4) c.shift(); c.push(hit.code); CP.codes = c; A.store.set(CK, CP.codes); } cpPaint(true); };
@@ -132,14 +132,14 @@
   }
   const ret = (cs, n) => { if (!cs || cs.length <= n) return NaN; const a = cs[cs.length - 1][4], b = cs[cs.length - 1 - n][4]; return b > 0 ? (a / b - 1) * 100 : NaN; };
   async function cpPaint(animate) {
-    const card = $("#dpList .cpc"); if (!card || card.hidden) return;
+    const card = $("#dpList .cpc"); if (!card || TWDom.hidden(card)) return;
     const codes = cpCodes(); if (!A.DB.list.length) return;
     const chipHtml = codes.map((c, i) => `<span class="cpchip" style="--c:${COLORS[i]}"><i></i><button type="button" data-open="${esc(c)}">${esc(nm(c))} <em>${esc(c)}</em></button><button type="button" class="scx" data-rm="${esc(c)}" aria-label="移除">×</button></span>`).join(""), cb = $(".cpchips", card);
-    if (cb.dataset.h !== chipHtml) { cb.dataset.h = chipHtml; cb.innerHTML = chipHtml; }
-    $(".cpadd", card).hidden = codes.length >= 4;
+    if (cb.dataset.h !== chipHtml) { cb.dataset.h = chipHtml; TWDom.html(cb, chipHtml); }
+    TWDom.hide($(".cpadd", card), codes.length >= 4);
     await Promise.all([A.loadFund(), A.loadChip()].map(p => p.catch(() => {})));
     await Promise.all(codes.map(c => CP.hist.has(c) ? 0 : A.loadHist(c, more => { CP.hist.set(c, more); cpPaint(false); }).then(cs => { if (!CP.hist.has(c) || (cs && cs.length > (CP.hist.get(c) || []).length)) CP.hist.set(c, cs); }).catch(() => CP.hist.set(c, null))));
-    if (card.hidden || codes.join() !== cpCodes().join()) return;
+    if (TWDom.hidden(card) || codes.join() !== cpCodes().join()) return;
     const F = A.FUND.map || new Map(), C = (A.CHIP && A.CHIP.map) || new Map(), ind = {};
     A.heatGroups().forEach(g => g.list.forEach(s => { ind[s.code] = g.name; }));
     const M = codes.map(c => { const s = A.DB.by.get(c) || { code: c, name: c, price: NaN, pct: NaN, chg: 0, vol: 0 }, f = F.get(c) || {}, cs = CP.hist.get(c); return { c, s, f, chip: C.get(c), cs, r20: ret(cs, 20), r60: ret(cs, 60) }; });
@@ -157,19 +157,19 @@
     }).join("");
     const th = `<tr><th></th>${M.map((m, i) => `<th style="--c:${COLORS[i]}"><i></i>${esc(nm(m.c))}</th>`).join("")}</tr>`;
     const html = `<table class="cptb"><thead>${th}</thead><tbody>${body}</tbody></table>`, tb = $(".cptbl", card);
-    if (tb.dataset.h !== html) { tb.dataset.h = html; tb.innerHTML = html; if (animate) A.rise($$("tbody tr", tb), 30); }
+    if (tb.dataset.h !== html) { tb.dataset.h = html; TWDom.html(tb, html); if (animate) A.rise($$("tbody tr", tb), 30); }
     cpChart(card, M, animate);
   }
   function cpChart(card, M, animate) {
     const S = M.filter(m => m.cs && m.cs.length > 5).map(m => { const cs = m.cs.slice(-(spanGet() + 1)), b = cs[0][4]; return { c: m.c, i: M.indexOf(m), v: cs.map(x => x[4] / b * 100) }; });
     const host = $(".cpchart", card);
-    if (!S.length) { host.innerHTML = ""; host.dataset.h = ""; return; }
+    if (!S.length) { TWDom.html(host, ""); host.dataset.h = ""; return; }
     const W = 640, H = 220, pad = 8, n = Math.max(...S.map(s => s.v.length)), all = S.flatMap(s => s.v), lo = Math.min(...all, 100), hi = Math.max(...all, 100), sp = hi - lo || 1;
     const X = (i, len) => (pad + i / Math.max(1, len - 1) * (W - 2 * pad)).toFixed(1), Y = v => (H - pad - (v - lo) / sp * (H - 2 * pad)).toFixed(1);
     const html = `<svg class="cpsvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="近 ${spanGet()} 日相對走勢"><line x1="0" x2="${W}" y1="${Y(100)}" y2="${Y(100)}" class="cpz"/>${S.map(s => `<polyline class="cpl" style="--c:${COLORS[s.i]}" points="${s.v.map((v, i) => X(i, s.v.length) + "," + Y(v)).join(" ")}"/>`).join("")}</svg>
       <div class="cpend">${S.map(s => { const e = s.v[s.v.length - 1] - 100; return `<span style="--c:${COLORS[s.i]}"><i></i>${esc(nm(s.c))} <b class="${tone(e)}">${sg(e, 1)}%</b></span>`; }).join("")}</div>`;
-    if (host.dataset.h === html) return; host.dataset.h = html; host.innerHTML = html;
-    if (animate) { const sv = $("svg", host); sv.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0)" }], { duration: 900, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" }); A.rise($$(".cpend span", host), 70); }
+    if (host.dataset.h === html) return; host.dataset.h = html; TWDom.html(host, html);
+    if (animate) { const sv = $("svg", host); TWDom.animate(sv, [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0)" }], { duration: 900, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" }); A.rise($$(".cpend span", host), 70); }
   }
 
   /* ================= 產業 → 估值比較 ================= */
@@ -182,14 +182,14 @@
   async function ivPaint(animate) {
     const card = $(".ival"); if (!card) return;
     await Promise.resolve(A.loadFund()).catch(() => {});
-    const F = A.FUND.map; if (!F) { $(".ivout", card).innerHTML = `<p class="sub">讀不到估值資料。</p>`; return; }
-    const G = A.heatGroups(); if (!G.length) { $(".ivout", card).innerHTML = `<p class="sub">產業分類還沒發布，稍後會出現。</p>`; return; }
+    const F = A.FUND.map; if (!F) { TWDom.html($(".ivout", card), `<p class="sub">讀不到估值資料。</p>`); return; }
+    const G = A.heatGroups(); if (!G.length) { TWDom.html($(".ivout", card), `<p class="sub">產業分類還沒發布，稍後會出現。</p>`); return; }
     const key = IV.k, rows = G.map(g => { const v = g.list.map(s => (F.get(s.code) || {})[key]).filter(x => x > 0); return { g, m: median(v), n: v.length }; }).filter(r => Number.isFinite(r.m) && r.n >= 3);
     rows.sort((a, b) => (key === "yld" ? b.m - a.m : a.m - b.m));
     const mx = Math.max(...rows.map(r => r.m)), all = median(rows.map(r => r.m)), fmtv = v => (key === "yld" ? v.toFixed(2) + "%" : v.toFixed(key === "pb" ? 2 : 1));
     $(".ivn", card).textContent = `中位數・全產業 ${fmtv(all)}`;
     const html = rows.map(r => `<div class="ivrow"><span class="nm"><b>${esc(r.g.name)}</b><em>${r.n} 檔</em></span><span class="mgbar"><i class="${(key === "yld" ? r.m >= all : r.m <= all) ? "up" : "flat"}" style="width:${Math.max(4, r.m / mx * 100).toFixed(0)}%"></i></span><span class="rr"><b>${fmtv(r.m)}</b></span></div>`).join("");
-    const out = $(".ivout", card); if (out.dataset.h === html) return; out.dataset.h = html; out.innerHTML = html;
+    const out = $(".ivout", card); if (out.dataset.h === html) return; out.dataset.h = html; TWDom.html(out, html);
     if (animate) { A.rise($$(".ivrow", out), 18); $$(".mgbar i", out).forEach(grow); }
   }
 
@@ -203,17 +203,17 @@
     const ind = {}; A.heatGroups().forEach(g => g.list.forEach(s => { ind[s.code] = g.name; }));
     const by = new Map(); let total = 0;
     H.forEach(h => { const s = A.DB.by.get(h.code); if (!s || !(s.price > 0)) return; const v = s.price * h.shares, k = ind[h.code] || (/^00/.test(h.code) ? "ETF" : "其他"); by.set(k, (by.get(k) || 0) + v); total += v; });
-    if (!total) { if (card) card.remove(); alloSig = ""; return; }
+    if (!total) { if (card) TWDom.remove(card); alloSig = ""; return; }
     const L = [...by].sort((a, b) => b[1] - a[1]), top = L.slice(0, 7), rest = L.slice(7).reduce((a, x) => a + x[1], 0); if (rest) top.push(["其他", rest]);
     const sig = top.map(([k, v]) => k + Math.round(v)).join(); if (card && sig === alloSig && !animate) return; alloSig = sig;
     if (!card) { host.insertAdjacentHTML("afterbegin", `<div class="dcard alc"><div class="aihead"><div><h3>產業配置</h3></div><span class="sub aln"></span></div><div class="alwrap"><div class="alpie"></div><div class="allist"></div></div></div>`); card = $(".alc", host); }
     const C = 2 * Math.PI * 54; let off = 0;
     const segs = top.map(([k, v], i) => { const len = v / total * C, el = `<circle cx="70" cy="70" r="54" class="alseg" data-len="${len.toFixed(2)}" style="stroke:${PAL[i % PAL.length]}" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}"/>`; off += len; return el; }).join("");
     $(".aln", card).textContent = `${H.length} 檔・${L.length} 個產業`;
-    $(".alpie", card).innerHTML = `<svg viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="54" class="albg"/><g transform="rotate(-90 70 70)">${segs}</g></svg><div class="alc2"><b>${(total / 1e4).toLocaleString("zh-TW", { maximumFractionDigits: 0 })}</b><span>市值（萬）</span></div>`;
-    $(".allist", card).innerHTML = top.map(([k, v], i) => `<div class="alrow"><i style="background:${PAL[i % PAL.length]}"></i><span>${esc(k)}</span><b>${(v / total * 100).toFixed(1)}%</b></div>`).join("");
+    TWDom.html($(".alpie", card), `<svg viewBox="0 0 140 140" aria-hidden="true"><circle cx="70" cy="70" r="54" class="albg"/><g transform="rotate(-90 70 70)">${segs}</g></svg><div class="alc2"><b>${(total / 1e4).toLocaleString("zh-TW", { maximumFractionDigits: 0 })}</b><span>市值（萬）</span></div>`);
+    TWDom.html($(".allist", card), top.map(([k, v], i) => `<div class="alrow"><i style="background:${PAL[i % PAL.length]}"></i><span>${esc(k)}</span><b>${(v / total * 100).toFixed(1)}%</b></div>`).join(""));
     if (animate) {
-      $$(".alseg", card).forEach((c, i) => { const len = +c.dataset.len; c.animate([{ strokeDasharray: `0 ${C}` }, { strokeDasharray: `${len} ${C - len}` }], { duration: 800, delay: i * 90, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" }); });
+      $$(".alseg", card).forEach((c, i) => { const len = +c.dataset.len; TWDom.animate(c, [{ strokeDasharray: `0 ${C}` }, { strokeDasharray: `${len} ${C - len}` }], { duration: 800, delay: i * 90, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" }); });
       A.rise($$(".alrow", card), 50);
     }
   }
@@ -232,7 +232,7 @@
       else if (p === "dpList") setTimeout(() => { rkPaint(true); cpPaint(true); }, 80);
     });
     document.addEventListener("twdash:lstsub", e => { if (e.detail === "rk") rkPaint(true); else if (e.detail === "cp") cpPaint(true); });
-    const live = () => { const t = A.tabNow(); if (t === "dpList") { rkPaint(false); const cp = $("#dpList .cpc"); if (cp && !cp.hidden) cpPaint(false); } else if (t === "dpInd") ivPaint(false); else if (t === "dpHold") alloPaint(false); };
+    const live = () => { const t = A.tabNow(); if (t === "dpList") { rkPaint(false); const cp = $("#dpList .cpc"); if (cp && !TWDom.hidden(cp)) cpPaint(false); } else if (t === "dpInd") ivPaint(false); else if (t === "dpHold") alloPaint(false); };
     document.addEventListener("twdash:live", live); document.addEventListener("twdash:list", live);
     document.addEventListener("twlab:hold", () => { if (A.tabNow() === "dpHold") alloPaint(true); });
     if (A.tabNow() === "dpChip") CC.forEach(c => ccLoad(c.ep));

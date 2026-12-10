@@ -10,7 +10,7 @@ import hashlib, os, re, shutil, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 A = os.path.join(ROOT, "assets")
 SRC = os.path.join(ROOT, "src")
-BOOT = ["js/boot/settings.js", "js/boot/login.js", "js/boot/intro.js"]
+BOOT = ["js/boot/dom.js", "js/boot/settings.js", "js/boot/login.js", "js/boot/intro.js"]
 CSS = ["css/base.css", "css/shell.css", "css/interact.css", "css/pages.css", "css/data-states.css"]
 JS = ["js/core/util.js", "js/core/i18n.js", "js/core/indicators.js",       # no dependencies
       "js/pages/lab/",                                  # 研究室; read by main
@@ -42,7 +42,28 @@ def bundle(files):
     return "".join(f"/* ===== {n} ===== */\ntry {{\n{rd(n)}}} catch (e) {{ setTimeout(() => {{ throw e; }}, 0); }}\n" for n in files)
 
 
+RAW = re.compile(r"\.innerHTML\s*=(?!=)|\.hidden\s*=(?!=)|\.animate\(|\.remove\(\)|\.removeChild\(|(?<![\w.$])fetch\(")
+
+
+def check_raw():
+    """scripts write HTML, hide, animate, remove and fetch through TWDom (src/js/boot/dom.js), never the browser's own"""
+    bad = []
+    for d, _, fs in os.walk(os.path.join(SRC, "js")):
+        for n in fs:
+            p = os.path.join(d, n)
+            if not n.endswith(".js") or p.endswith(os.path.join("boot", "dom.js")):
+                continue
+            code = re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group(0)), open(p, encoding="utf8").read(), flags=re.S)
+            for i, line in enumerate(code.split("\n"), 1):
+                for m in RAW.finditer(line):
+                    if not line[:m.start()].rstrip().endswith("TWDom") and "TWDom." + m.group(0).lstrip(".").split("(")[0] not in line[max(0, m.start() - 20):m.end()]:
+                        bad.append(f"{os.path.relpath(p, ROOT)}:{i}: {m.group(0)}")
+    if bad:
+        sys.exit("use TWDom (src/js/boot/dom.js) instead of the browser's own:\n  " + "\n  ".join(bad[:20]))
+
+
 def build():
+    check_raw()
     css = "".join(f"/* ===== {n} ===== */\n{rd(n)}" for n in CSS)
     return {"boot.js": minify(bundle(BOOT), "js"), "app.css": minify(css, "css"), "app.js": minify(bundle(JS), "js")}
 

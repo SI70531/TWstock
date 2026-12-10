@@ -39,7 +39,7 @@
     const score = h => (h.join("").match(/class="yes"/g) || []).length + " / " + h.length;
     const sc = (title, cls, items, valid, fail, track) => `<div class="lscen ${cls} lrise"><h4>${title}<span>${score(items)} 條件成立</span></h4><ul>${items.join("")}</ul><p><b>成立後的延續訊號：</b>${valid}</p><p><b>失效條件：</b>${fail}</p><p class="sub"><b>要追蹤：</b>${track}</p></div>`;
     const span = Math.min(120, n), show = cs.slice(-span), off = n - span;
-    out.innerHTML = `
+    TWDom.html(out, `
       <div class="lgrid2">
         <div>${kv("資料", `${iso(cs[0][0])} 到 ${iso(cs[i][0])}，日線 ${n} 根、週線 ${w.length} 根`)}${kv("收盤", F(c))}
           ${kv("日線均線", `MA5 ${F(I.ma5[i])}・MA20 ${F(I.ma20[i])}・MA60 ${F(I.ma60[i])}`)}${kv("週線均線", `10 週 ${F(wma10)}（${ok(wma10p) ? (wma10 > wma10p ? "上彎" : "下彎") : "無法計算"}）・20 週 ${F(wma20)}`)}
@@ -56,7 +56,7 @@
         ${sc("盤整情境", "flat", range, "價格在區間內來回、量縮", `收盤離開 ${S1 ? F(S1[1]) : "支撐"}–${R1 ? F(R1[1]) : "壓力"} 區間且量 ≥ 1.5 倍均量`, "布林通道寬度、區間上下緣的反應")}
         ${sc("偏空情境", "bear", bear, S1 ? `跌破 ${F(S1[1])}（${S1[0]}）後無法站回` : "持續創低", R1 ? `收盤站回 ${F(R1[1])}（${R1[0]}）` : "收盤站回 MA20", "週 10MA 是否下彎、RSI 是否進入 30 以下、法人連續賣超")}
       </div>
-      ${note("「條件成立」只描述現在的價格結構，不是預測，也不代表接下來會照這個情境走。週線由日線合成（週一到週五），指標以收盤計算。")}`;
+      ${note("「條件成立」只描述現在的價格結構，不是預測，也不代表接下來會照這個情境走。週線由日線合成（週一到週五），指標以收盤計算。")}`);
     msg.textContent = ""; watchIn(out); drawIn(out);
   }
 

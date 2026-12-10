@@ -47,7 +47,7 @@ html.kb-now *, html.kb-now *::before, html.kb-now *::after { transition-duration
   /* ---------- entrances for popups that have none ---------- */
   const KIND = { menu: [180, .96, -4], tip: [125, 1, 0], dialog: [220, .96, 8] };
   const shownState = new WeakMap();
-  const visible = el => el.isConnected && !el.hidden && el.getClientRects().length > 0;
+  const visible = el => el.isConnected && !TWDom.hidden(el) && el.getClientRects().length > 0;
   function enter(el, kind, origin) {
     const was = shownState.get(el), now = visible(el);
     shownState.set(el, now);
@@ -57,7 +57,7 @@ html.kb-now *, html.kb-now *::before, html.kb-now *::after { transition-duration
     const [ms, from, dy] = KIND[kind];
     if (origin && !el.style.transformOrigin) el.style.transformOrigin = origin;
     const still = calm.matches;
-    el.animate(still ? [{ opacity: 0 }, { opacity: getComputedStyle(el).opacity }]
+    TWDom.animate(el, still ? [{ opacity: 0 }, { opacity: getComputedStyle(el).opacity }]
       : [{ opacity: 0, scale: String(from), translate: "0 " + dy + "px" }, { opacity: getComputedStyle(el).opacity, scale: "1", translate: "0 0" }],
       { duration: ms, easing: "cubic-bezier(.23,1,.32,1)" });
   }
@@ -77,7 +77,7 @@ html.kb-now *, html.kb-now *::before, html.kb-now *::after { transition-duration
     const d = e.target; if (!d || d.tagName !== "DETAILS" || !d.open || byKeyboard()) return;
     [...d.children].forEach((c, i) => {
       if (c.tagName === "SUMMARY" || c.getAnimations().length) return;
-      c.animate(calm.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, translate: "0 -6px" }, { opacity: 1, translate: "0 0" }],
+      TWDom.animate(c, calm.matches ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, translate: "0 -6px" }, { opacity: 1, translate: "0 0" }],
         { duration: 200, delay: Math.min(i - 1, 4) * 40, easing: "cubic-bezier(.23,1,.32,1)", fill: "backwards" });
     });
   }, true);
@@ -94,7 +94,7 @@ html.kb-now *, html.kb-now *::before, html.kb-now *::after { transition-duration
     });
     const io = new IntersectionObserver(es => es.forEach(en => { onScreen.set(en.target, en.isIntersecting); apply(en.target, document.getAnimations()); }), { rootMargin: "120px" });
     setInterval(() => {
-      if (document.hidden) return;
+      if (TWDom.hidden(document)) return;
       const all = document.getAnimations();
       all.forEach(a => {
         const el = a.effect && a.effect.target;

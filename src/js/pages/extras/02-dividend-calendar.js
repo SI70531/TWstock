@@ -1,8 +1,8 @@
   /* ================= 除權息日曆 ================= */
   let DVROWS = null;
   function dvBuild(dl) {
-    const card = document.createElement("div"); card.className = "dcard dv"; card.dataset.sub = "dv"; card.hidden = true;
-    card.innerHTML = `<div class="aihead"><div><h3>除權息日曆</h3></div><span class="sub dvn"></span></div><div class="chips dvseg"><button type="button" class="chip" data-dv="w" aria-pressed="true">自選股</button><button type="button" class="chip" data-dv="a" aria-pressed="false">全部</button></div><div class="dvout"><p class="sub">載入中…</p></div>`;
+    const card = document.createElement("div"); card.className = "dcard dv"; card.dataset.sub = "dv"; TWDom.hide(card, true);
+    TWDom.html(card, `<div class="aihead"><div><h3>除權息日曆</h3></div><span class="sub dvn"></span></div><div class="chips dvseg"><button type="button" class="chip" data-dv="w" aria-pressed="true">自選股</button><button type="button" class="chip" data-dv="a" aria-pressed="false">全部</button></div><div class="dvout"><p class="sub">載入中…</p></div>`);
     dl.appendChild(card);
     card.addEventListener("click", e => {
       const b = e.target.closest("[data-dv]"); if (b) { $$("[data-dv]", card).forEach(x => x.setAttribute("aria-pressed", String(x === b))); dvPaint(); return; }
@@ -29,12 +29,12 @@ const openJ = async p => { try { const a = await A.J(`${A.worker}/tw/open?p=${en
       if (onlyW && !rows.some(r => W.has(r.code)) && !card.dataset.auto) { card.dataset.auto = "1"; $$("[data-dv]", card).forEach(x => x.setAttribute("aria-pressed", String(x.dataset.dv === "a"))); dvPaint(); return; }   /* nothing of yours goes ex soon: show everyone */
       let list = rows.filter(r => !onlyW || W.has(r.code)); const total = list.length; list = list.slice(0, 120);
       $(".dvn", card).textContent = total ? `${total} 檔` : "";
-      if (!list.length) { out.innerHTML = `<p class="sub">沒有資料。</p>`; return; }
+      if (!list.length) { TWDom.html(out, `<p class="sub">沒有資料。</p>`); return; }
       const by = {}; list.forEach(r => (by[r.d] = by[r.d] || []).push(r));
       const wd = "日一二三四五六";
-      out.innerHTML = Object.entries(by).map(([d, rs]) => `<div class="dvday"><div class="dvdh"><b>${+d.slice(5, 7)}/${+d.slice(8)}</b><span>週${wd[new Date(d + "T00:00:00Z").getUTCDay()]}</span></div>${rs.map(r => `<button type="button" class="instrow dvrow" data-code="${A.esc(r.code)}"><span class="nm"><b>${A.esc(r.name)}</b><em>${A.esc(r.code)}</em></span><span class="dvk">${A.esc(r.kind || "")}</span><span class="dvv">${r.cash != null ? "現金 " + r.cash : ""}${r.stock != null && r.stock > 0 ? " 股票 " + r.stock : ""}</span></button>`).join("")}</div>`).join("");
+      TWDom.html(out, Object.entries(by).map(([d, rs]) => `<div class="dvday"><div class="dvdh"><b>${+d.slice(5, 7)}/${+d.slice(8)}</b><span>週${wd[new Date(d + "T00:00:00Z").getUTCDay()]}</span></div>${rs.map(r => `<button type="button" class="instrow dvrow" data-code="${A.esc(r.code)}"><span class="nm"><b>${A.esc(r.name)}</b><em>${A.esc(r.code)}</em></span><span class="dvk">${A.esc(r.kind || "")}</span><span class="dvv">${r.cash != null ? "現金 " + r.cash : ""}${r.stock != null && r.stock > 0 ? " 股票 " + r.stock : ""}</span></button>`).join("")}</div>`).join(""));
       if (!RM) A.rise($$(".dvday", out).slice(0, 12), 40);
-    } catch (e) { out.innerHTML = `<p class="sub">讀不到資料。</p>`; }
+    } catch (e) { TWDom.html(out, `<p class="sub">讀不到資料。</p>`); }
   }
 
   /* put the two cards and their buttons into 股票 */

@@ -1,7 +1,7 @@
   /* ---------------- the tape: the indices and 自選1, scrolling across the top of every tab ---------------- */
   const tape = document.createElement("div");
-  tape.className = "tape"; tape.setAttribute("aria-label", "自選1 行情"); tape.hidden = true;
-  tape.innerHTML = `<div class="tape-track"></div>`;
+  tape.className = "tape"; tape.setAttribute("aria-label", "自選1 行情"); TWDom.hide(tape, true);
+  TWDom.html(tape, `<div class="tape-track"></div>`);
   const STILL = "twmain-still";
   try { localStorage.removeItem(STILL); } catch (e) {}   /* the 暫停 button is gone: nobody stays paused by an old choice */
   /* the tape slows down and speeds up smoothly (playbackRate eased over 0.8 s) instead of stopping dead: 暫停 / 播放, a mouse resting on it, a focused quote */
@@ -23,12 +23,12 @@
   tape.addEventListener("focusin", e => { TP.focus = !!e.target.closest(".tp"); tapeRamp(); });
   tape.addEventListener("focusout", () => { TP.focus = false; tapeRamp(); });
   let tapeSig = "";
-  { const note = $(".dash-note"); if (note) { note.after(tape); tape.hidden = false; tape.classList.add("wait"); } }   /* holds its height from the start, so the page below does not jump when the quotes arrive */
+  { const note = $(".dash-note"); if (note) { note.after(tape); TWDom.hide(tape, false); tape.classList.add("wait"); } }   /* holds its height from the start, so the page below does not jump when the quotes arrive */
   function paintTape() {
     const note = $(".dash-note"); if (note && !tape.isConnected) note.after(tape);
     const codes = (LISTS[0] || []).filter(c => DB.by.has(c)).slice(0, 40);
-    if (!DB.list.length || (!codes.length && !IDX.some(i => ok(i.z)))) { tape.hidden = true; return; }
-    tape.hidden = false; tape.classList.remove("wait");
+    if (!DB.list.length || (!codes.length && !IDX.some(i => ok(i.z)))) { TWDom.hide(tape, true); return; }
+    TWDom.hide(tape, false); tape.classList.remove("wait");
     const item = (key, name, v, p, d, isIx) => `<button type="button" class="tp" ${isIx ? `data-ix="${key}"` : `data-code="${esc(key)}"`}><b>${esc(name)}</b><span>${fmt(v, d)}</span><em class="${tone(p)}">${arrow(p)}${pct(p)}</em></button>`;
     const items = IDX.slice(0, 2).filter(i => ok(i.z) && ok(i.y)).map(i => ({ k: "ix" + i.k, h: item(i.k, i.name + " " + i.en, i.z, (i.z / i.y - 1) * 100, i.k === "fut" ? 0 : 2, true), v: i.z, p: (i.z / i.y - 1) * 100 }))
       .concat(codes.map(c => { const s = DB.by.get(c); return { k: c, h: item(c, s.name, s.price, s.pct, dig(s.price)), v: s.price, p: s.pct, s }; }));
@@ -37,7 +37,7 @@
     if (sig !== tapeSig) {
       tapeSig = sig;
       const one = items.map(x => x.h).join("");
-      track.innerHTML = `<div class="tape-set">${one}</div><div class="tape-set" aria-hidden="true">${one}</div>`;
+      TWDom.html(track, `<div class="tape-set">${one}</div><div class="tape-set" aria-hidden="true">${one}</div>`);
       $$(".tp", track).forEach((b, i) => { b.tabIndex = i ? -1 : 0; });   /* the whole ticker is one stop for Tab; the copy that makes the loop is never one */
       track.style.setProperty("--dur", Math.max(26, items.length * 5) + "s");
       return;
@@ -70,9 +70,9 @@
     if (cur === "dpList") {
       $$("#dpList .mtbl tbody tr[data-code]").forEach(tr => {
         const s = DB.by.get(tr.dataset.code); if (!s || !s.rt) return;
-        const tmp = document.createElement("tbody"); tmp.innerHTML = rowHTML(s);
+        const tmp = document.createElement("tbody"); TWDom.html(tmp, rowHTML(s));
         const fresh = tmp.firstElementChild;
-        if (fresh.innerHTML !== tr.innerHTML) { const held = document.activeElement && tr.contains(document.activeElement) && document.activeElement.classList.contains("dgrip"); tr.innerHTML = fresh.innerHTML; if (held) { const g = $(".dgrip", tr); if (g) g.focus({ preventScroll: true }); } if (s.flash) tickFlash(tr, s.flash); }
+        if (fresh.innerHTML !== tr.innerHTML) { const held = document.activeElement && tr.contains(document.activeElement) && document.activeElement.classList.contains("dgrip"); TWDom.html(tr, fresh.innerHTML); if (held) { const g = $(".dgrip", tr); if (g) g.focus({ preventScroll: true }); } if (s.flash) tickFlash(tr, s.flash); }
         const lim = s.pct >= 9.4 ? "up" : s.pct <= -9.4 ? "down" : "";
         if (lim && s.lim !== lim && s.lim !== undefined) { tr.classList.remove("lim-up", "lim-down"); void tr.offsetWidth; tr.classList.add("lim-" + lim); }
         s.lim = lim; s.flash = "";
@@ -83,7 +83,7 @@
 
   /* ---------------- tabs ---------------- */
   function rise(nodes, gap, delay = 0) {
-    nodes.forEach((n, i) => n.animate([{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: 460, delay: delay + i * gap, easing: "cubic-bezier(.2,.9,.3,1)", fill: "backwards" }));
+    nodes.forEach((n, i) => TWDom.animate(n, [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: 460, delay: delay + i * gap, easing: "cubic-bezier(.2,.9,.3,1)", fill: "backwards" }));
   }
   const tabs = $$(".dtabs button[data-p]"), pill = $(".dtabs .pill");
   let cur = null;
@@ -99,7 +99,7 @@
   const actFor = (code, act) => (!heldCode(code) && /續抱/.test(act || "")) ? String(act).replace(/續抱/g, "偏多觀察") : act;
   function open(id, animate, quiet) {
     const nb = tabs.find(t => t.dataset.p === id) || tabs[0];
-    if (false && animate && !quiet && cur && cur !== nb.dataset.p && document.startViewTransition && !document.hidden) {
+    if (false && animate && !quiet && cur && cur !== nb.dataset.p && document.startViewTransition && !TWDom.hidden(document)) {
       document.documentElement.style.setProperty("--vtd", tabs.indexOf(nb) > tabs.findIndex(t => t.dataset.p === cur) ? "1" : "-1");
       const vt = document.startViewTransition(() => openNow(id, animate, quiet)); [vt.ready, vt.finished, vt.updateCallbackDone].forEach(pr => pr && pr.catch(() => {}));
       return;

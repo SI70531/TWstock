@@ -10,15 +10,15 @@
     const groups = ["趨勢", "動能", "波動", "量能"];
     const listHTML = q => { q = String(q || "").trim().toLowerCase(); return groups.map(g => { const items = T.LIST.filter(d => d.g === g && (!q || (d.n + " " + d.en + " " + d.k).toLowerCase().includes(q))); return items.length ? `<h4>${g}</h4><div class="i2list">${items.map(d => { const on = IND2.filter(x => x.k === d.k).length; return `<button type="button" class="i2item" data-add="${d.k}"><b>${esc(d.n)}</b><span>${esc(d.en)}${d.kind === "over" ? "・疊在 K 線上" : "・獨立窗格"}${on ? `・已加 ${on}` : ""}</span></button>`; }).join("")}</div>` : ""; }).join("") || `<p class="sub">找不到「${esc(q)}」。</p>`; };
     const formHTML = x => { const d = T.BY[x.k], p = Object.assign(T.defaults(x.k), x.p || {}); return `<h3>${esc(d.n)}</h3><p class="sub">${esc(d.en)}${d.ps.length ? "" : "・這個指標沒有可調的參數"}</p><form class="i2form">${d.ps.map(q => `<label>${esc(q.label)}<input class="in" type="number" name="${q.k}" value="${p[q.k]}" min="${q.min}" max="${q.max}" step="${q.step}" inputmode="decimal" required></label>`).join("")}<div class="wlcf-act"><button type="button" class="btn" data-a="del">移除</button><button type="button" class="btn" data-a="def">預設值</button><button type="submit" class="btn wlcf-ok">套用</button></div></form>`; };
-    ov.innerHTML = `<div class="wlcf-box i2box" role="dialog" aria-label="技術指標"></div>`;
+    TWDom.html(ov, `<div class="wlcf-box i2box" role="dialog" aria-label="技術指標"></div>`);
     const box = ov.firstElementChild;
-    const showList = () => { box.innerHTML = `<h3>技術指標</h3><p class="sub">點一下加到圖上；已加的指標在圖上方，點它可以改參數。</p><input class="in i2q" type="search" placeholder="搜尋指標，例如 RSI、布林、ATR" aria-label="搜尋指標" autocomplete="off"><div class="i2all">${listHTML("")}</div><div class="wlcf-act"><button type="button" class="btn" data-a="no">關閉</button></div>`; const q = $(".i2q", box); q.addEventListener("input", () => { $(".i2all", box).innerHTML = listHTML(q.value); }); setTimeout(() => q.focus(), 30); };
+    const showList = () => { TWDom.html(box, `<h3>技術指標</h3><p class="sub">點一下加到圖上；已加的指標在圖上方，點它可以改參數。</p><input class="in i2q" type="search" placeholder="搜尋指標，例如 RSI、布林、ATR" aria-label="搜尋指標" autocomplete="off"><div class="i2all">${listHTML("")}</div><div class="wlcf-act"><button type="button" class="btn" data-a="no">關閉</button></div>`); const q = $(".i2q", box); q.addEventListener("input", () => { TWDom.html($(".i2all", box), listHTML(q.value)); }); setTimeout(() => q.focus(), 30); };
     let cur = editId ? IND2.find(x => x.id === editId) : null;
-    const showForm = x => { cur = x; box.innerHTML = formHTML(x); const f = $(".i2form", box); f.addEventListener("submit", e => { e.preventDefault(); const d = T.BY[x.k], np = {}; d.ps.forEach(q => { const v = parseFloat(f.elements[q.k].value); np[q.k] = Number.isFinite(v) ? clamp(v, q.min, q.max) : q.def; }); x.p = np; saveInd2(); drawChart(false); close(); }); const first = f.querySelector("input"); if (first) setTimeout(() => first.focus(), 30); };
+    const showForm = x => { cur = x; TWDom.html(box, formHTML(x)); const f = $(".i2form", box); f.addEventListener("submit", e => { e.preventDefault(); const d = T.BY[x.k], np = {}; d.ps.forEach(q => { const v = parseFloat(f.elements[q.k].value); np[q.k] = Number.isFinite(v) ? clamp(v, q.min, q.max) : q.def; }); x.p = np; saveInd2(); drawChart(false); close(); }); const first = f.querySelector("input"); if (first) setTimeout(() => first.focus(), 30); };
     document.body.appendChild(ov);
-    ov.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
+    TWDom.animate(ov, [{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
     let done = null, closing = false;
-    const close = () => { if (closing) return; closing = true; done(); ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }).onfinish = () => ov.remove(); };
+    const close = () => { if (closing) return; closing = true; done(); TWDom.animate(ov, [{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: "forwards" }).onfinish = () => TWDom.remove(ov); };
     ov.addEventListener("click", e => {
       if (e.target === ov) { close(); return; }
       const add = e.target.closest("[data-add]");
@@ -32,7 +32,7 @@
     done = window.twDialog(ov, close);
   }
   function buildStock() {
-    $("#dpStock").innerHTML = `
+    TWDom.html($("#dpStock"), `
       <div class="dcard shead"><i class="sglow" aria-hidden="true"></i>
 
         <div class="stitle"><button type="button" class="sback" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span></span></button><h2></h2><button type="button" class="chip swl" data-swl>加入自選股</button></div>
@@ -74,7 +74,7 @@
         <div class="dcard ssnap"><h3>技術面快照</h3><div class="snaplist"><p class="sub">載入中…</p></div></div>
         <div class="dcard sfund"><h3>基本面與籌碼</h3><div class="fundlist"><p class="sub">載入中…</p></div></div>
         <div class="dcard snews"><h3>新聞與公告</h3><div class="newslist"><p class="sub">載入中…</p></div></div>
-      </div>`;
+      </div>`);
     const box = $("#dpStock");
     chartInput($(".cbox", box), box);
     $(".askform", box).addEventListener("submit", e => { e.preventDefault(); askRun($(".askin", box).value); });
@@ -100,12 +100,12 @@
   function paintHead() {
     const box = $("#dpStock"), s = DB.by.get(CODE); if (!$(".shead", box)) return;
     swlPaint();
-    $(".stitle h2", box).innerHTML = s ? `${esc(s.name)} <span>${esc(s.code)}</span>${flagTag(s.code)}` : esc(CODE);
+    TWDom.html($(".stitle h2", box), s ? `${esc(s.name)} <span>${esc(s.code)}</span>${flagTag(s.code)}` : esc(CODE));
     const fl = FLAGS.get(CODE), fe = $(".sflagline", box);
-    fe.hidden = !fl; fe.className = "sflagline" + (fl ? " " + fl.k : "");
+    TWDom.hide(fe, !fl); fe.className = "sflagline" + (fl ? " " + fl.k : "");
     fe.textContent = fl ? (fl.k === "punish" ? `處置股：${fl.info}。交易受限制，下單前先確認撮合方式與是否要預收款券。` : `注意股：${fl.info}。`) : "";
-    if (!s) { $(".spx .big", box).textContent = "—"; $(".schg", box).textContent = DB.list.length ? "找不到這檔上市股票" : ""; $(".sohlc", box).innerHTML = ""; return; }
-    if (s.rtWait) { $(".spx .big", box).textContent = "讀取中…"; $(".spx .big", box).className = "big"; $(".schg", box).textContent = ""; $(".schg", box).className = "schg"; $(".stime", box).textContent = ""; $(".sohlc", box).innerHTML = ""; return; }
+    if (!s) { $(".spx .big", box).textContent = "—"; $(".schg", box).textContent = DB.list.length ? "找不到這檔上市股票" : ""; TWDom.html($(".sohlc", box), ""); return; }
+    if (s.rtWait) { $(".spx .big", box).textContent = "讀取中…"; $(".spx .big", box).className = "big"; $(".schg", box).textContent = ""; $(".schg", box).className = "schg"; $(".stime", box).textContent = ""; TWDom.html($(".sohlc", box), ""); return; }
     const d = dig(s.price), t = tone(s.chg), sh = $(".shead", box);
     sh.dataset.tone = t || "flat"; sh.dataset.lim = s.pct >= 9.4 ? "up" : s.pct <= -9.4 ? "down" : ""; sh.classList.toggle("live", !!s.rt && inSession(s.day));
     if (HEADLAST.code === CODE && ok(HEADLAST.px) && s.price !== HEADLAST.px) { const g = $(".sglow", sh); g.classList.remove("hit"); void g.offsetWidth; g.classList.add("hit"); }
@@ -113,13 +113,13 @@
     $(".spx .big", box).textContent = fmt(s.price, d); $(".spx .big", box).className = "big " + t;
     $(".schg", box).textContent = `${arrow(s.chg)} ${fmt(Math.abs(s.chg), d)}（${pct(s.pct)}）`; $(".schg", box).className = "schg " + t;
     $(".stime", box).textContent = s.rt ? quoteNote(s) : DB.live ? `收盤 ${slash(DB.date)}` : "讀不到資料";
-    $(".sohlc", box).innerHTML = [["開", fmt(s.open, d)], ["高", fmt(s.high, d)], ["低", fmt(s.low, d)], ["昨收", fmt(s.prev, d)], ["量（張）", fmt(s.vol)]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("");
+    TWDom.html($(".sohlc", box), [["開", fmt(s.open, d)], ["高", fmt(s.high, d)], ["低", fmt(s.low, d)], ["昨收", fmt(s.prev, d)], ["量（張）", fmt(s.vol)]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join(""));
     /* the empty lower left: where the price sits in today's range, the 52-week range and the ±10% limit band */
     (() => {
       const rg = $(".srange", box), rec = HIST.get(CODE), yr = rec && rec.cs ? rec.cs.slice(-250) : [], P = s.price;
       const rows = [["今日", s.low, s.high], ["52 週", yr.length > 20 ? Math.min(...yr.map(b => b[3]).filter(v => v > 0), s.low > 0 ? s.low : Infinity) : NaN, yr.length > 20 ? Math.max(...yr.map(b => b[2]), s.high > 0 ? s.high : 0) : NaN], ["漲跌停", ok(s.prev) ? Math.round(s.prev * 0.9 * 100) / 100 : NaN, ok(s.prev) ? Math.round(s.prev * 1.1 * 100) / 100 : NaN]].filter(r => ok(r[1]) && ok(r[2]) && r[2] > r[1] && ok(P));
       const html = rows.map(([k, lo, hi]) => { const f = Math.max(0, Math.min(1, (P - lo) / (hi - lo))); return `<div class="srr"><span class="srk">${k}</span><span class="srl">${fmt(lo, d)}</span><span class="srb"><i style="width:${(f * 100).toFixed(1)}%"></i><b style="left:${(f * 100).toFixed(1)}%"></b></span><span class="srl">${fmt(hi, d)}</span></div>`; }).join("");
-      if (rg.dataset.h !== html) { const first = !rg.dataset.h; rg.dataset.h = html; rg.innerHTML = html; if (first) $$(".srb i", rg).forEach((el, k) => el.animate([{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 700, delay: k * 90, easing: "cubic-bezier(.215,.61,.355,1)" })); }
+      if (rg.dataset.h !== html) { const first = !rg.dataset.h; rg.dataset.h = html; TWDom.html(rg, html); if (first) $$(".srb i", rg).forEach((el, k) => TWDom.animate(el, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 700, delay: k * 90, easing: "cubic-bezier(.215,.61,.355,1)" })); }
       rg.dataset.tone = t;
     })();
   }
@@ -232,7 +232,7 @@
     const L = store.get(linesKey(), []) || [], ix = new Map(c.all.map((b, i) => [b[0], i]));
     L.forEach(l => { const a = ix.get(l.d1), b = ix.get(l.d2); if (a == null || b == null) return; const up = l.p2 >= l.p1; lineEls(c, c.xOf(a), c.yOf(l.p1), c.xOf(b), c.yOf(l.p2), up ? "rise" : "fall"); });
     const box = $("#dpStock"), clr = $("[data-clrline]", box);
-    if (clr) { clr.hidden = !L.length; clr.textContent = `清除 ${L.length} 條`; }
+    if (clr) { TWDom.hide(clr, !L.length); clr.textContent = `清除 ${L.length} 條`; }
     $$("[data-draw]", box).forEach(b => b.setAttribute("aria-pressed", String(KV.draw)));
     $(".cbox", box).classList.toggle("drawing", KV.draw);
   }
@@ -243,12 +243,12 @@
     $$("[data-iv]", box).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.iv === KV.iv)));
     $$("[data-adj]", box).forEach(b => b.setAttribute("aria-pressed", String(KV.adj)));
     $$(".spanu", box).forEach(u => { u.textContent = KV.iv === "d" ? "日" : "根"; });
-    { const w = $(".ind2", box); if (w) { const h = IND2.map(x => `<span class="chip i2chip" data-ind2="${esc(x.id)}" role="button" tabindex="0" aria-label="${esc(window.TWInd.label(x.k, x.p))}，點一下改參數"><span>${esc(window.TWInd.label(x.k, x.p))}</span><button type="button" class="i2x" aria-label="移除 ${esc(window.TWInd.label(x.k, x.p))}">×</button></span>`).join(""); if (w.innerHTML !== h) w.innerHTML = h; } }
+    { const w = $(".ind2", box); if (w) { const h = IND2.map(x => `<span class="chip i2chip" data-ind2="${esc(x.id)}" role="button" tabindex="0" aria-label="${esc(window.TWInd.label(x.k, x.p))}，點一下改參數"><span>${esc(window.TWInd.label(x.k, x.p))}</span><button type="button" class="i2x" aria-label="移除 ${esc(window.TWInd.label(x.k, x.p))}">×</button></span>`).join(""); if (w.innerHTML !== h) TWDom.html(w, h); } }
     const cs = viewBars();
-    if (!cs) { if (IVSTATE.msg && (!KV.c || KV.c.iv !== KV.iv + KV.adj)) { host.innerHTML = `<p class="mempty">${esc(IVSTATE.msg)}</p>`; KV.c = null; KV.sig = null; } return; }
+    if (!cs) { if (IVSTATE.msg && (!KV.c || KV.c.iv !== KV.iv + KV.adj)) { TWDom.html(host, `<p class="mempty">${esc(IVSTATE.msg)}</p>`); KV.c = null; KV.sig = null; } return; }
     { const sb = $$("[data-span]", box), near = sb.reduce((m, b) => (Math.abs(+b.dataset.span - KV.span) < Math.abs(+m.dataset.span - KV.span) ? b : m), sb[0]); sb.forEach(b => b.setAttribute("aria-pressed", String(b === near))); }
     $$("[data-ind]", box).forEach(b => b.setAttribute("aria-pressed", String(!!IND[b.dataset.ind])));
-    $(".clegend", box).hidden = !IND.ma;
+    TWDom.hide($(".clegend", box), !IND.ma);
     if (!cs) return;
     KV.len = cs.length; KV.span = clamp(KV.span, Math.min(20, cs.length), cs.length); KV.end = clamp(KV.end, 0, Math.max(0, cs.length - KV.span));
     const oldC = KV.c, oldSvg = KV.morph && oldC && $("svg.kchart", host) || (KV.morph && oldC && oldC.svg) || null;
@@ -272,21 +272,21 @@
         const k = c.N / oldC.N, org = "93% 50%";
         oldSvg.style.cssText = `position:absolute;left:${(oldBox.left - hostBox.left + host.scrollLeft).toFixed(1)}px;top:${(oldBox.top - hostBox.top).toFixed(1)}px;width:${oldBox.width.toFixed(1)}px;height:${oldBox.height.toFixed(1)}px;pointer-events:none;transform-origin:${org}`;
         host.appendChild(oldSvg);
-        oldSvg.animate([{ transform: "none", opacity: 1, filter: "none" }, { transform: `scaleX(${(1 / k).toFixed(3)})`, opacity: 0, filter: "blur(3px)" }], { duration: 480, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" }).onfinish = () => oldSvg.remove();
+        TWDom.animate(oldSvg, [{ transform: "none", opacity: 1, filter: "none" }, { transform: `scaleX(${(1 / k).toFixed(3)})`, opacity: 0, filter: "blur(3px)" }], { duration: 480, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" }).onfinish = () => TWDom.remove(oldSvg);
         c.svg.style.transformOrigin = org;
-        c.svg.animate([{ transform: `scaleX(${k.toFixed(3)})`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 560, easing: "cubic-bezier(.16,1,.3,1)" });
+        TWDom.animate(c.svg, [{ transform: `scaleX(${k.toFixed(3)})`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 560, easing: "cubic-bezier(.16,1,.3,1)" });
       }
     }
     paintLines(c);
     document.dispatchEvent(new Event("twdash:chart"));
     const unit = KV.iv === "d" ? "日" : "根", zl = $(".czoom", box); if (zl) zl.textContent = `${c.N} ${unit}${KV.end ? `・往前 ${KV.end} ${unit}` : ""}${KV.adj ? "・還原權息" + (IVSTATE.adjErr ? "（除權息資料讀不到，未調整）" : "") : ""}`;
     if (quick) return;
-    read.textContent = c.read(c.N - 1); c.unmark(); ktip.hidden = true;
+    read.textContent = c.read(c.N - 1); c.unmark(); TWDom.hide(ktip, true);
     /* the drawing is revealed from the left as one layer (cheap on a tablet), oldest day first */
     /* one reveal per opening: a second drawing right after the first (cached bars, then the fresh ones) carries on from where the reveal is instead of starting it over */
     if (box.classList.contains("on")) {
       const nowT = performance.now(), D = 750 * ((window.TWSet && window.TWSet.k()) || 1), el = nowT - (KV.animAt || 0), run = KV.animCode === CODE && el < D, fresh = KV.animCode === CODE && el < 8000;
-      const reveal = () => c.svg.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 700, easing: "cubic-bezier(.3,.7,.3,1)" });
+      const reveal = () => TWDom.animate(c.svg, [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 700, easing: "cubic-bezier(.3,.7,.3,1)" });
       if (run) { const an = reveal(); try { an.currentTime = el; } catch (e) {} }
       else if ((animate || !oldC) && !fresh) { KV.animCode = CODE; KV.animAt = nowT; reveal(); }
     }
@@ -314,7 +314,7 @@
   }
   function paintSnap(cs) {
     const el = $("#dpStock .snaplist"); if (!el) return;
-    if (cs.length < 30) { el.innerHTML = `<p class="sub">歷史資料不足 30 日，暫不判讀。</p>`; return; }
+    if (cs.length < 30) { TWDom.html(el, `<p class="sub">歷史資料不足 30 日，暫不判讀。</p>`); return; }
     const F = facts(cs), d = dig(F.close), v = x => (x == null ? "—" : fmt(x, d)), rows = [];
     const row = (k, text, t) => rows.push(`<div class="snap"><span>${k}</span><b class="${t || ""}">${text}</b></div>`);
     const above20 = F.ma20 != null && F.close >= F.ma20, above60 = F.ma60 != null && F.close >= F.ma60;
@@ -330,18 +330,18 @@
     row("支撐", sup.length ? sup.map(x => `${v(x[1])}（${x[0]}）`).join("、") : "下方近期沒有明確支撐", "");
     row("壓力", res.length ? res.map(x => `${v(x[1])}（${x[0]}）`).join("、") : "已在近 60 日高點附近", "");
     row("報酬", [[5, F.return5dPct], [20, F.return20dPct], [60, F.return60dPct]].filter(([d, v]) => d < 60 || ok(v)).map(([d, v]) => `<span class="nw">${d} 日 ${pct(v)}</span>`).join("　"), "");
-    el.innerHTML = rows.join("");
+    TWDom.html(el, rows.join(""));
   }
   function paintFund() {
     const el = $("#dpStock .fundlist"); if (!el) return;
-    if (!DB.live) { el.innerHTML = `<p class="sub">讀不到資料。</p>`; return; }
+    if (!DB.live) { TWDom.html(el, `<p class="sub">讀不到資料。</p>`); return; }
     let f = FUND.map && FUND.map.get(CODE), ch = CHIP.map && CHIP.map.get(CODE), chDate = CHIP.date; const rows = [];
     const mk = (DB.by.get(CODE) || {}).mkt;
     if ((mk === "otc" || mk === "esb") && !f && !ch) {   /* 上櫃 / 興櫃: per stock from FinMind, drawn again when it arrives */
       const code = CODE, hit = OTCF.get(code);
       if (!hit || !hit.v) {
         if (!hit || !hit.wait) { const pr = otcFund(code); pr.wait = true; pr.then(v => { pr.v = v; if (CODE === code) paintFund(); }, () => { pr.v = {}; if (CODE === code) paintFund(); }); }
-        el.innerHTML = `<p class="sub">讀取中…</p>`; return;
+        TWDom.html(el, `<p class="sub">讀取中…</p>`); return;
       }
       f = hit.v; ch = hit.v.ch || null; chDate = ch ? ch.date : "";
       if (mk === "esb" && !ch) ch = null;
@@ -352,7 +352,7 @@
     row("月營收（億）" + (f && f.ym ? " " + f.ym : ""), f && ok(f.rev) ? fmt(f.rev, 1) : "—"); row("營收年增率", f && ok(f.yoy) ? pct(f.yoy) : "—", f ? tone(f.yoy) : "");
     row("外資買賣超" + (chDate ? " " + shortDay(chDate) : ""), ch ? lots(ch.f) : mk === "esb" ? "興櫃沒有" : "—", ch ? tone(ch.f) : ""); row("投信買賣超", ch ? lots(ch.t) : "—", ch ? tone(ch.t) : "");
     row("自營商買賣超", ch ? lots(ch.d) : "—", ch ? tone(ch.d) : ""); row("三大法人合計", ch ? lots(ch.a) : "—", ch ? tone(ch.a) : "");
-    el.innerHTML = rows.join("");
+    TWDom.html(el, rows.join(""));
   }
   const NEWS = new Map();
   const when = t => { if (!t) return ""; const d = new Date(t); return (d.getMonth() + 1) + "/" + d.getDate(); };
@@ -362,14 +362,14 @@
   const shortRoc = d => { const s = ymd(d); return s ? shortDay(s) : String(d || ""); };
   async function loadNews(code) {
     const el = $("#dpStock .newslist"), s = DB.by.get(code); if (!el) return;
-    if (NEWS.has(code)) { el.innerHTML = NEWS.get(code); return; }
-    el.innerHTML = `<p class="sub">載入中…</p>`;
+    if (NEWS.has(code)) { TWDom.html(el, NEWS.get(code)); return; }
+    TWDom.html(el, `<p class="sub">載入中…</p>`);
     try {
       const j = await J(`${WORKER}/tw/news?c=${encodeURIComponent(code)}&n=${encodeURIComponent(s ? s.name : "")}`);
       const real = newsHTML(j.news, j.ann), html = real || `<p class="sub">近一個月沒有找到相關新聞或公告。</p>`;
       if (real) NEWS.set(code, html);          /* an empty answer is not kept, so opening the stock again asks again */
-      if (code === CODE) el.innerHTML = html;
-    } catch (e) { if (code === CODE) el.innerHTML = `<p class="sub">新聞需要部署新版 Worker 後才會出現。</p>`; }
+      if (code === CODE) TWDom.html(el, html);
+    } catch (e) { if (code === CODE) TWDom.html(el, `<p class="sub">新聞需要部署新版 Worker 後才會出現。</p>`); }
   }
   async function setStock(code, animate) {
     CODE = code; store.set("twmain-code", CODE);
@@ -377,14 +377,14 @@
     const box = $("#dpStock"), tok = ++chartTok;
     const qs = DB.by.get(code); if (qs && DB.live) qs.rtWait = true;
     paintHead();
-    KV.c = null; KV.sig = null; $(".cbox", box).innerHTML = `<p class="mempty">讀取中…</p>`; $(".cread", box).textContent = "";
+    KV.c = null; KV.sig = null; TWDom.html($(".cbox", box), `<p class="mempty">讀取中…</p>`); $(".cread", box).textContent = "";
     try { store.set("twrecent", [code, ...(store.get("twrecent", []) || []).filter(c => c !== code)].slice(0, 8)); } catch (e) {}
-    $(".snaplist", box).innerHTML = `<p class="sub">讀取中…</p>`;
+    TWDom.html($(".snaplist", box), `<p class="sub">讀取中…</p>`);
     paintAI(); askRestore(code);
     if (!DB.list.length) return;
-    if (!DB.by.get(code)) { $(".cbox", box).innerHTML = `<p class="mempty">找不到這檔上市股票，請按右上角的搜尋（Ctrl K）換一檔。</p>`; $(".snaplist", box).innerHTML = ""; return; }
+    if (!DB.by.get(code)) { TWDom.html($(".cbox", box), `<p class="mempty">找不到這檔上市股票，請按右上角的搜尋（Ctrl K）換一檔。</p>`); TWDom.html($(".snaplist", box), ""); return; }
     rtPoll();
-    $(".fundlist", box).innerHTML = `<p class="sub">讀取中…</p>`;   /* drawn once, when the fundamentals and the chip figures are both in */
+    TWDom.html($(".fundlist", box), `<p class="sub">讀取中…</p>`);   /* drawn once, when the fundamentals and the chip figures are both in */
     Promise.all([loadFund(), loadChip()]).then(() => { if (tok === chartTok) paintFund(); });
     loadNews(code); stockExtras(code, tok);
     /* nothing is drawn until everything is in: the quote and every month of bars (the head shows 讀取中… meanwhile) */
@@ -393,7 +393,7 @@
     if (tok !== chartTok) return;                 /* a newer opening owns the waiting state */
     if (qs) qs.rtWait = false;
     paintHead();
-    if (!cs) { $(".cbox", box).innerHTML = `<p class="mempty">這檔的歷史資料讀不到，請稍後再試。</p>`; $(".snaplist", box).innerHTML = `<p class="sub">沒有歷史資料。</p>`; return; }
+    if (!cs) { TWDom.html($(".cbox", box), `<p class="mempty">這檔的歷史資料讀不到，請稍後再試。</p>`); TWDom.html($(".snaplist", box), `<p class="sub">沒有歷史資料。</p>`); return; }
     drawChart(animate !== false);
   }
   /* opening a stock from a row or a card: the header grows out of the thing that was tapped */
@@ -449,16 +449,16 @@
   let BACK = null;
   function showBack() {
     const b = $("#dpStock .sback"); if (!b) return;
-    b.hidden = !BACK;
+    TWDom.hide(b, !BACK);
     if (BACK) { const t = tabs.find(x => x.dataset.p === BACK.tab); const name = t ? t.textContent.trim() : ""; $("span", b).textContent = "返回" + name; b.setAttribute("aria-label", "返回" + name); }
   }
   function backTo(bk) {
     requestAnimationFrame(() => {
       scrollTo({ top: bk.y, behavior: "instant" in window ? "instant" : "auto" });
       const row = document.querySelector(`#${bk.tab} [data-code="${CSS.escape(bk.code)}"], #${bk.tab} [data-pick="${CSS.escape(bk.code)}"]`);
-      if (row && row.animate) row.animate([{ boxShadow: "inset 0 0 0 2px var(--color-accent)" }, { boxShadow: "inset 0 0 0 2px transparent" }], { duration: 1400, easing: "ease-out" });
+      if (row && row.animate) TWDom.animate(row, [{ boxShadow: "inset 0 0 0 2px var(--color-accent)" }, { boxShadow: "inset 0 0 0 2px transparent" }], { duration: 1400, easing: "ease-out" });
       /* the way back: the row grows out of where the stock header was (the opening animation in reverse) */
-      if (row && row.animate && bk.hb) { const r = row.getBoundingClientRect(); if (r.width > 0) row.animate([{ transformOrigin: "0 0", transform: `translate(${bk.hb.left - r.left}px,${bk.hb.top - r.top}px) scale(${bk.hb.width / r.width},${Math.min(3, bk.hb.height / r.height)})`, opacity: .4 }, { transformOrigin: "0 0", transform: "none", opacity: 1 }], { duration: 380, easing: "cubic-bezier(.3,.7,.2,1)" }); }
+      if (row && row.animate && bk.hb) { const r = row.getBoundingClientRect(); if (r.width > 0) TWDom.animate(row, [{ transformOrigin: "0 0", transform: `translate(${bk.hb.left - r.left}px,${bk.hb.top - r.top}px) scale(${bk.hb.width / r.width},${Math.min(3, bk.hb.height / r.height)})`, opacity: .4 }, { transformOrigin: "0 0", transform: "none", opacity: 1 }], { duration: 380, easing: "cubic-bezier(.3,.7,.2,1)" }); }
     });
   }
   function goBack() { const bk = BACK; if (!bk) return; const hd = $("#dpStock .shead"); if (hd) bk.hb = hd.getBoundingClientRect(); open(bk.tab, true); backTo(bk); }
@@ -471,7 +471,7 @@
     scrollTo({ top: 0, behavior: "instant" in window ? "instant" : "auto" });
     if (a && head) {
       const b = head.getBoundingClientRect();
-      head.animate([{ transformOrigin: "0 0", transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width},${a.height / b.height})`, opacity: .5 }, { transformOrigin: "0 0", transform: "none", opacity: 1 }],
+      TWDom.animate(head, [{ transformOrigin: "0 0", transform: `translate(${a.left - b.left}px,${a.top - b.top}px) scale(${a.width / b.width},${a.height / b.height})`, opacity: .5 }, { transformOrigin: "0 0", transform: "none", opacity: 1 }],
         { duration: 420, easing: "cubic-bezier(.3,.7,.2,1)" });
       rise(Array.from($("#dpStock").children).slice(1), 80, 180);
     }
@@ -482,7 +482,7 @@
   /* the watchlist and the held codes (codes only, never shares or costs) go to the Worker, which watches them during trading hours */
   let alertTimer = 0;
   let lineFullP = null;   /* whether this account gets the trading-hours alerts (asked once per page) */
-  const lineFull = () => lineFullP || (lineFullP = fetch(WORKER + "/tw/line", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).then(r => r.json()).then(j => !!j.full).catch(() => false));
+  const lineFull = () => lineFullP || (lineFullP = TWDom.fetch(WORKER + "/tw/line", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).then(r => r.json()).then(j => !!j.full).catch(() => false));
   function alertSync() {
     clearTimeout(alertTimer);
     alertTimer = setTimeout(async () => {
@@ -491,7 +491,7 @@
       let state = { ok: false };
       try {
         const opt = store.get("twalert-opt", {}) || {};
-        const r = await fetch(WORKER + "/tw/alerts/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ d: DEVICE, watch: WATCH, hold, opt }) });
+        const r = await TWDom.fetch(WORKER + "/tw/alerts/sync", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ d: DEVICE, watch: WATCH, hold, opt }) });
         const j = await r.json().catch(() => ({}));
         /* a Worker from before the switches answers without "opt": they are not applied yet */
         state = j.ok ? { ok: true, old: j.opt === undefined } : j.owner === false ? { ok: false, owner: false } : { ok: false };

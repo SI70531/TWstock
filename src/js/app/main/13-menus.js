@@ -1,21 +1,21 @@
   /* ---------- right-click (or long-press) on any stock: open it, add it to 自選1–5, copy its code ---------- */
   let ctxEl = null, lp = null, swallow = false;
-  const ctxClose = () => { if (ctxEl) { const el = ctxEl; ctxEl = null; el.animate([{ opacity: 1 }, { opacity: 0, transform: "scale(.96)" }], { duration: 120 }).onfinish = () => el.remove(); } };
+  const ctxClose = () => { if (ctxEl) { const el = ctxEl; ctxEl = null; TWDom.animate(el, [{ opacity: 1 }, { opacity: 0, transform: "scale(.96)" }], { duration: 120 }).onfinish = () => TWDom.remove(el); } };
   function ctxMenu(code, x, y) {
-    ctxClose(); if (menuEl) { menuEl.remove(); menuEl = null; }
+    ctxClose(); if (menuEl) { TWDom.remove(menuEl); menuEl = null; }
     const s = DB.by.get(code); if (!s) return;
     const el = document.createElement("div"); el.className = "ctxmenu"; el.setAttribute("role", "menu");
     const paint = () => {
-      el.innerHTML = `<div class="cx-h"><b>${esc(s.name)}</b><i>${esc(code)}</i><em class="${tone(s.chg)}">${fmt(s.price, dig(s.price))}　${pct(s.pct)}</em></div>
+      TWDom.html(el, `<div class="cx-h"><b>${esc(s.name)}</b><i>${esc(code)}</i><em class="${tone(s.chg)}">${fmt(s.price, dig(s.price))}　${pct(s.pct)}</em></div>
         <button type="button" role="menuitem" data-a="open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V5M5 19h14M8 15l4-5 3 3 4-6"/></svg>個股分析</button>
         <div class="cx-l">${LISTS.map((l, i) => `<button type="button" role="menuitemcheckbox" aria-checked="${l.includes(code)}" data-a="w" data-i="${i}">自選${i + 1}<i>${l.includes(code) ? "✓" : "＋"}</i></button>`).join("")}</div>
-        <button type="button" role="menuitem" data-a="copy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>複製代號</button>`;
+        <button type="button" role="menuitem" data-a="copy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>複製代號</button>`);
     };
     paint(); document.body.appendChild(el); ctxEl = el;
     const w = el.offsetWidth, h = el.offsetHeight;
     el.style.left = clamp(x, 8, innerWidth - w - 8) + "px"; el.style.top = clamp(y, 8, innerHeight - h - 8) + "px";
     el.style.transformOrigin = `${x > innerWidth - w - 8 ? "right" : "left"} ${y > innerHeight - h - 8 ? "bottom" : "top"}`;
-    el.animate([{ opacity: 0, transform: "scale(.92)" }, { opacity: 1, transform: "none" }], { duration: 180, easing: "cubic-bezier(.16,1,.3,1)" });
+    TWDom.animate(el, [{ opacity: 0, transform: "scale(.92)" }, { opacity: 1, transform: "none" }], { duration: 180, easing: "cubic-bezier(.16,1,.3,1)" });
     el.addEventListener("click", e => {
       const b = e.target.closest("button"); if (!b) return; e.stopPropagation();
       if (b.dataset.a === "open") { ctxClose(); openStock(code); }
@@ -44,7 +44,7 @@
   function palOpen() {
     if (pal) { $("input", pal).focus(); return; }
     pal = document.createElement("div"); pal.className = "pal"; pal.setAttribute("role", "dialog"); pal.setAttribute("aria-modal", "true"); pal.setAttribute("aria-label", "搜尋");
-    pal.innerHTML = `<div class="pal-box"><div class="pal-in"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="text" placeholder="代號、名稱或頁面…" aria-label="搜尋股票或頁面" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></div><div class="pal-list" role="listbox"></div><p class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> 選擇</span><span><kbd>Enter</kbd> 開啟</span><span>右鍵任何股票可加自選</span></p></div>`;
+    TWDom.html(pal, `<div class="pal-box"><div class="pal-in"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="text" placeholder="代號、名稱或頁面…" aria-label="搜尋股票或頁面" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></div><div class="pal-list" role="listbox"></div><p class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> 選擇</span><span><kbd>Enter</kbd> 開啟</span><span>右鍵任何股票可加自選</span></p></div>`);
     document.body.appendChild(pal);
     { const bud = document.createElement("span"); bud.className = "pal-bud"; bud.setAttribute("aria-live", "polite"); $(".pal-in", pal).appendChild(bud); }
     const inp = $("input", pal), list = $(".pal-list", pal);
@@ -65,13 +65,13 @@
       const acts = [["t:dark", "深色模式"], ["t:light", "淺色模式"], ["t:system", "外觀跟隨裝置"]].filter(a => !q || a[1].includes(q) || /dark|light|theme|深|淺|外觀/.test(q)).map(a => ({ k: a[0], h: row(a[0], "◐", a[1], T && T.mode === a[0].slice(2) ? "目前" : "") }));
       const sec = (t, arr) => (arr.length ? `<p class="pal-sec">${t}</p>` + arr.map(x => x.h).join("") : "");
       items = [...stocks.map(stk), ...wl.map(stk), ...pages, ...quick, ...(q ? acts : [])];
-      list.innerHTML = sec(q ? "股票" : "最近看過", stocks.map(stk)) + sec("自選股", wl.map(stk)) + sec("頁面", pages) + sec("快速動作", quick) + (q ? sec("外觀", acts) : "") || `<p class="pal-empty">找不到「${esc(inp.value)}」。試試代號，例如 2330。</p>`;
+      TWDom.html(list, sec(q ? "股票" : "最近看過", stocks.map(stk)) + sec("自選股", wl.map(stk)) + sec("頁面", pages) + sec("快速動作", quick) + (q ? sec("外觀", acts) : "") || `<p class="pal-empty">找不到「${esc(inp.value)}」。試試代號，例如 2330。</p>`);
       on = clamp(on, 0, Math.max(0, items.length - 1)); mark();
       /* a count bud rises above the box while typing: how many stocks match */
       { const n = q ? DB.list.filter(s => s.code.toLowerCase().startsWith(q) || s.name.toLowerCase().includes(q)).length : -1, bud = $(".pal-bud", pal), was = bud.dataset.n;
         bud.dataset.n = String(n); bud.classList.toggle("none", n === 0); bud.classList.toggle("on", n >= 0);
-        bud.innerHTML = n < 0 ? "" : `<i></i>${n ? n.toLocaleString("en-US") + " 檔股票" : "沒有符合的股票"}`;
-        if (n >= 0 && was !== String(n) && !(window.TWSet && window.TWSet.calm())) bud.animate([{ transform: "translateY(-50%) scale(1)" }, { transform: "translateY(-62%) scale(1.08, .94)" }, { transform: "translateY(-50%) scale(1)" }], { duration: 300, easing: "cubic-bezier(.2,1.4,.4,1)" }); }
+        TWDom.html(bud, n < 0 ? "" : `<i></i>${n ? n.toLocaleString("en-US") + " 檔股票" : "沒有符合的股票"}`);
+        if (n >= 0 && was !== String(n) && !(window.TWSet && window.TWSet.calm())) TWDom.animate(bud, [{ transform: "translateY(-50%) scale(1)" }, { transform: "translateY(-62%) scale(1.08, .94)" }, { transform: "translateY(-50%) scale(1)" }], { duration: 300, easing: "cubic-bezier(.2,1.4,.4,1)" }); }
     };
     const mark = () => { $$(".pal-it", list).forEach((b, i) => { b.classList.toggle("on", i === on); b.setAttribute("aria-selected", String(i === on)); }); const b = $$(".pal-it", list)[on]; b && b.scrollIntoView({ block: "nearest" }); };
     const run = k => {
@@ -97,17 +97,17 @@
     pal.addEventListener("pointerdown", e => { if (e.target === pal) palClose(); });
     paint();
     pal._done = window.twDialog(pal, palClose, inp);
-    pal.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
-    $(".pal-box", pal).animate([{ opacity: 0, transform: "translateY(-10px) scale(.97)", filter: "blur(6px)" }, { opacity: 1, transform: "none", filter: "none" }], { duration: 260, easing: "cubic-bezier(.16,1,.3,1)" });
+    TWDom.animate(pal, [{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
+    TWDom.animate($(".pal-box", pal), [{ opacity: 0, transform: "translateY(-10px) scale(.97)", filter: "blur(6px)" }, { opacity: 1, transform: "none", filter: "none" }], { duration: 260, easing: "cubic-bezier(.16,1,.3,1)" });
     inp.focus();
   }
   function palClose() {
     if (!pal) return; const el = pal; pal = null; el.classList.add("closing"); if (el._done) el._done();
-    el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 }).onfinish = () => el.remove();
+    TWDom.animate(el, [{ opacity: 1 }, { opacity: 0 }], { duration: 120 }).onfinish = () => TWDom.remove(el);
   }
   document.addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") { e.preventDefault(); pal ? palClose() : palOpen(); } });
   document.addEventListener("twdash:palette", palOpen);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { rtPoll(); pmLoad(); pmLoad(true); clLoad(); } });
+  document.addEventListener("visibilitychange", () => { if (!TWDom.hidden(document)) { rtPoll(); pmLoad(); pmLoad(true); clLoad(); } });
   /* "/" jumps to the search box from anywhere: the stock page's own box there, the list's everywhere else */
   document.addEventListener("keydown", e => {
     if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || "")) return;
