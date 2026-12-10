@@ -155,9 +155,7 @@
 .board > .bd-dist { grid-column: 1 / -1 !important; }
 
 .bs { display: flex; flex-direction: column; }
-.bs .bsout { flex: 1; }
-.bstr { flex: 1; min-height: 120px; display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
-.bstr svg { flex: 1; width: 100%; min-height: 100px; }
+.bstr { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
 .bstr .bz { stroke: currentColor; opacity: .25; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
 .bstr .bl { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .bstr .bl.up { stroke: var(--color-up); } .bstr .bl.down { stroke: var(--color-down); }
@@ -242,7 +240,7 @@
 .alpie svg { width: 100%; height: 100%; } .albg { fill: none; stroke: var(--glass-line); stroke-width: 18; } .alseg { fill: none; stroke-width: 18; }
 .alc2 { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .alc2 b { font-size: var(--text-lg, 1.2rem); font-variant-numeric: tabular-nums; } .alc2 span { font-size: var(--text-xs); color: var(--color-muted); }
-.allist { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 24px; }
+.allist { display: grid; gap: 6px 24px; }
 @media (max-width: 720px) { .allist { grid-template-columns: minmax(0, 1fr); } }
 .alrow { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
 .alrow i { width: 12px; height: 12px; border-radius: var(--r-mark); } .alrow b { font-variant-numeric: tabular-nums; }
@@ -253,7 +251,7 @@
 .bskv span, .bskv i { font-style: normal; font-size: var(--text-xs); color: var(--color-muted); }
 .bskv b { font-variant-numeric: tabular-nums; }
 .bsnote { margin: 0; }
-.bstr svg { height: 96px; width: 100%; display: block; }
+.bstr svg { width: 100%; display: block; }
 .bstr { flex: none; min-height: 0; }
 .bstr svg { flex: none; height: 110px; min-height: 0; max-height: 110px; }
 .bs .bsout { flex: none; }
@@ -284,7 +282,7 @@ body.idle-on #dpOverview > *:not(.ixgrid):not(.board3) { display: none !importan
 body.idle-on .board3 > *:not(.bs):not(.wd) { display: none !important; }
 body.idle-on .board3 { display: contents !important; }
 body.idle-on #app, body.idle-on .dashmain, body.idle-on #dash, body.idle-on .dpanels, body.idle-on #dpOverview { display: contents !important; }
-body.idle-on .side { display: block !important; position: fixed !important; inset: 12px auto auto 12px !important; width: min(26vw, 380px) !important; height: calc(38vh - 12px) !important; transform: none !important; translate: none !important; z-index: 50; overflow: hidden; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+body.idle-on .side { position: fixed !important; inset: 12px auto auto 12px !important; width: min(26vw, 380px) !important; height: calc(38vh - 12px) !important; transform: none !important; translate: none !important; z-index: 50; overflow: hidden; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
 body.idle-on .side { display: flex !important; flex-direction: column; }
 body.idle-on .side .sb-clock { zoom: 1.5; flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-evenly; margin: 0 !important; }
 body.idle-on .ixgrid { position: fixed !important; inset: 12px 12px auto calc(min(26vw, 380px) + 24px) !important; height: calc(56vh - 12px) !important; z-index: 40; display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; grid-template-rows: repeat(2, minmax(0, 1fr)) !important; gap: 12px !important; margin: 0 !important; }
@@ -529,7 +527,7 @@ body.idle-on #dpOverview .wd .wdcell .spax { flex: none; margin-top: 4px; }
 .mini .mt, .mini .mx { fill: var(--color-muted); font-size: 11px; font-family: var(--font-outlier); font-variant-numeric: tabular-nums; }
 .mini .ml { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .mini .ml.dash { stroke-dasharray: 5 4; }
-.mini .mb { stroke: none; } .mini .mb.up { fill: var(--color-up); } .mini .mb.dn { fill: var(--color-down); }
+.mini .mb { stroke: none; }
 .mini .md { stroke: var(--color-paper); stroke-width: 1.5; }
 .mini .c1 { stroke: var(--series-1); fill: var(--series-1); } .mini .c2 { stroke: var(--series-2); fill: var(--series-2); }
 .mini .c3 { stroke: var(--series-3); fill: var(--series-3); } .mini .c4 { stroke: var(--series-4); fill: var(--series-4); }
