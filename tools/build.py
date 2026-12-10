@@ -12,7 +12,7 @@ A = os.path.join(ROOT, "assets")
 SRC = os.path.join(ROOT, "src")
 BOOT = ["js/boot/settings.js", "js/boot/login.js", "js/boot/intro.js"]
 CSS = ["css/base.css", "css/shell.css", "css/interact.css", "css/pages.css", "css/data-states.css"]
-JS = ["js/core/i18n.js", "js/core/indicators.js",       # no dependencies
+JS = ["js/core/util.js", "js/core/i18n.js", "js/core/indicators.js",       # no dependencies
       "js/pages/lab.js",                                  # 研究室; read by main
       "js/app/main.js",                                   # the dashboard core: data, tabs, list, stock page; exposes window.TWDash.api
       "js/ux/shell.js", "js/ux/interact.js", "js/ux/data-states.js", "js/core/url.js",   # layers over the whole site

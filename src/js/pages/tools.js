@@ -10,7 +10,7 @@
   "use strict";
   let A = null;
   const ok = Number.isFinite;
-  const $ = (s, r = document) => (r ? r.querySelector(s) : null), $$ = (s, r = document) => (r ? Array.from(r.querySelectorAll(s)) : []);
+  const { $, $$ } = TWU;
   const mean = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN);
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const msg = t => `<p class="sub">${A.esc(t)}</p>`;

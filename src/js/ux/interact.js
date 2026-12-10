@@ -9,7 +9,7 @@
    Reads the dashboard through window.TWDash.api and drives it only by clicking its own controls. */
 (function () {
   "use strict";
-  const $ = (s, r = document) => (r ? r.querySelector(s) : null), $$ = (s, r = document) => (r ? Array.from(r.querySelectorAll(s)) : []);
+  const { $, $$ } = TWU;
   const touchy = matchMedia("(hover: none), (pointer: coarse)").matches;
   let A = null;
   const buzz = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
@@ -232,7 +232,7 @@
    pull the stock page down to go back), limit-up / new-high effects. Everything is layered on window.TWDash.api. */
 (function () {
   "use strict";
-  const $ = (s, r = document) => (r ? r.querySelector(s) : null), $$ = (s, r = document) => (r ? Array.from(r.querySelectorAll(s)) : []);
+  const { $, $$ } = TWU;
   let A = null, prevTab = null;
   const buzz = n => { try { navigator.vibrate && navigator.vibrate(n); } catch (e) {} };
   const tabIds = () => $$(".dtabs [data-p]").map(b => b.dataset.p).filter(p => p !== "dpStock");
@@ -339,7 +339,7 @@
    customisable 總覽 layout, and the compact bar that follows you down the stock page. */
 (function () {
   "use strict";
-  const $ = (s, r = document) => (r ? r.querySelector(s) : null), $$ = (s, r = document) => (r ? Array.from(r.querySelectorAll(s)) : []);
+  const { $, $$ } = TWU;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   let A = null;
   const buzz = n => { try { navigator.vibrate && navigator.vibrate(n); } catch (e) {} };
@@ -601,7 +601,7 @@
 /* TWstock layer 3: price-alert lines on the K-line chart, share as an image card, install as an app (PWA). */
 (function () {
   "use strict";
-  const $ = (s, r = document) => (r ? r.querySelector(s) : null), $$ = (s, r = document) => (r ? Array.from(r.querySelectorAll(s)) : []);
+  const { $, $$ } = TWU;
   const NS = "http://www.w3.org/2000/svg", esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   let A = null, alertMode = false;
   const buzz = n => { try { navigator.vibrate && navigator.vibrate(n); } catch (e) {} };

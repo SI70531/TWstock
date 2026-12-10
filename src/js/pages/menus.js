@@ -5,7 +5,7 @@
    Reads the dashboard through window.TWDash.api (twmain.js). */
 (function () {
   "use strict";
-  const $ = (s, r = document) => (r ? r.querySelector(s) : null), $$ = (s, r = document) => (r ? Array.from(r.querySelectorAll(s)) : []);
+  const { $, $$ } = TWU;
   let A = null;
 
   function init() {
@@ -455,7 +455,7 @@
 (() => {
   "use strict";
   let A;
-  const $ = (s, r = document) => (r ? r.querySelector(s) : null), $$ = (s, r = document) => (r ? [...r.querySelectorAll(s)] : []);
+  const { $, $$ } = TWU;
   const lots = v => Number(v).toLocaleString("zh-TW");
   const sg = (v, d = 0) => (v > 0 ? "+" : "") + Number(v).toLocaleString("zh-TW", { maximumFractionDigits: d, minimumFractionDigits: d });
   const tone = v => (v > 0 ? "up" : v < 0 ? "down" : "flat");

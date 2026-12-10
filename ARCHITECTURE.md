@@ -22,6 +22,7 @@ change `src/`, then run `python3 tools/build.py`. The load order is the list in 
 - `intro.js` — the opening intro; it waits for the data and then opens the site.
 
 ### `src/js/core/` — no page code, no DOM of their own
+- `util.js` — `window.TWU`: `$`, `$$`, `esc`, `fmt`, `clamp`. Loaded first; use it instead of a local copy.
 - `i18n.js` — 中文 / English text swap.
 - `indicators.js` — indicators, candle patterns, the screener formula language.
 - `url.js` — addresses for searches, screener conditions and dialogs.

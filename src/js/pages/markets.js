@@ -5,7 +5,7 @@
    Each menu's sub-tab is in the address (#/dpDeriv/opt). Reads the dashboard through window.TWDash.api and the shared charts in TWPro. */
 (function () {
   "use strict";
-  const $ = (s, r = document) => (r ? r.querySelector(s) : null), $$ = (s, r = document) => (r ? Array.from(r.querySelectorAll(s)) : []);
+  const { $, $$ } = TWU;
   let A = null, P = null;
   const ok = v => v != null && Number.isFinite(v);
   const n0 = v => (ok(v) ? Math.round(v).toLocaleString("en-US") : "—");

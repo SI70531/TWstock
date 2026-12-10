@@ -32,8 +32,8 @@
   const $ = (s, r = root) => r.querySelector(s);
   const $$ = (s, r = root) => Array.from(r.querySelectorAll(s));
   const ok = Number.isFinite;
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const { clamp } = TWU;
+  const { esc } = TWU;
   const num = v => { const n = parseFloat(String(v == null ? "" : v).replace(/[,\s%]/g, "").replace(/^\+/, "")); return ok(n) ? n : NaN; };
   const fmt = (n, d = 0) => (ok(n) ? n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) : "—");
   const dig = p => (p >= 1000 ? 0 : p >= 100 ? 1 : 2);

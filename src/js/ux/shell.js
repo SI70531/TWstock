@@ -106,7 +106,7 @@
    Reads the dashboard through window.TWDash.api (twmain.js) and never changes its data. */
 (function () {
   "use strict";
-  const $ = (s, r = document) => (r ? r.querySelector(s) : null), $$ = (s, r = document) => (r ? Array.from(r.querySelectorAll(s)) : []);
+  const { $, $$ } = TWU;
   const root = document.documentElement;
   const ICONS = {
     dpOverview: '<path d="M3 13h4l3-8 4 14 3-6h4"/>',
@@ -246,7 +246,7 @@
   function paintSide() {
     const side = $(".side"); if (!side || !A) return;
     const sp = p => { const v = Number.isFinite(p) ? Math.round(p * 100) / 100 : 0; return (p < 0 && v === 0 ? "-0.00" : (v < 0 ? "" : "+") + (v || 0).toFixed(2)) + "%"; };
-    const fmt = (v, d) => (Number.isFinite(v) ? v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) : "—");
+    const { fmt } = TWU;
     A.IDX.slice(0, 2).forEach(i => {
       const p = Number.isFinite(i.z) && Number.isFinite(i.y) ? (i.z / i.y - 1) * 100 : NaN;
       $$(`.sb-ix[data-k="${i.k}"] b`).forEach(el => {

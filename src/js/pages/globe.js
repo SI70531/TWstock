@@ -4,14 +4,14 @@
 (() => {
   "use strict";
   let A;
-  const $ = (s, r = document) => (r ? r.querySelector(s) : null), $$ = (s, r = document) => (r ? [...r.querySelectorAll(s)] : []);
+  const { $, $$ } = TWU;
   const C = [["us", "美國"], ["cn", "中國"], ["jp", "日本"], ["kr", "韓國"]], R = [["1d", "當日"], ["5d", "5 日"], ["1mo", "1 月"], ["6mo", "6 月"]];
   const G = { c: "us", r: "1d", data: null, key: "", tok: 0, timer: 0, err: "" };
   const EASE = "cubic-bezier(.215,.61,.355,1)", DUR = () => 750 * ((window.TWSet && window.TWSet.k()) || 1);
-  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+  const { esc } = TWU;
   const tone = v => (v > 0 ? "up" : v < 0 ? "down" : "");
   const dg = r => (r.s === "^TNX" ? 3 : /^(KRW|JPY)$/.test(r.cur) && !/^\^|=/.test(r.s) ? 0 : 2);
-  const fmt = (v, d) => (Number.isFinite(v) ? v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) : "—");
+  const { fmt } = TWU;
   const pct = v => (Number.isFinite(v) ? (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(2) + "%" : "—");
   const tpe = (ms, withDate) => { const t = new Date(ms + 8 * 3600e3).toISOString(); return (withDate ? +t.slice(5, 7) + "/" + +t.slice(8, 10) + " " : "") + t.slice(11, 16); };
   const axis = pts => { if (!pts.length) return ["", ""]; const a = pts[0][0] * 1000, b = pts[pts.length - 1][0] * 1000, long = b - a > 36 * 3600e3; return [a, b].map(t => (long ? tpe(t, true).split(" ")[0] : tpe(t))); };

@@ -11,7 +11,7 @@
    Nothing is made up: what a source does not give is shown as 讀不到 or 沒有資料, with the date each figure is from. */
 (function () {
   "use strict";
-  const $ = (s, r = document) => (r ? r.querySelector(s) : null), $$ = (s, r = document) => (r ? Array.from(r.querySelectorAll(s)) : []);
+  const { $, $$ } = TWU;
   let A = null;
   const ok = v => v != null && Number.isFinite(v);
   const RAW = "https://raw.githubusercontent.com/SI70531/TWstock/daily/";
