@@ -16,6 +16,11 @@ change `src/`, then run `python3 tools/build.py`. The load order is the list in 
 
 ## Source folders
 
+A folder in the build list (written with a trailing `/`) is **one script in parts**: its files are joined in
+name order and share one scope, so a part can use what an earlier part defined. The number at the start of
+a file name is its place. Put new code in the part about the same thing; add a part (next free number, or
+between two numbers) for a new section.
+
 ### `src/js/boot/` — before the page exists
 - `settings.js` — the settings store (`TWSet`), accounts (`twAcct`), theme, the animation speed patch.
 - `login.js` — the sign-in card (`twLogin`).
@@ -27,20 +32,22 @@ change `src/`, then run `python3 tools/build.py`. The load order is the list in 
 - `indicators.js` — indicators, candle patterns, the screener formula language.
 - `url.js` — addresses for searches, screener conditions and dialogs.
 
-### `src/js/app/main.js` — the dashboard core
-Data loading, the tabs, the stock list, the stock page, watchlists. Everything else reads it through
+### `src/js/app/main/` — the dashboard core
+Data loading (`01`), live quotes (`02`), 總覽 (`03`, `10`), 分析 (`04`, `11`), 股票 (`05`), the stock page
+(`06`, `08`, `09`), 自選股 (`07`), the tape and tabs (`12`), right-click menu and command palette (`13`), start-up (`14`). Everything else reads it through
 `window.TWDash.api`; nothing else may change its data directly.
 
 ### `src/js/ux/` — layers over the whole site
-- `shell.js` — sidebar, top bar, clock, bottom pill, counting numbers.
-- `interact.js` — gestures, previews, drag to reorder, price-alert lines, share card, pills (hold / slide),
+- `shell/` — sidebar, top bar, clock, bottom pill, counting numbers.
+- `interact/` — gestures, previews, drag to reorder, price-alert lines, share card, pills (hold / slide),
   smooth scrolling, the shared motion layer.
 - `data-states.js` — units, loading / empty / error states, steady chart text.
 
 ### `src/js/pages/` — one file per menu or feature area
-- `lab.js` 研究室 · `stock-deep.js` 個股深度資料 · `markets.js` ETF / 期權 / 新股與可轉債 ·
-  `menus.js` 籌碼 / 產業 / 復盤 · `globe.js` 他國股市 · `tools.js` and `extras.js` tools added to existing pages
-  (being split into the pages they belong to).
+- `lab/` 研究室, one part per tool · `stock-deep.js` 個股深度資料 · `markets.js` ETF / 期權 / 新股與可轉債 ·
+  `menus/` 籌碼 / 產業 / 復盤 · `globe.js` 他國股市
+- `tools/` cards added to existing pages: 大盤籌碼溫度, 選股 conditions, 持股與損益, backup, 模擬交易, 紀錄回顧, 命中率
+- `extras/` 走勢疊圖, 除權息日曆, keyboard shortcuts, account sync, sidebar extras, scroll-in animation
 
 ### `src/css/`
 `base.css` (tokens: every colour, size and font, then element defaults) → `shell.css` → `interact.css` →

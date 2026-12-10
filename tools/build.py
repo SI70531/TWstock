@@ -13,15 +13,19 @@ SRC = os.path.join(ROOT, "src")
 BOOT = ["js/boot/settings.js", "js/boot/login.js", "js/boot/intro.js"]
 CSS = ["css/base.css", "css/shell.css", "css/interact.css", "css/pages.css", "css/data-states.css"]
 JS = ["js/core/util.js", "js/core/i18n.js", "js/core/indicators.js",       # no dependencies
-      "js/pages/lab.js",                                  # 研究室; read by main
-      "js/app/main.js",                                   # the dashboard core: data, tabs, list, stock page; exposes window.TWDash.api
-      "js/ux/shell.js", "js/ux/interact.js", "js/ux/data-states.js", "js/core/url.js",   # layers over the whole site
-      "js/pages/stock-deep.js", "js/pages/markets.js", "js/pages/extras.js", "js/pages/tools.js",
-      "js/pages/menus.js", "js/pages/globe.js"]
+      "js/pages/lab/",                                  # 研究室; read by main
+      "js/app/main/",                                     # the dashboard core, in parts that share one scope: data, tabs, list, stock page; exposes window.TWDash.api
+      "js/ux/shell/", "js/ux/interact/", "js/ux/data-states.js", "js/core/url.js",   # layers over the whole site
+      "js/pages/stock-deep.js", "js/pages/markets.js", "js/pages/extras/", "js/pages/tools/",
+      "js/pages/menus/", "js/pages/globe.js"]
 
 
 def rd(p):
-    with open(os.path.join(SRC, p), encoding="utf8") as f:
+    """a file, or a folder ending in / whose files (in name order) are parts of one script that share one scope"""
+    full = os.path.join(SRC, p)
+    if p.endswith("/"):
+        return "".join(open(os.path.join(full, n), encoding="utf8").read() for n in sorted(os.listdir(full)) if n.endswith(".js")).rstrip() + "\n"
+    with open(full, encoding="utf8") as f:
         return f.read().rstrip() + "\n"
 
 
