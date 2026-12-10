@@ -74,7 +74,7 @@
       const hl = $(".sb-hl", side), btn = $$("nav button", side)[i]; if (btn) hl.style.transform = `translateY(${btn.offsetTop}px)`;
       const tt = $(".topbar .tb-title h2"); if (tt) tt.textContent = (sel && TWDom.hidden(sel) ? sel : tabs[i]).textContent.trim();
     };
-    new MutationObserver(place).observe($(".dtabs"), { subtree: true, attributes: true, attributeFilter: ["aria-selected"] });
+    document.addEventListener("twdash:tab", () => place());
 
     /* top bar: page title, market status, appearance */
     const main = $(".app main"), bar = document.createElement("div");

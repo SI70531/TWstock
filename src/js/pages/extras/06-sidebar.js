@@ -182,7 +182,7 @@
 
     /* ----- clicks ----- */
     const show = () => { const t = A.tabNow && A.tabNow(); if (t === PID.alert) alertView(); else if (t === PID.hold) holdView(); else if (t === PID.cal) calView(); };
-    new MutationObserver(show).observe($(".dtabs"), { subtree: true, attributes: true, attributeFilter: ["aria-selected"] }); setTimeout(show, 300);
+    document.addEventListener("twdash:tab", () => show()); setTimeout(show, 300);
     document.addEventListener("click", e => {
       if (!e.target.closest || !e.target.closest(".sbpage")) return;
       const go = e.target.closest("[data-go]"); if (go) { A.openStock(go.dataset.go); return; }

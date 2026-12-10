@@ -90,8 +90,7 @@
       hl.style.transform = 'translateX(' + target.offsetLeft + 'px)';
     }
 
-    var mo = new MutationObserver(place);
-    all.forEach(function (t) { mo.observe(t, { attributes: true, attributeFilter: ['aria-selected'] }); });
+    document.addEventListener('twdash:tab', function () { place(); });
     window.addEventListener('resize', place);
     place();
   }

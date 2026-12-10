@@ -264,4 +264,17 @@
   }
   let wdAt = Date.now();   /* US session: every 10 s; otherwise every 5 minutes */
   setInterval(() => { if (TWDom.hidden(document) || cur !== "dpOverview") return; const gap = window.TWSet && window.TWSet.usOpen() ? 30000 : 300000; if (Date.now() - wdAt >= gap - 500) { wdAt = Date.now(); wdLoad(); } }, 5000);
-
+  /* cards that other files add to 股票 after the first paint (比較, 疊圖 ...) follow the sub-tab that is on, and open straight away when their sub-tab was the one a reload came back to */
+  (function () {
+    const $ = TWU.$, $$ = TWU.$$;
+    let on = false, touched = false; document.addEventListener("pointerdown", () => { touched = true; }, true);
+    const fix = () => {
+      const dl = $("#dpList"); if (!dl) return;
+      if (performance.now() < 9000 && !touched) { let w = ""; try { w = sessionStorage.getItem("twlst") || ""; } catch (e) {} const sel = $(".lsub [aria-selected=true]", dl); if (w && sel && sel.dataset.sub !== w && $(".lsub [data-sub=\"" + w + "\"]", dl)) { lstSub(w, true); return; } }
+      const b = $(".lsub [aria-selected=true]", dl); if (!b) return; const k = b.dataset.sub; let changed = false;
+      $$(":scope > .dcard[data-sub]", dl).forEach(c => { const want = c.dataset.sub !== k; if (TWDom.hidden(c) !== want) { TWDom.hide(c, want); if (!want) changed = true; } });
+      if (changed) document.dispatchEvent(new CustomEvent("twdash:lstsub", { detail: k }));
+    };
+    const start = () => { const dl = $("#dpList"); if (!dl || on) return; on = true; new MutationObserver(fix).observe(dl, { childList: true }); fix(); };
+    document.addEventListener("twdash:ready", start); new MutationObserver(() => { if (!on) start(); }).observe(document.body, { childList: true, subtree: true });
+  })();

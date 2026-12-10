@@ -352,7 +352,8 @@ async def main():
         check(v == "2330", f"search takes typing at once ({v!r})")
 
         await pg.keyboard.press("Escape")
-        await pg.wait_for_timeout(500)
+        await pg.wait_for_function('!document.querySelector(".pal")', timeout=5000)   # search fully closed before the next page opens
+        await pg.wait_for_timeout(300)
         # simulated order: buying clears the quantity box and books the position
         await pg.evaluate('window.TWDash.api.openTab("dpHold")')
         await pg.wait_for_timeout(800)

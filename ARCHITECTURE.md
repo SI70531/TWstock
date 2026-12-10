@@ -71,5 +71,8 @@ Data loading (`01`), live quotes (`02`), 總覽 (`03`, `10`), 分析 (`04`, `11`
    and add it to `tools/build.py` and to this list.
 2. Never change the browser's built-in objects (prototypes, `window.fetch`). Do not patch another file's behaviour from outside (wrapping its functions, overriding its CSS with a
    later, stronger selector). Change the code where the behaviour lives.
-3. Shared helpers belong in `core/`, not copied into each file.
-4. Commit messages are in English.
+3. React to a tab change with the `twdash:tab` event, not by watching the tab buttons. A file may watch the
+   page (MutationObserver) only to add its own behaviour to elements it is responsible for, wherever they
+   appear (pill knobs, share buttons, translations); it must not use one to correct what another file drew.
+4. Shared helpers belong in `core/`, not copied into each file.
+5. Commit messages are in English.
