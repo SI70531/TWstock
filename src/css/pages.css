@@ -309,7 +309,7 @@ body.idle-on .wd .wdcell .big { font-size: min(13cqw, 6vh); white-space: nowrap;
 body.idle-on .wd .wdcell .ixchg { font-size: min(6cqw, 3vh); white-space: nowrap; }
 body.idle-on .bs .bsout { display: flex !important; flex-direction: column; gap: 8px; height: 100%; }
 body.idle-on .bs .bschart { flex: 1 1 auto; min-height: 0; }
-:root body.idle-on .ixgrid .ixcard svg.spark, :root body.idle-on .ixgrid .ixcard svg.spark.up, :root body.idle-on .ixgrid .ixcard svg.spark.down { height: 42% !important; bottom: 7cqw !important; }
+:root body.idle-on .ixgrid .ixcard svg.spark, :root body.idle-on .ixgrid .ixcard svg.spark.up, :root body.idle-on .ixgrid .ixcard svg.spark.down { height: 42%; bottom: 7cqw; }
 body.idle-on .ixgrid .ixcard .spax { font-size: clamp(10px, 3.6cqw, 18px); bottom: 2cqw; }
 @media (max-aspect-ratio: 1/1) { body.idle-on .bs, body.idle-on .wd { display: none !important; } body.idle-on .side { height: auto !important; } body.idle-on .ixgrid { height: auto !important; } }
 body.idle-on #dpOverview .wd .wdcell { display: flex; flex-direction: column; overflow: hidden; }
@@ -393,9 +393,6 @@ body.idle-on #dpOverview .wd .wdcell .spax { flex: none; margin-top: 4px; }
 /* sidebar clock: the time and the status chips always stay inside the box (the time scales with the box; chips are two equal columns that can shrink) */
 .side .sb-clock { container-type: inline-size; }
 .side .sb-clock .t { font-size: min(calc(var(--text-2xl) * 1.6), calc((100cqw - 34px) / 4.4)); white-space: nowrap; }
-.side .sb-clock .s { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; }
-.side .sb-clock .s .statuschip { width: 100% !important; max-width: 100%; padding: 4px 6px; gap: 5px; font-size: var(--text-2xs); justify-content: center; }
-.side .sb-clock .s .statuschip .ss { min-width: 0; }
 
 /* ======== from twglobe.css ======== */
 /* 他國股市 */

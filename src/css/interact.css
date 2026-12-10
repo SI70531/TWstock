@@ -176,7 +176,7 @@ button:not(.pressing), .btn:not(.pressing), .chip:not(.pressing) { transition-ti
 .ixdhead h3 .ixen, .sb-ix .ixen { font-style: normal; font-size: .72em; opacity: .6; margin-left: 4px; letter-spacing: .03em; }
 
 /* clock box: the market chip and the futures chip share one row; the date moves to the clock line */
-.sb-clock .s .statuschip { padding: 4px 8px; gap: 6px; white-space: nowrap; flex: none; }
+.sb-clock .s .statuschip { padding: 4px 6px; gap: 5px; white-space: nowrap; flex: none; }
 .sb-clock .s .futchip { margin-left: 0; }
 .sb-clock .trow { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .sb-clock .trow .sd { font-size: var(--text-xs); color: var(--color-muted); }
@@ -275,7 +275,7 @@ input:focus, select:focus, textarea:focus { animation: focuspulse .45s ease-out;
 :root .ixdstats .ixkv span { font-size: var(--text-xs); color: var(--color-muted); white-space: nowrap; }
 :root .ixdstats .ixkv b { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--text-md, 1rem); text-align: left; }
 /* the research tools run inside the AI analysis now; the old drawer stays in the page for them but is not shown */
-.slab { display: none !important; }
+.slab { display: none; }
 .fqgrid .fgr { grid-template-columns: 3.4em repeat(3, minmax(0, 1fr)); }
 
 html, body { overscroll-behavior-y: contain; }
@@ -392,7 +392,7 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
   .app .topbar .mclock { flex: 1 0 100%; order: 9; }
   .app .topbar .tb-brand:empty { display: none; }
   .app .topbar .statuschip { flex: 0 1 auto; min-width: 0; padding: 4px 8px; font-size: var(--text-xs); white-space: nowrap; }
-  .app .topbar .tb-right { flex: 0 0 auto; flex-wrap: nowrap; margin-left: auto; gap: 4px; padding-right: 0 !important; }
+  .app .topbar .tb-right { flex: 0 0 auto; flex-wrap: nowrap; margin-left: auto; gap: 4px; }
   .app .topbar .tb-right .btn, .app .topbar .tb-right .tbsearch, .app .topbar .tb-right .thdd > button { padding-left: 10px; padding-right: 10px; }
   .app .topbar .tbsearch kbd, .app .topbar .tbsearch .kbd { display: none; }
 }
@@ -503,20 +503,19 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
 .ixcard.ixlive.ixlive-down { border-color: var(--color-down) !important; box-shadow: 0 0 0 2px var(--color-down), 0 0 22px -2px color-mix(in oklch, var(--color-down) 70%, transparent), var(--glass-shadow) !important; }
 
 /* the sidebar status chips: up to three (market, TAIEX futures, US) wrap onto two rows, and the box always keeps two rows so the clock below never moves */
-.sb-clock .s { flex-wrap: wrap !important; }
 .usfchip[data-s="night"] i { background: #0ea5a4; box-shadow: none; animation: none; }
 
 /* the four status places: a 2 x 2 grid in the sidebar (hidden chips keep their place), a single row in the top bar (hidden chips take no room) */
-.sb-clock .s { display: grid !important; grid-template-columns: repeat(2, max-content); justify-content: start; justify-items: start; align-items: start; gap: 6px; align-content: start; min-height: calc(2 * var(--chip-h, 30px) + 6px); }
-.sb-clock .s .statuschip { justify-content: flex-start; justify-self: start !important; align-self: start; width: max-content !important; max-width: 100%; min-width: 0; margin: 0; }
-.sb-clock .s .statuschip .ss { overflow: hidden; text-overflow: ellipsis; }
+.sb-clock .s { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; justify-items: start; align-items: start; gap: 6px; align-content: start; min-height: calc(2 * var(--chip-h, 30px) + 6px); }
+.sb-clock .s .statuschip { justify-content: center; justify-self: start; align-self: start; width: 100%; max-width: 100%; min-width: 0; margin: 0; font-size: var(--text-2xs); }
+.sb-clock .s .statuschip .ss { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .statuschip.off { visibility: hidden; }
 .topbar .statuschip.off { display: none; }
 
 /* the small time axis under every trend line (first and last point) */
 .spax { display: flex; justify-content: space-between; font-size: 10px; line-height: 1; color: var(--color-muted); font-variant-numeric: tabular-nums; pointer-events: none; }
 .ixcard .spax { position: absolute; left: 16px; right: 16px; bottom: 6px; }
-:root .ixcard svg.spark, :root .ixcard svg.spark.up, :root .ixcard svg.spark.down { bottom: 20px !important; height: 34px !important; }
+:root .ixcard svg.spark, :root .ixcard svg.spark.up, :root .ixcard svg.spark.down { bottom: 20px; height: 34px; }
 
 /* sidebar clock: the time first (top of the box) and a little bigger, then the status chips */
 .side .sb-clock .trow { order: -2; }
@@ -798,7 +797,7 @@ tr.fxdrag { outline: 1px solid var(--color-accent); }
 
 /* the knob that slides and stretches between the choices of a settings row */
 .pk { position: relative; isolation: isolate; }
-.pk > .chip[aria-pressed="true"] { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+.pk > .chip[aria-pressed="true"] { background: transparent !important; border-color: transparent !important; box-shadow: none; }
 .pknob { position: absolute; left: 0; top: 0; z-index: -1; border-radius: 999px; pointer-events: none; transform-origin: 50% 50%;
   background: color-mix(in oklch, var(--color-accent) 24%, transparent); border: 1px solid var(--color-accent); box-shadow: 0 0 14px color-mix(in oklch, var(--color-accent) 30%, transparent), inset 0 1px 0 rgba(255,255,255,.25); transition: opacity .2s; }
 
