@@ -68,7 +68,10 @@ const csvRows = t => {
 async function taifexText(p) {
   const r = await twFetch("https://openapi.taifex.com.tw/v1/" + p, { headers: { "User-Agent": TW_UA, Accept: "application/json, text/csv, */*" } });
   if (!r.ok) throw new Error("HTTP " + r.status);
-  return (await r.text()).replace(/^﻿/, "");
+  /* TAIFEX sometimes serves the file in Big5 instead of UTF-8; read the bytes and decode whichever is right */
+  const b = new Uint8Array(await r.arrayBuffer());
+  let t; try { t = new TextDecoder("utf-8", { fatal: true }).decode(b); } catch (e) { t = new TextDecoder("big5").decode(b); }
+  return t.replace(/^\uFEFF/, "");
 }
 const asRows = t => { const s = t.trim(); return s.startsWith("[") ? JSON.parse(s) : csvRows(s); };
 const pick = (o, ...ks) => { for (const k of ks) { if (o[k] != null && o[k] !== "") return o[k]; } return ""; };
@@ -80,12 +83,13 @@ export async function twTaifex(url, json, fail) {
       return json({ rows: v }, 200, { "Cache-Control": "public, max-age=1800" });
     }
     if (k === "fut") {
-      const all = await twCached("futrep", 1800e3, async () => asRows(await taifexText("DailyMarketReportFut")));
-      const rows = all.filter(r => String(pick(r, "Contract", "契約")).trim() === c).map(r => ({
+      const all = await twCached("futrep2", 1800e3, async () => asRows(await taifexText("DailyMarketReportFut")));
+      const rows = all.filter(r => String(pick(r, "Contract", "契約", "商品代號")).trim().toUpperCase() === c).map(r => ({
         d: String(pick(r, "Date", "日期")), m: String(pick(r, "ContractMonth(Week)", "到期月份(週別)")).trim(), sess: /盤後|After/i.test(String(pick(r, "TradingSession", "交易時段"))) ? "盤後" : "一般",
         o: twNum(pick(r, "Open", "開盤價")), h: twNum(pick(r, "High", "最高價")), l: twNum(pick(r, "Low", "最低價")), last: twNum(pick(r, "Last", "最後成交價")), chg: twNum(pick(r, "Change", "漲跌價")),
         vol: twNum(pick(r, "Volume", "成交量")), settle: twNum(pick(r, "SettlementPrice", "結算價")), oi: twNum(pick(r, "OpenInterest", "未沖銷契約量")) })).filter(r => r.m);
-      if (!rows.length) return fail(404, "NO_DATA", "期交所日報表沒有這個契約");
+      if (!all.length) return fail(502, "SOURCE", "期交所的期貨日報表是空的（可能還沒公布，或期交所暫時沒有提供）");
+      if (!rows.length) return fail(404, "NO_DATA", "期交所日報表沒有這個契約（共 " + all.length + " 筆，欄位：" + Object.keys(all[0] || {}).slice(0, 4).join("、") + "）");
       return json({ c, rows }, 200, { "Cache-Control": "public, max-age=900" });
     }
     if (k === "opt") {
