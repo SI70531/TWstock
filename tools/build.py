@@ -1,18 +1,27 @@
-"""Builds the two files the page loads, from the sources in assets/:
-   assets/app.css  <- the style sheets, in page order
-   (both are shrunk with esbuild: whitespace and syntax only, names are kept)
-   assets/app.js   <- the scripts, in page order; each runs inside its own try/catch, so one failing
-                      script is reported (and goes to the Worker's error log) but does not stop the others.
-Run `python3 tools/build.py` after changing any source file (tests/smoke.py fails if the build is stale)."""
+"""Builds the three files the page loads, from the sources in src/ (see ARCHITECTURE.md for what goes where):
+   assets/boot.js  <- src/js/boot/*: settings, sign-in and the opening intro; loaded first, before the page is drawn
+   assets/app.css  <- src/css/*, in the order below
+   assets/app.js   <- src/js/*, in the order below; each source runs inside its own try/catch, so one failing
+                      file is reported (and goes to the Worker's error log) but does not stop the others
+   (all three are shrunk with esbuild: whitespace and syntax only, names are kept)
+Run `python3 tools/build.py` after changing any source file (tests/smoke.py fails if the build is stale).
+To add a file: put it in the folder it belongs to and add it to the list here, in the place its dependencies need."""
 import hashlib, os, re, shutil, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 A = os.path.join(ROOT, "assets")
-CSS = "tokens base twconsole twui twpulse twplay twextra twnew twfx twfx2 twfx3 twds twglobe twpill twpro".split()
-JS = "twi18n twind twlab twmain twdeep twmkt twapp twui twplay twmore twextra twnew twnew2 twfx twfx2 twfx3 twds twmotion twglobe twpill twurl twflow".split()
+SRC = os.path.join(ROOT, "src")
+BOOT = ["js/boot/settings.js", "js/boot/login.js", "js/boot/intro.js"]
+CSS = ["css/base.css", "css/shell.css", "css/interact.css", "css/pages.css", "css/data-states.css"]
+JS = ["js/core/i18n.js", "js/core/indicators.js",       # no dependencies
+      "js/pages/lab.js",                                  # 研究室; read by main
+      "js/app/main.js",                                   # the dashboard core: data, tabs, list, stock page; exposes window.TWDash.api
+      "js/ux/shell.js", "js/ux/interact.js", "js/ux/data-states.js", "js/core/url.js",   # layers over the whole site
+      "js/pages/stock-deep.js", "js/pages/markets.js", "js/pages/extras.js", "js/pages/tools.js",
+      "js/pages/menus.js", "js/pages/globe.js"]
 
 
 def rd(p):
-    with open(os.path.join(A, p), encoding="utf8") as f:
+    with open(os.path.join(SRC, p), encoding="utf8") as f:
         return f.read().rstrip() + "\n"
 
 
@@ -25,18 +34,19 @@ def minify(code, kind):
     return r.stdout
 
 
+def bundle(files):
+    return "".join(f"/* ===== {n} ===== */\ntry {{\n{rd(n)}}} catch (e) {{ setTimeout(() => {{ throw e; }}, 0); }}\n" for n in files)
+
+
 def build():
-    css = "".join(f"/* ===== {n}.css ===== */\n{rd(n + '.css')}" for n in CSS)
-    js = "".join(
-        f"/* ===== {n}.js ===== */\ntry {{\n{rd(n + '.js')}}} catch (e) {{ setTimeout(() => {{ throw e; }}, 0); }}\n"
-        for n in JS)
-    return {"app.css": minify(css, "css"), "app.js": minify(js, "js")}
+    css = "".join(f"/* ===== {n} ===== */\n{rd(n)}" for n in CSS)
+    return {"boot.js": minify(bundle(BOOT), "js"), "app.css": minify(css, "css"), "app.js": minify(bundle(JS), "js")}
 
 
 def stamp(out):
     """the ?v= on every local file in index.html = a short hash of what the app loads, so a changed file is never served from an old browser cache.
     Returns [(path, current text, stamped text)]."""
-    h = hashlib.sha1("".join(out.values()).encode("utf8") + rd("twset.js").encode("utf8") + rd("twlogin.js").encode("utf8") + rd("twintro.js").encode("utf8")).hexdigest()[:10]
+    h = hashlib.sha1("".join(out.values()).encode("utf8")).hexdigest()[:10]
     pages = []
     for name in ("index.html",):
         p = os.path.join(ROOT, name)

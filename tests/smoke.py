@@ -195,8 +195,8 @@ async def main():
 
         # design tokens: every var() without a fallback resolves, and the remove dialog follows the theme
         import glob
-        css = "".join(open(f, encoding="utf8").read() for f in glob.glob(os.path.join(ROOT, "assets", "*.css")) if not f.endswith("app.css"))
-        src = css + "".join(open(f, encoding="utf8").read() for f in glob.glob(os.path.join(ROOT, "assets", "tw*.js")))
+        css = "".join(open(f, encoding="utf8").read() for f in glob.glob(os.path.join(ROOT, "src", "css", "*.css")))
+        src = css + "".join(open(f, encoding="utf8").read() for f in glob.glob(os.path.join(ROOT, "src", "js", "**", "*.js"), recursive=True))
         names = set(re.findall(r"(--[\w-]+)\s*:", src)) | set(re.findall(r"""setProperty\(\s*["'](--[\w-]+)""", src))
         lost = sorted(n for n in set(re.findall(r"var\(\s*(--[\w-]+)\s*\)", src)) - names if not n.endswith("-"))   # "--series-${n}" is built by a script
         check(not lost, f"every CSS token that is used is defined ({lost})")
