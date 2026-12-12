@@ -30,10 +30,13 @@
     if (ctxEl && !e.target.closest(".ctxmenu")) ctxClose();
     if (e.pointerType !== "touch") return;
     const el = codeAt(e.target); if (!el || !el.closest("#dash")) return;
-    lp = { x: e.clientX, y: e.clientY, t: setTimeout(() => { swallow = true; if (navigator.vibrate) navigator.vibrate(12); ctxMenu(el.dataset.code, lp.x, lp.y); }, 520) };
+    if (lp) clearTimeout(lp.t);
+    const x = e.clientX, y = e.clientY;
+    lp = { x, y, t: setTimeout(() => { lp = null; swallow = true; if (navigator.vibrate) navigator.vibrate(12); ctxMenu(el.dataset.code, x, y); }, 520) };
   }, true);
   document.addEventListener("pointermove", e => { if (lp && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) { clearTimeout(lp.t); lp = null; } }, { passive: true });
   document.addEventListener("pointerup", () => { if (lp) { clearTimeout(lp.t); lp = null; } });
+  document.addEventListener("pointercancel", () => { if (lp) { clearTimeout(lp.t); lp = null; } });
   document.addEventListener("click", e => { if (swallow) { swallow = false; if (!e.target.closest(".ctxmenu")) { e.preventDefault(); e.stopPropagation(); } } }, true);
   document.addEventListener("keydown", e => { if (e.key === "Escape") ctxClose(); });
   addEventListener("scroll", ctxClose, { passive: true });
