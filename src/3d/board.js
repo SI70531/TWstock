@@ -56,7 +56,7 @@ function stage(host, o) {
   S.pause = () => { S.running = false; cancelAnimationFrame(S.raf); };
   S.resize = size;
   S.calm = calm;
-  const ro = window.ResizeObserver ? new ResizeObserver(() => { if (S.running) size(); }) : null; if (ro) ro.observe(host);
+  let rq = 0; const ro = window.ResizeObserver ? new ResizeObserver(() => { if (rq) return; rq = requestAnimationFrame(() => { rq = 0; if (S.running && !S.disposed && (Math.abs(host.clientWidth - S.w) > 1 || Math.abs(host.clientHeight - S.h) > 1)) size(); }); }) : null; if (ro) ro.observe(host);
   S.dispose = () => { S.disposed = true; S.pause(); if (ro) ro.disconnect(); ctl.dispose(); scene.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) { (Array.isArray(x.material) ? x.material : [x.material]).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); } }); r.dispose(); if (r.domElement.parentNode) r.domElement.parentNode.removeChild(r.domElement); };
   size();
   return S;
