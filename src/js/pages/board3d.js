@@ -1,6 +1,6 @@
 /* TWstock 3D 看板: a page with two 3D scenes.
-     資料管線 — every request this browser makes flies through the scene: browser → Worker → the sources behind that route, and
-                comes back green (read) or red (讀不到, with the reason). The browser↔Worker time is measured; which sources sit behind
+     資料管線 — a freight yard: every request this browser makes is a van to the distribution centre (Worker), which sends a truck to
+                each warehouse (source) behind that route; the trucks come back with a green crate (read) or a red one (讀不到, with the reason). The browser↔Worker time is measured; which sources sit behind
                 a route is read from the Worker's code (ROUTES below), not measured.
      自選股   — the watchlist as a city: one building per stock, height = turnover, colour = the day's move.
    The three.js part lives in src/3d/board.js (bundled to assets/board3d.js and loaded only when this page is opened). */
@@ -96,7 +96,7 @@
           else { const c = mine.get(ev.id); if (!c) return; mine.delete(ev.id); const e2 = { id: ev.id, route: c.route, sources: c.sources, direct: c.direct, ms: ev.ms, ok: ev.ok, err: ev.err }; G.scene.end(e2); G.recent.unshift(e2); if (G.recent.length > 40) G.recent.pop(); sideSoon(); }
         });
         msg("");
-        $(".b3n", panel).textContent = "瀏覽器每發出一個請求，就會有一個光點飛過去";
+        $(".b3n", panel).textContent = "你的網站每發出一個請求，就有一輛貨車出發：先到物流中心（Worker），再開去各個倉庫（來源）取貨";
       } else {
         G.scene = TWB3.city(host, Object.assign(o, { pick: c => { if (c && A.openStock) A.openStock(c); }, hover: (r, e) => tipRow(r, e) }));
         feed(); G.scene.replay && G.scene.replay();
@@ -135,7 +135,7 @@
       const list = (k && G.scene ? G.scene.log(k) : G.recent).slice(0, 12);
       const head = k ? `<h4>${esc(NAME[k] || k)}</h4><p class="sub">${st && st.n ? st.n + " 次請求" + (st.ms ? "，平均 " + Math.round(st.ms) + " ms" : "") + (st.bad ? "，失敗 " + st.bad + " 次" : "") : "還沒有請求經過這裡"}</p><button type="button" class="chip b3all">看全部請求</button>` : `<h4>最近的請求</h4><p class="sub">點任一個站，只看經過它的請求</p>`;
       TWDom.html(el, `${head}<ul class="b3list">${list.length ? list.map(reqRow).join("") : `<li class="sub">等待下一次請求…</li>`}</ul>
-        <p class="sub b3note">綠色光點＝讀到資料，紅色＝讀不到。瀏覽器到 Worker 的時間是實測；Worker 後面接哪些來源，是依各路由的程式碼畫出來的，不是逐筆量測。</p>`);
+        <p class="sub b3note">貨車載綠色貨箱回來＝讀到資料，紅色貨箱＝讀不到。倉庫的黃燈亮著，表示貨車還在等貨。瀏覽器到 Worker 的時間是實測；Worker 後面接哪些倉庫，是依各路由的程式碼畫出來的，不是逐筆量測。</p>`);
       const b = $(".b3all", el); if (b) b.addEventListener("click", () => { G.sel = null; side(); });
     } else {
       const rows = G.rows || [];
