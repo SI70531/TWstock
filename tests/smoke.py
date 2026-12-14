@@ -423,6 +423,14 @@ async def main():
             ok_img = await pg.evaluate('(()=>{const i=document.querySelector(".fxshare-box img");return !!(i&&i.src.startsWith("data:image")&&i.naturalWidth>200)})()')
             check(ok_img, "share image renders")
 
+        # the 3D page: it loads its own file, draws a canvas (or says plainly that WebGL is missing), and frees the scene when left
+        await pg.evaluate('window.TWDash.api.openTab("dpBoard")')
+        try: await pg.wait_for_function('(()=>{const p=document.querySelector("#dpBoard");return !!p&&(!!p.querySelector(".b3host canvas")||/WebGL|讀不到/.test((p.querySelector(".b3msg")||{}).textContent||""))})()', timeout=15000)
+        except Exception: pass
+        got3d = await pg.evaluate('(()=>{const p=document.querySelector("#dpBoard");return {canvas:!!p.querySelector(".b3host canvas"),msg:(p.querySelector(".b3msg")||{}).textContent||""}})()')
+        check(got3d["canvas"] or "WebGL" in got3d["msg"], "3D page draws a scene or says WebGL is missing " + json.dumps(got3d, ensure_ascii=False))
+        await pg.evaluate('window.TWDash.api.openTab("dpOverview")'); await pg.wait_for_timeout(400)
+        check(await pg.evaluate('!document.querySelector("#dpBoard .b3host canvas")'), "leaving the 3D page frees its scene")
         errs[:] = [e for e in errs if "access control checks" not in e]
         if os.environ.get("BROWSER", "chromium") == "chromium":
             await two_devices(p, kw)

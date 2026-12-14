@@ -11,6 +11,7 @@
                         together, a fade-out stays faded, and a chart refreshed live does not play its entrance again
    remove(el) / removeChild(parent, el)
                         right after an action, a removed row or card collapses away instead of vanishing
+   net.on(fn)           watch every request (start / end); returns a function that stops watching
    fetch(url, o)        POSTs to the Worker carry the account code; while the intro plays, requests are counted
 
    Some features start later, when the part of the site that needs them starts (TWDom.on.*). */
@@ -141,11 +142,23 @@
       }
     } catch (e) {}
     const NET = window.__twNet;   /* set while the intro plays: it waits for these */
-    if (!NET) return N.fetch(u, o);
+    if (!NET && !watchers.length) return N.fetch(u, o);
+    const tell = watchers.length ? watching(u, o) : null;
+    if (!NET) { let r; try { r = N.fetch(u, o); } catch (e) { tell && tell.end(0, String(e && e.message || e)); throw e; } return tell ? tell.wrap(r) : r; }
     NET.pend++; NET.total++; const end = () => { NET.pend--; NET.done++; };
-    let r; try { r = N.fetch(u, o); } catch (e) { NET.fail++; end(); throw e; }
-    r.then(end, () => { NET.fail++; end(); }); return r;
+    let r; try { r = N.fetch(u, o); } catch (e) { NET.fail++; end(); tell && tell.end(0, String(e && e.message || e)); throw e; }
+    r.then(end, () => { NET.fail++; end(); }); return tell ? tell.wrap(r) : r;
   }
+  /* every request the site makes can be watched (the 3D page draws them): a watcher gets {id, url, method, t0} when a request
+     starts and {…, ms, status, ok, err} when it ends. Watching never changes the request or its result. */
+  const watchers = []; let reqId = 0;
+  function watching(u, o) {
+    const ev = { id: ++reqId, url: String(typeof u === "string" ? u : u && u.url || ""), method: String(o && o.method || "GET").toUpperCase(), t0: performance.now() };
+    watchers.slice().forEach(f => { try { f("start", ev); } catch (e) {} });
+    const end = (status, err) => { ev.ms = Math.round(performance.now() - ev.t0); ev.status = status; ev.ok = status >= 200 && status < 400; ev.err = err || ""; watchers.slice().forEach(f => { try { f("end", ev); } catch (e) {} }); };
+    return { end, wrap: r => { r.then(x => end(x.status, x.ok ? "" : "HTTP " + x.status), e => end(0, String(e && e.message || e))); return r; } };
+  }
+  const net = { on(f) { watchers.push(f); return () => { const i = watchers.indexOf(f); if (i >= 0) watchers.splice(i, 1); }; } };
 
-  window.TWDom = Object.freeze({ html, hide, hidden, animate, remove, removeChild, fetch, native: N, on });
+  window.TWDom = Object.freeze({ html, hide, hidden, animate, remove, removeChild, fetch, net, native: N, on });
 })();

@@ -1,0 +1,1 @@
+{ "name": "twstock-3d", "private": true, "description": "Only used to bundle src/3d/board.js (three.js) into assets/board3d.js; see tools/build.py", "dependencies": { "three": "0.180.0" } }
