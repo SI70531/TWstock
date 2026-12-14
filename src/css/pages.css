@@ -671,3 +671,4 @@ body.idle-on #dpOverview .wd .wdcell .spax { flex: none; margin-top: 4px; }
 .b3list .re { grid-column: 1 / -1; color: var(--color-muted); font-size: .8rem; }
 .b3note { margin-top: 10px; }
 @media (max-width: 900px) { .b3grid { grid-template-columns: minmax(0, 1fr); } .b3host { height: clamp(320px, 58vh, 520px); } }
+.intro3 .fly, .intro3 .mk, .intro3 .ti span, .intro3 .rg { will-change: transform, opacity; }

@@ -63,9 +63,9 @@
     TWDom.html(el, '<canvas class="fly"></canvas><div class="halo"></div><div class="center"><div class="rg"></div><div class="rg"></div><div class="mk">TW</div><div class="ti"></div></div><i class="probe"></i>');
     document.body.appendChild(el);
     const cv = el.querySelector(".fly"), c = cv.getContext("2d"), C = el.querySelector(".center");
-    let W = 0, H = 0, HZ = 0, F = 0;
+    let W = 0, H = 0, HZ = 0, F = 0, Q = 1, VG = null, fs = 0, fn = 0;   /* Q: render scale, lowered by itself if frames run long */
     function size() {
-      W = innerWidth; H = innerHeight; const d = Math.min(devicePixelRatio || 1, 2);
+      W = innerWidth; H = innerHeight; const d = Math.min(devicePixelRatio || 1, 2) * Q; VG = null;
       cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0);
       HZ = Math.round(H * .44); F = Math.max(W * .55, H * .75);
       el.style.setProperty("--hz", HZ + "px");
@@ -134,9 +134,13 @@
     }
 
     const candleM = q => candle({ x: q.x, z: q.z, up: q.up, j: q.j, y0: -q.y1, y1: -q.y0, hi: -q.lo, lo: -q.hi }, true);
+const BS = document.createElement("canvas"); BS.width = BS.height = 64; { const bg = BS.getContext("2d"), gr = bg.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(1, "rgba(255,255,255,0)"); bg.fillStyle = gr; bg.fillRect(0, 0, 64, 64); }
+    const BSC = {}; const bsOf = (col, a) => { const key = col.join() + "|" + a; if (!BSC[key]) { const q = document.createElement("canvas"); q.width = q.height = 64; const x = q.getContext("2d"); x.fillStyle = rgba(col, a); x.fillRect(0, 0, 64, 64); x.globalCompositeOperation = "destination-in"; x.drawImage(BS, 0, 0); BSC[key] = q; } return BSC[key]; };
+    const t0ok = now => now - T0 > 250;
     function frame(now) {
       if (!el.isConnected) return;
-      const dt = Math.min((now - last) / 1000, .05); last = now;
+      const raw = Math.min((now - last) / 1000, .05); last = now; const dt = raw;
+      if (raw > 0 && t0ok(now)) { fs += raw; fn++; if (fn >= 24) { const avg = fs / fn; fs = fn = 0; if (avg > .021 && Q > .6) { Q = Math.max(.6, Q - .2); size(); } } }
       const t = calm ? TS + 1 : (now - T0) / 1000, k = Math.min(t / TS, 1), e = 1 - Math.pow(1 - k, 3);
       v = (calm ? 0 : .8 + 52 * Math.pow(Math.max(0, 1 - t / TS), 2.3)) + boost;
       camZ += v * dt; camY = 3.6 - 2.25 * e;
@@ -156,7 +160,7 @@
       c.fillStyle = gl; c.fillRect(-W, -H, W * 3, H * 3);
       /* soft discs of light drift up behind everything */
       if (!LT) c.globalCompositeOperation = "lighter";
-      for (const b of BOKEH) { const bx = (b.u * W + Math.sin(t * .25 + b.ph) * 26 + W) % W, by = (((b.v - t * b.sp) % 1) + 1) % 1 * H, bg = c.createRadialGradient(bx, by, 0, bx, by, b.r); const bc = b.up ? COL.up : COL.dn; bg.addColorStop(0, rgba(bc, b.a * (LT ? .8 : 1.4))); bg.addColorStop(1, rgba(bc, 0)); c.fillStyle = bg; c.fillRect(bx - b.r, by - b.r, b.r * 2, b.r * 2); }
+      for (const b of BOKEH) { const bx = (b.u * W + Math.sin(t * .25 + b.ph) * 26 + W) % W, by = (((b.v - t * b.sp) % 1) + 1) % 1 * H, bc = b.up ? COL.up : COL.dn; c.drawImage(bsOf(bc, Math.min(1, b.a * (LT ? .8 : 1.4))), bx - b.r, by - b.r, b.r * 2, b.r * 2); }
       c.globalCompositeOperation = "source-over";
       /* a faint glossy floor: the candles are mirrored in it */
       const fg = c.createLinearGradient(0, HZ, 0, H); fg.addColorStop(0, rgba(COL.up, LT ? .08 : .12)); fg.addColorStop(1, rgba(COL.bg, 0)); c.fillStyle = fg; c.fillRect(-W, HZ, W * 3, H);
@@ -204,7 +208,8 @@
       }
       c.restore();
       /* the edges fall into shadow */
-      const vg = c.createRadialGradient(W / 2, H * .5, Math.min(W, H) * .34, W / 2, H * .5, Math.hypot(W, H) * .62); vg.addColorStop(0, rgba(COL.bg, 0)); vg.addColorStop(1, rgba(COL.bg, LT ? .4 : .66)); c.fillStyle = vg; c.fillRect(0, 0, W, H);
+      if (!VG) { VG = document.createElement("canvas"); VG.width = Math.ceil(W / 2); VG.height = Math.ceil(H / 2); const x = VG.getContext("2d"), vg = x.createRadialGradient(W / 4, H / 4, Math.min(W, H) * .17, W / 4, H / 4, Math.hypot(W, H) * .31); vg.addColorStop(0, rgba(COL.bg, 0)); vg.addColorStop(1, rgba(COL.bg, LT ? .4 : .66)); x.fillStyle = vg; x.fillRect(0, 0, VG.width, VG.height); }
+      c.drawImage(VG, 0, 0, W, H);
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
@@ -212,13 +217,12 @@
 
     /* the mark comes out of the vanishing point as we arrive (small and far, then close), the name's letters flip up under it */
     const mk = el.querySelector(".mk"), ti = el.querySelector(".ti");
-    TWDom.animate(mk, [{ transform: "scale(.06)", opacity: 0, filter: "blur(6px)" }, { transform: "scale(.3)", opacity: 1, filter: "blur(2px)", offset: .35 }, { transform: "scale(1.1)", opacity: 1, filter: "none", offset: .8 }, { transform: "none", opacity: 1 }],
+    TWDom.animate(mk, [{ transform: "scale(.06)", opacity: 0 }, { transform: "scale(.3)", opacity: 1, offset: .35 }, { transform: "scale(1.1)", opacity: 1, offset: .8 }, { transform: "none", opacity: 1 }],
       { duration: 700, delay: 700, easing: "cubic-bezier(.5,0,.2,1)", fill: "both" });
-    TWDom.animate(mk, [{ filter: "drop-shadow(0 0 0 transparent)" }, { filter: "drop-shadow(0 0 26px var(--color-accent))", offset: .35 }, { filter: "drop-shadow(0 0 10px var(--color-accent))" }], { duration: 1500, delay: 2750, easing: "ease-out", fill: "both" });
     el.querySelectorAll(".rg").forEach((rg, i) => TWDom.animate(rg, [{ transform: "scale(.6)", opacity: .85 }, { transform: "scale(5.5)", opacity: 0 }], { duration: 1500, delay: 2800 + i * 260, easing: "cubic-bezier(.16,1,.3,1)", fill: "both" }));
     setTimeout(() => { if (!closed) { const [mx, my] = rectCenter(mk); spawn(mx, my, 52, Object.assign({ v0: 80, v1: 380, l0: .5, l1: 1, s0: 1.2, s1: 3, c: GREENS, drag: .93, force: "dark" }, FULL)); } }, 2900);
     TWDom.html(ti, "TWstock".split("").map((ch, i) => `<span style="--k:${i}">${ch}</span>`).join(""));
-    ti.querySelectorAll("span").forEach((sp, i) => TWDom.animate(sp, [{ transform: "translateY(.6em) rotateX(-90deg)", opacity: 0, filter: "blur(6px)" }, { transform: "translateY(-.08em) rotateX(12deg)", opacity: 1, filter: "none", offset: .7 }, { transform: "none", opacity: 1 }],
+    ti.querySelectorAll("span").forEach((sp, i) => TWDom.animate(sp, [{ transform: "translateY(.6em) rotateX(-90deg)", opacity: 0 }, { transform: "translateY(-.08em) rotateX(12deg)", opacity: 1, offset: .7 }, { transform: "none", opacity: 1 }],
       { duration: 620, delay: 1300 + i * 35, easing: "cubic-bezier(.2,1,.3,1)", fill: "both" }));
     TWDom.animate(el.querySelector(".halo"), [{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 900, fill: "both" });
 
