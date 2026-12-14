@@ -377,6 +377,7 @@ body.idle-on #dpOverview .wd .wdcell .spax { flex: none; margin-top: 4px; }
 .intro3 .halo { position: absolute; left: 50%; top: calc(var(--hz) + 40px); width: min(560px, 92vw); height: 190px; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; opacity: 0;
   background: radial-gradient(closest-side, color-mix(in oklch, var(--bg-0, var(--color-paper-3)) 88%, transparent), transparent); }
 .intro3 .center { display: block; }
+.intro3 .rg { position: absolute; left: 50%; top: var(--hz); width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%; border: 2px solid var(--color-accent); opacity: 0; pointer-events: none; }
 .intro3 .mk { position: absolute; left: 50%; top: var(--hz); width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 22px;
   box-shadow: 0 0 0 1px color-mix(in oklch, white 30%, transparent) inset, 0 0 40px color-mix(in oklch, var(--color-accent) 65%, transparent), 0 14px 34px color-mix(in oklch, var(--color-accent) 35%, transparent); }
 .intro3 .ti { position: absolute; left: 0; right: 0; top: calc(var(--hz) + 50px); display: flex; justify-content: center; font: 600 clamp(1.8rem, 6vw, 3rem) var(--font-outlier); letter-spacing: .04em; transform-style: preserve-3d;

@@ -60,7 +60,7 @@
   function playIntro() {
     const el = document.createElement("div");
     el.className = "intro intro3"; el.setAttribute("aria-hidden", "true");
-    TWDom.html(el, '<canvas class="fly"></canvas><div class="halo"></div><div class="center"><div class="mk">TW</div><div class="ti"></div></div><i class="probe"></i>');
+    TWDom.html(el, '<canvas class="fly"></canvas><div class="halo"></div><div class="center"><div class="rg"></div><div class="rg"></div><div class="mk">TW</div><div class="ti"></div></div><i class="probe"></i>');
     document.body.appendChild(el);
     const cv = el.querySelector(".fly"), c = cv.getContext("2d"), C = el.querySelector(".center");
     let W = 0, H = 0, HZ = 0, F = 0;
@@ -89,7 +89,7 @@
     const lanes = [];
     for (let k = 0; k < 6; k++) for (const sg of [-1, 1]) lanes.push({ x: sg * (ROAD + k * LANEW), p: .9 + rnd() * 1.4 });
     const nextC = (L, z, o) => { const op = L.p, ch = (rnd() - .48) * 1.15, cl = Math.min(3.6, Math.max(.3, op + ch)); L.p = cl;
-      o = o || {}; o.L = L; o.x = L.x; o.z = z; o.y0 = Math.min(op, cl); o.y1 = Math.max(op, cl) + .08; o.hi = o.y1 + .05 + rnd() * .4; o.lo = Math.max(.04, o.y0 - .05 - rnd() * .4); o.up = cl >= op; return o; };
+      o = o || {}; o.L = L; o.x = L.x; o.z = z; o.y0 = Math.min(op, cl); o.y1 = Math.max(op, cl) + .08; o.hi = o.y1 + .05 + rnd() * .4; o.lo = Math.max(.04, o.y0 - .05 - rnd() * .4); o.up = cl >= op; o.j = rnd() - .5; return o; };
     const cands = [];
     lanes.forEach(L => { for (let i = 0; i < NPER; i++) cands.push(nextC(L, 2 + i * STEP)); });
     const dust = []; for (let i = 0; i < 160; i++) dust.push({ x: (rnd() - .5) * 16, y: rnd() * 5.5, z: rnd() * DEPTH });
@@ -99,19 +99,23 @@
     const TS = 2.9;                                        /* seconds of fly-in */
     let camZ = 0, camY = 3.6, v = 0, boost = 0, progT = 0, progS = 0, closed = false;
     const T0 = performance.now(); let last = T0;
-    const P = (x, y, z) => { const d = z - camZ; if (d < .2) return null; const s = F / d; return [W / 2 + x * s, HZ - (y - camY) * s, s, d]; };
+    let camX = 0, Fz = 1;                                    /* a slow sway and a slight zoom as we arrive */
+    const P = (x, y, z) => { const d = z - camZ; if (d < .2) return null; const s = F * Fz / d; return [W / 2 + (x - camX) * s, HZ - (y - camY) * s, s, d]; };
     const fogOf = d => Math.min(1, Math.max(0, (d - 6) / (DEPTH - 12))) ** .85;
+    /* floating ticker tags between the candles, and soft light discs drifting up the screen */
+    const TAGS = [["2330", 1.2], ["2317", -.6], ["2454", 2.1], ["0050", .4], ["2882", -1.1], ["3008", 1.8], ["2603", -2.3], ["1301", .7]].map(([n, g], i) => ({ n, g, x: (i % 2 ? 1 : -1) * (2.3 + rnd() * 4.6), y: 2.7 + rnd() * 2.3, z: 6 + i * DEPTH / 8 + rnd() * 3 }));
+    const BOKEH = []; for (let i = 0; i < 22; i++) BOKEH.push({ u: rnd(), v: rnd(), r: 6 + rnd() * 26, a: .04 + rnd() * .08, ph: rnd() * 6.3, sp: .01 + rnd() * .02, up: rnd() > .4 });
 
     function poly(pts, fill) { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.closePath(); c.fillStyle = fill; c.fill(); }
-    function candle(q) {
+    function candle(q, mir) {
       const d = q.z - camZ; if (d < .35 || d > DEPTH) return;
       const f = fogOf(d), near = Math.min(1, (d - .35) / 1.2), x0 = q.x - BW / 2, x1 = q.x + BW / 2, z0 = q.z - BW / 2, z1 = q.z + BW / 2;
       const a = P(x0, q.y1, z0), b = P(x1, q.y0, z0); if (!a || !b) return;
       if (b[0] < -40 || a[0] > W + 40 || b[1] < -40 || a[1] > H + 40) return;
-      const base = q.up ? COL.up : COL.dn, al = (1 - f) * near;   /* far ones fade into the sky; the nearest ones fade too so they don't hit the lens */
+      const base = shade(q.up ? COL.up : COL.dn, 1 + (q.j || 0) * .16), al = (1 - f) * near * (mir ? .2 : 1);   /* far ones fade into the sky; the nearest ones fade too so they don't hit the lens */
       c.globalAlpha = al;
       /* speed streaks trail behind each candle while the camera is fast */
-      if (v > 5 && al > .1) {
+      if (v > 5 && al > .1 && !mir) {
         const m = (q.y0 + q.y1) / 2, s0 = P(q.x, m, z0), s1 = P(q.x, m, z0 + Math.min(v * .085, 6));
         if (s0 && s1) { c.strokeStyle = rgba(base, Math.min(.5, v / 70)); c.lineWidth = Math.max(1, s0[2] * BW * .22); c.beginPath(); c.moveTo(s0[0], s0[1]); c.lineTo(s1[0], s1[1]); c.stroke(); }
       }
@@ -122,10 +126,14 @@
       if (s00 && s11) poly([s00, s01, s11, s10], fogc(shade(base, .62), 0));
       const ty = q.y1 < camY ? q.y1 : q.y0 > camY ? q.y0 : null;
       if (ty != null) { const t0 = P(x0, ty, z0), t1 = P(x1, ty, z0), t2 = P(x1, ty, z1), t3 = P(x0, ty, z1); if (t0 && t2) poly([t0, t1, t2, t3], fogc(shade(base, ty === q.y1 ? 1.25 : .5), 0)); }
-      c.fillStyle = fogc(base, 0); c.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
+      const bw = b[0] - a[0], bh = b[1] - a[1];
+      if (d < 24 && bh > 3) { const gr = c.createLinearGradient(0, a[1], 0, b[1]); gr.addColorStop(0, rgba(shade(base, mir ? .8 : 1.2), 1)); gr.addColorStop(1, rgba(shade(base, .74), 1)); c.fillStyle = gr; } else c.fillStyle = fogc(base, 0);
+      c.fillRect(a[0], a[1], bw, bh);
+      if (d < 15 && !mir && bw > 3) { c.strokeStyle = rgba(shade(base, 1.8), .5); c.lineWidth = Math.max(1, bw * .05); c.beginPath(); c.moveTo(a[0] + .5, b[1]); c.lineTo(a[0] + .5, a[1] + .5); c.lineTo(b[0], a[1] + .5); c.stroke(); }
       c.globalAlpha = 1;
     }
 
+    const candleM = q => candle({ x: q.x, z: q.z, up: q.up, j: q.j, y0: -q.y1, y1: -q.y0, hi: -q.lo, lo: -q.hi }, true);
     function frame(now) {
       if (!el.isConnected) return;
       const dt = Math.min((now - last) / 1000, .05); last = now;
@@ -133,6 +141,7 @@
       v = (calm ? 0 : .8 + 52 * Math.pow(Math.max(0, 1 - t / TS), 2.3)) + boost;
       camZ += v * dt; camY = 3.6 - 2.25 * e;
       const roll = (1 - e) * .16 * Math.sin(t * 2.2 + .6);
+      camX = calm ? 0 : Math.sin(t * .9) * .32 * (1 - e * .85); Fz = 1 + .1 * e;
       progS += (progT - progS) * Math.min(1, dt * 6);
       /* recycle what the camera has passed to the far end, continuing that lane's chart */
       for (const q of cands) if (q.z - camZ < .3) nextC(q.L, q.z + DEPTH, q);
@@ -145,6 +154,12 @@
       const gl = c.createRadialGradient(W / 2, HZ, 0, W / 2, HZ, Math.max(W, H) * (.35 + .25 * e));
       gl.addColorStop(0, rgba(COL.up, (LT ? .22 : .3) * (.4 + .6 * e))); gl.addColorStop(.45, rgba(COL.dn, LT ? .08 : .1)); gl.addColorStop(1, rgba(COL.bg, 0));
       c.fillStyle = gl; c.fillRect(-W, -H, W * 3, H * 3);
+      /* soft discs of light drift up behind everything */
+      if (!LT) c.globalCompositeOperation = "lighter";
+      for (const b of BOKEH) { const bx = (b.u * W + Math.sin(t * .25 + b.ph) * 26 + W) % W, by = (((b.v - t * b.sp) % 1) + 1) % 1 * H, bg = c.createRadialGradient(bx, by, 0, bx, by, b.r); const bc = b.up ? COL.up : COL.dn; bg.addColorStop(0, rgba(bc, b.a * (LT ? .8 : 1.4))); bg.addColorStop(1, rgba(bc, 0)); c.fillStyle = bg; c.fillRect(bx - b.r, by - b.r, b.r * 2, b.r * 2); }
+      c.globalCompositeOperation = "source-over";
+      /* a faint glossy floor: the candles are mirrored in it */
+      const fg = c.createLinearGradient(0, HZ, 0, H); fg.addColorStop(0, rgba(COL.up, LT ? .08 : .12)); fg.addColorStop(1, rgba(COL.bg, 0)); c.fillStyle = fg; c.fillRect(-W, HZ, W * 3, H);
       /* the ground: lane lines running to the horizon and cross lines rushing past */
       c.lineWidth = 1;
       for (let i = -7; i <= 7; i++) {
@@ -162,7 +177,7 @@
       let pv = null;
       for (let z = Math.max(camZ + .5, Math.ceil(camZ * 2) / 2); z < camZ + DEPTH; z += .5) {
         const y = .34 + .2 * Math.sin(z * .19) + .12 * Math.sin(z * .53 + 1), x = .35 * Math.sin(z * .11), p = P(x, y, z);
-        if (pv && p) { const al = (1 - fogOf(p[3])) * Math.min(1, (p[3] - .5) / 2); c.strokeStyle = fogc(COL.up, 1 - al); c.lineWidth = Math.max(1.2, p[2] * .045); c.beginPath(); c.moveTo(pv[0], pv[1]); c.lineTo(p[0], p[1]); c.stroke(); }
+        if (pv && p) { const al = (1 - fogOf(p[3])) * Math.min(1, (p[3] - .5) / 2); c.lineCap = "butt"; c.strokeStyle = rgba(COL.up, al * .12); c.lineWidth = Math.max(4, p[2] * .14); c.beginPath(); c.moveTo(pv[0], pv[1]); c.lineTo(p[0], p[1]); c.stroke(); c.lineCap = "round"; c.strokeStyle = fogc(COL.up, 1 - al); c.lineWidth = Math.max(1.2, p[2] * .045); c.beginPath(); c.moveTo(pv[0], pv[1]); c.lineTo(p[0], p[1]); c.stroke(); }
         pv = p;
       }
       /* dust streaks give the speed */
@@ -175,8 +190,21 @@
       c.globalCompositeOperation = "source-over";
       /* candles, far to near */
       cands.sort((a, b) => b.z - a.z);
+      for (const q of cands) if (q.z - camZ < DEPTH * .72) candleM(q);
       for (const q of cands) candle(q);
+      /* ticker tags float between the candles */
+      for (const tg of TAGS) {
+        if (tg.z - camZ < 1) { tg.z += DEPTH; tg.x = Math.sign(tg.x) * -1 * (2.3 + rnd() * 4.6); tg.y = 2.7 + rnd() * 2.3; tg.g = (rnd() - .45) * 4.4; }
+        const p = P(tg.x, tg.y, tg.z); if (!p) continue;
+        const al = (1 - fogOf(p[3])) * Math.min(1, (p[3] - 1.4) / 2.5) * (1 - .6 * e); if (al < .05) continue;
+        const fs = Math.max(9, Math.min(28, p[2] * .32)), txt = tg.n + "  " + (tg.g >= 0 ? "▲" : "▼") + Math.abs(tg.g).toFixed(1) + "%", col = tg.g >= 0 ? COL.up : COL.dn;
+        c.font = "600 " + fs + "px " + (getComputedStyle(el).fontFamily || "sans-serif"); const tw = c.measureText(txt).width, px = fs * .6, py = fs * .45;
+        c.globalAlpha = al; c.fillStyle = rgba(COL.bg, .6); c.beginPath(); c.roundRect ? c.roundRect(p[0] - tw / 2 - px, p[1] - fs / 2 - py, tw + px * 2, fs + py * 2, fs * .5) : c.rect(p[0] - tw / 2 - px, p[1] - fs / 2 - py, tw + px * 2, fs + py * 2); c.fill();
+        c.strokeStyle = rgba(col, .55); c.lineWidth = 1; c.stroke(); c.fillStyle = rgba(col, 1); c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(txt, p[0], p[1] + fs * .04); c.globalAlpha = 1;
+      }
       c.restore();
+      /* the edges fall into shadow */
+      const vg = c.createRadialGradient(W / 2, H * .5, Math.min(W, H) * .34, W / 2, H * .5, Math.hypot(W, H) * .62); vg.addColorStop(0, rgba(COL.bg, 0)); vg.addColorStop(1, rgba(COL.bg, LT ? .4 : .66)); c.fillStyle = vg; c.fillRect(0, 0, W, H);
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
@@ -186,6 +214,8 @@
     const mk = el.querySelector(".mk"), ti = el.querySelector(".ti");
     TWDom.animate(mk, [{ transform: "scale(.06)", opacity: 0, filter: "blur(6px)" }, { transform: "scale(.3)", opacity: 1, filter: "blur(2px)", offset: .35 }, { transform: "scale(1.1)", opacity: 1, filter: "none", offset: .8 }, { transform: "none", opacity: 1 }],
       { duration: 700, delay: 700, easing: "cubic-bezier(.5,0,.2,1)", fill: "both" });
+    TWDom.animate(mk, [{ filter: "drop-shadow(0 0 0 transparent)" }, { filter: "drop-shadow(0 0 26px var(--color-accent))", offset: .35 }, { filter: "drop-shadow(0 0 10px var(--color-accent))" }], { duration: 1500, delay: 2750, easing: "ease-out", fill: "both" });
+    el.querySelectorAll(".rg").forEach((rg, i) => TWDom.animate(rg, [{ transform: "scale(.6)", opacity: .85 }, { transform: "scale(5.5)", opacity: 0 }], { duration: 1500, delay: 2800 + i * 260, easing: "cubic-bezier(.16,1,.3,1)", fill: "both" }));
     setTimeout(() => { if (!closed) { const [mx, my] = rectCenter(mk); spawn(mx, my, 52, Object.assign({ v0: 80, v1: 380, l0: .5, l1: 1, s0: 1.2, s1: 3, c: GREENS, drag: .93, force: "dark" }, FULL)); } }, 2900);
     TWDom.html(ti, "TWstock".split("").map((ch, i) => `<span style="--k:${i}">${ch}</span>`).join(""));
     ti.querySelectorAll("span").forEach((sp, i) => TWDom.animate(sp, [{ transform: "translateY(.6em) rotateX(-90deg)", opacity: 0, filter: "blur(6px)" }, { transform: "translateY(-.08em) rotateX(12deg)", opacity: 1, filter: "none", offset: .7 }, { transform: "none", opacity: 1 }],
