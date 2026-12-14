@@ -14,6 +14,7 @@
     { key: "yatw", name: "Yahoo 股市", sub: "tw.stock.yahoo", kind: "src" }, { key: "yaf", name: "Yahoo Finance", sub: "國際行情", kind: "src" },
     { key: "gnews", name: "Google 新聞", sub: "新聞", kind: "src" }, { key: "gemini", name: "Gemini", sub: "AI 分析", kind: "src" },
     { key: "github", name: "GitHub", sub: "靜態資料", kind: "src" },
+    { key: "kv", name: "快取倉", sub: "Worker 自己的儲存", kind: "src" },
   ];
   const NODES = SRC.concat([{ key: "wk", name: "Worker", sub: "Cloudflare", kind: "wk" }, { key: "br", name: "你的瀏覽器", sub: "TWstock", kind: "br" }]);
   const NAME = Object.fromEntries(NODES.map(n => [n.key, n.name]));
@@ -33,7 +34,7 @@
       if (url.indexOf(W) === 0) {
         const path = url.slice(W.length).split("?")[0], seg = path.split("/").filter(Boolean), r = seg[1] || seg[0] || "";
         if (/^\/tw\/err$/.test(path)) return null;
-        return { route: path || "/", sources: ROUTES[r] || [], direct: "" };
+        return { route: path || "/", sources: ROUTES[r] || ["kv"], direct: "" };
       }
       const u = new URL(url, location.href);
       if (/(^|\.)twse\.com\.tw$/.test(u.hostname)) return { route: u.hostname + u.pathname.slice(0, 28), sources: [], direct: "twse" };
