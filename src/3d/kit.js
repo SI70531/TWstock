@@ -2,7 +2,13 @@
    The look is a clean miniature: cream ground, pastel buildings, soft shadows, seen from a distance so it reads as isometric. */
 import { WebGLRenderer, Scene, PerspectiveCamera, Group, Mesh, BoxGeometry, SphereGeometry, CylinderGeometry, ConeGeometry, CapsuleGeometry, PlaneGeometry,
   MeshStandardMaterial, MeshBasicMaterial, AmbientLight, HemisphereLight, DirectionalLight, Vector3, Vector2, Raycaster, CanvasTexture, Sprite, SpriteMaterial,
-  SRGBColorSpace, PCFSoftShadowMap, RepeatWrapping } from "three";
+  SRGBColorSpace, PCFSoftShadowMap, RepeatWrapping, NeutralToneMapping, PMREMGenerator, FogExp2, Color, WebGLRenderTarget, HalfFloatType, Vector2 as V2, LinearFilter } from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 export { Vector3, Group, Mesh, Scene };
 
@@ -22,8 +28,9 @@ export const rng = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.
 
 export const PAL = { mint: 0x9fd8c2, mint2: 0x7cc9b0, lav: 0xb9b3ee, lav2: 0x9a93de, peach: 0xf5b69a, sky: 0x9cc8f0, sky2: 0x7fb4e6, butter: 0xf6dc8a, coral: 0xf2958f, cream: 0xf4f1ea, sand: 0xe6e2d8, road: 0x8e949c, glass: 0xc9e6f2, white: 0xffffff, dark: 0x3a3f47, leaf: 0x8fd0a0, leaf2: 0x6fbf8a, trunk: 0xb89a7a, water: 0xa9e0e6, grey: 0xc9ced4 };
 
-export const mat = (c, o) => new MeshStandardMaterial(Object.assign({ color: c, roughness: .88, metalness: 0 }, o || {}));
-export function B(par, w, h, d, c, x, y, z, m) { const o = new Mesh(new BoxGeometry(w, h, d), m || mat(c)); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; par.add(o); return o; }
+export const mat = (c, o) => new MeshStandardMaterial(Object.assign({ color: c, roughness: .6, metalness: .04, envMapIntensity: .55 }, o || {}));
+const RB = {}; const rbox = (w, h, d) => { const k = [w, h, d].map(v => v.toFixed(2)).join(); return RB[k] || (RB[k] = new RoundedBoxGeometry(w, h, d, 3, Math.max(.008, Math.min(.07, Math.min(w, h, d) * .3)))); };
+export function B(par, w, h, d, c, x, y, z, m) { const o = new Mesh(rbox(w, h, d), m || mat(c)); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; par.add(o); return o; }
 export function Cy(par, rt, rb, h, c, x, y, z, seg, m) { const o = new Mesh(new CylinderGeometry(rt, rb, h, seg || 20), m || mat(c)); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; par.add(o); return o; }
 export function Sp(par, r, c, x, y, z, m) { const o = new Mesh(new SphereGeometry(r, 18, 12), m || mat(c)); o.position.set(x, y, z); o.castShadow = true; par.add(o); return o; }
 export function Co(par, r, h, c, x, y, z, seg) { const o = new Mesh(new ConeGeometry(r, h, seg || 16), mat(c)); o.position.set(x, y, z); o.castShadow = true; par.add(o); return o; }
@@ -58,7 +65,7 @@ export function label(lines, o) {
   g.textAlign = "left"; let y = pad * .45;
   lines.forEach((l, i) => { g.font = font(i === 0, sizes[i]); g.fillStyle = (o.colors && o.colors[i]) || (i === 0 ? "#2b3139" : "#6b7480"); y += sizes[i] * .62; g.fillText(l, pad + dot, y); y += sizes[i] * .63; });
   const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace;
-  const s = new Sprite(new SpriteMaterial({ map: t, transparent: true, depthWrite: false })), k = o.scale || .017; s.scale.set(w * k, h * k, 1); s.renderOrder = 5; return s;
+  const s = new Sprite(new SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false, toneMapped: false })), k = o.scale || .017; s.scale.set(w * k, h * k, 1); s.renderOrder = 5; return s;
 }
 export function relabel(s, lines, o) { const n = label(lines, o); s.material.map.dispose(); s.material.map = n.material.map; s.scale.copy(n.scale); n.material.dispose(); }
 
@@ -77,7 +84,7 @@ export function tree(par, x, z, s, r) {
   else { Sp(g, .36 * s, PAL.peach, 0, .85 * s, 0); Sp(g, .24 * s, PAL.coral, .15 * s, 1.08 * s, 0); }
   par.add(g); return g;
 }
-export function lamp(par, x, z, h) { h = h || 1.5; const g = new Group(); g.position.set(x, 0, z); Cy(g, .03, .04, h, PAL.dark, 0, h / 2, 0, 6); const l = new Mesh(new SphereGeometry(.07, 10, 8), new MeshBasicMaterial({ color: 0xfff1b8 })); l.position.set(0, h + .02, 0); g.add(l); par.add(g); return g; }
+export function lamp(par, x, z, h) { h = h || 1.5; const g = new Group(); g.position.set(x, 0, z); Cy(g, .03, .04, h, PAL.dark, 0, h / 2, 0, 6); const l = new Mesh(new SphereGeometry(.07, 10, 8), new MeshBasicMaterial({ color: 0xfff1b8, toneMapped: false })); l.position.set(0, h + .02, 0); g.add(l); par.add(g); return g; }
 export function person(par, c, skin) { const g = new Group(); const b = new Mesh(new CapsuleGeometry(.07, .16, 4, 8), mat(c)); b.position.y = .2; b.castShadow = true; const h = new Mesh(new SphereGeometry(.06, 10, 8), mat(skin || 0xf1c9a5)); h.position.y = .42; g.add(b, h); par.add(g); return g; }
 export function cloud(par, x, y, z, s) { const g = new Group(), m = new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .92 }); [[0, 0, 0, 1.2], [1.1, -.1, .2, .9], [-1.0, -.12, -.1, .85], [.4, .3, -.2, .8]].forEach(([a, b, c, r]) => { const o = new Mesh(new SphereGeometry(r * s, 14, 10), m); o.position.set(a * s, b * s, c * s); o.scale.y = .55; g.add(o); }); g.position.set(x, y, z); par.add(g); return g; }
 export function car(par, color) { const g = new Group(); B(g, .9, .22, .46, color, 0, .2, 0); B(g, .46, .2, .4, PAL.glass, -.04, .4, 0); [[-.3, -.24], [.3, -.24], [-.3, .24], [.3, .24]].forEach(([x, z]) => Cy(g, .09, .09, .08, PAL.dark, x, .1, z, 10).rotation.x = Math.PI / 2); par.add(g); return g; }
@@ -85,17 +92,22 @@ export function car(par, color) { const g = new Group(); B(g, .9, .22, .46, colo
 /* the stage: renderer with soft shadows, a far camera (so it reads as isometric), orbit controls, a loop that only runs while the page is shown */
 export function stage(host, o) {
   const calm = o.calm || (() => false);
-  const r = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
-  r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); r.setClearColor(0x000000, 0); r.shadowMap.enabled = true; r.shadowMap.type = PCFSoftShadowMap;
+  const r = new WebGLRenderer({ antialias: false, alpha: false, powerPreference: "low-power" });
+  r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); r.setClearColor(0x000000, 1); r.shadowMap.enabled = true; r.shadowMap.type = PCFSoftShadowMap; r.toneMapping = NeutralToneMapping; r.toneMappingExposure = .9; r.outputColorSpace = SRGBColorSpace;
   host.appendChild(r.domElement); r.domElement.style.cssText = "display:block;width:100%;height:100%;touch-action:none;outline:none";
   const scene = new Scene(), cam = new PerspectiveCamera(24, 1, 1, 400);
-  scene.add(new HemisphereLight(0xffffff, 0xd9d3c6, 1.35)); scene.add(new AmbientLight(0xffffff, .55));
-  const sun = new DirectionalLight(0xfff6e6, 2.1); sun.position.set(-16, 30, 20); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  { const pm = new PMREMGenerator(r); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .3; pm.dispose(); }
+  { const c = document.createElement("canvas"); c.width = 4; c.height = 256; const g = c.getContext("2d"), gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "#9fc8ee"); gr.addColorStop(.55, "#d9e8f2"); gr.addColorStop(1, "#f3ece0"); g.fillStyle = gr; g.fillRect(0, 0, 4, 256); const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; scene.background = t; }
+  scene.fog = new FogExp2(0xdfe9f0, .0022);
+  scene.add(new HemisphereLight(0xdcecff, 0xe6dccb, .35)); scene.add(new AmbientLight(0xffffff, .05));
+  const sun = new DirectionalLight(0xffefd2, 2.0); sun.position.set(-16, 30, 20); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 26, bottom: -26, near: 1, far: 90 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(sun);
+  const comp = new EffectComposer(r, new WebGLRenderTarget(2, 2, { type: HalfFloatType, samples: 4 }));
+  comp.addPass(new RenderPass(scene, cam)); const bloom = new UnrealBloomPass(new V2(256, 256), .28, .5, 1.9); comp.addPass(bloom); comp.addPass(new OutputPass());
   const ctl = new OrbitControls(cam, r.domElement); ctl.enableDamping = true; ctl.dampingFactor = .08; ctl.maxPolarAngle = Math.PI * .44; ctl.minPolarAngle = Math.PI * .12; ctl.minDistance = 14; ctl.maxDistance = 140; ctl.enablePan = false;
   const S = { r, scene, cam, ctl, tick: [], running: false, raf: 0, last: 0, disposed: false, calm, w: 0, h: 0 };
-  const size = () => { const w = Math.max(120, host.clientWidth), h = Math.max(160, host.clientHeight); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); S.w = w; S.h = h; if (S.onSize) S.onSize(); };
-  const loop = now => { if (!S.running || S.disposed) return; S.raf = requestAnimationFrame(loop); const dt = Math.min(0.1, (now - (S.last || now)) / 1000); S.last = now; S.tick.slice().forEach(f => f(dt, now)); ctl.update(); r.render(scene, cam); };
+  const size = () => { const w = Math.max(120, host.clientWidth), h = Math.max(160, host.clientHeight); r.setSize(w, h, false); comp.setPixelRatio(r.getPixelRatio()); comp.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); S.w = w; S.h = h; if (S.onSize) S.onSize(); };
+  const loop = now => { if (!S.running || S.disposed) return; S.raf = requestAnimationFrame(loop); const dt = Math.min(0.1, (now - (S.last || now)) / 1000); S.last = now; S.tick.slice().forEach(f => f(dt, now)); ctl.update(); comp.render(); };
   S.resume = () => { if (S.running || S.disposed) return; S.running = true; S.last = 0; size(); S.raf = requestAnimationFrame(loop); };
   S.pause = () => { S.running = false; cancelAnimationFrame(S.raf); };
   S.resize = size;
@@ -103,7 +115,7 @@ export function stage(host, o) {
   S.fit = (hx, hz, az, el) => { const t = Math.tan(cam.fov * Math.PI / 360), d = Math.max(hx * 1.0 / (t * cam.aspect), hz * 1.35 / t) * 1.04; az = az == null ? .62 : az; el = el == null ? .66 : el; cam.position.set(Math.sin(az) * Math.cos(el) * d, Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d); ctl.target.set(0, 0, 0); ctl.maxDistance = d * 1.7; ctl.minDistance = d * .35; };
   r.domElement.addEventListener("pointerdown", () => { S.touched = true; });
   let rq = 0; const ro = window.ResizeObserver ? new ResizeObserver(() => { if (rq) return; rq = requestAnimationFrame(() => { rq = 0; if (S.running && !S.disposed && (Math.abs(host.clientWidth - S.w) > 1 || Math.abs(host.clientHeight - S.h) > 1)) size(); }); }) : null; if (ro) ro.observe(host);
-  S.dispose = () => { S.disposed = true; S.pause(); if (ro) ro.disconnect(); ctl.dispose(); scene.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) (Array.isArray(x.material) ? x.material : [x.material]).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); }); r.dispose(); if (r.domElement.parentNode) r.domElement.parentNode.removeChild(r.domElement); };
+  S.dispose = () => { S.disposed = true; S.pause(); if (ro) ro.disconnect(); ctl.dispose(); scene.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) (Array.isArray(x.material) ? x.material : [x.material]).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); }); comp.dispose(); if (scene.background) scene.background.dispose(); if (scene.environment) scene.environment.dispose(); r.dispose(); if (r.domElement.parentNode) r.domElement.parentNode.removeChild(r.domElement); };
   size();
   return S;
 }

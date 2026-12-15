@@ -121,10 +121,15 @@ export function pipeline(host, o) {
   const direct = k => [[SHOP.x - 2.3, HUB.z], [10.6, HUB.z], [10.6, ROAD_Z], [dockOf(k).x, ROAD_Z], [dockOf(k).x, dockOf(k).z]];
   const BODY = [PAL.sky2, PAL.lav2, 0x7fc9b0, PAL.coral];
   function truck(pts, color, van) {
-    const g = new Group(), L = van ? .95 : 1.25;
-    B(g, .5, .34, L, color, 0, .3, -.1); B(g, .5, .46, .4, 0xf7f7f2, 0, .35, L / 2 + .06); B(g, .42, .18, .06, PAL.glass, 0, .46, L / 2 + .27);
-    [[-.27, -.35], [.27, -.35], [-.27, .4], [.27, .4]].forEach(([x, z]) => { const w = Cy(g, .11, .11, .1, PAL.dark, x, .11, z, 12); w.rotation.z = Math.PI / 2; });
-    const crate = B(g, .4, .3, L * .7, C.ok, 0, .64, -.1); crate.visible = false; g.scale.setScalar(1.45); root.add(g);
+    const g = new Group(), L = van ? .95 : 1.25, lit = new MeshBasicMaterial({ color: 0xfff3c4, toneMapped: false });
+    B(g, .52, .08, L + .5, PAL.dark, 0, .14, 0);                                   /* chassis */
+    B(g, .5, .36, L, color, 0, .36, -.12); B(g, .52, .05, L + .02, mix(color, 0xffffff, .5), 0, .56, -.12);   /* box and its roof edge */
+    B(g, .5, .3, .38, 0xf7f7f2, 0, .34, L / 2 + .08); B(g, .5, .1, .3, mix(color, 0xffffff, .3), 0, .54, L / 2 + .06);   /* cab */
+    B(g, .44, .16, .05, PAL.glass, 0, .43, L / 2 + .28, mat(PAL.glass, { roughness: .1, metalness: .3, envMapIntensity: 1.4 }));   /* windscreen */
+    [-.15, .15].forEach(x => { const l = new Mesh(new SphereGeometry(.045, 8, 6), lit); l.position.set(x, .26, L / 2 + .32); g.add(l); });   /* headlights */
+    B(g, .5, .06, .06, PAL.grey, 0, .2, L / 2 + .33);                               /* bumper */
+    [[-.28, -.4], [.28, -.4], [-.28, .42], [.28, .42]].forEach(([x, z]) => { const w = Cy(g, .12, .12, .1, PAL.dark, x, .12, z, 14); w.rotation.z = Math.PI / 2; const h = Cy(g, .05, .05, .11, PAL.grey, x, .12, z, 8); h.rotation.z = Math.PI / 2; });
+    const crate = B(g, .4, .3, L * .7, C.ok, 0, .76, -.12); crate.visible = false; g.scale.setScalar(1.45); root.add(g);
     const t = { g, crate, r: route(pts), d: 0, done: false }; trucks.push(t); place2(t); return t;
   }
   function place2(t) { const a = at(t.r, t.d); t.g.position.set(a.p.x, 0, a.p.z); t.g.rotation.y = a.h; }
