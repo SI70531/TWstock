@@ -672,3 +672,31 @@ body.idle-on #dpOverview .wd .wdcell .spax { flex: none; margin-top: 4px; }
 .b3note { margin-top: 10px; }
 @media (max-width: 900px) { .b3grid { grid-template-columns: minmax(0, 1fr); } .b3host { height: clamp(320px, 58vh, 520px); } }
 .intro3 .fly, .intro3 .mk, .intro3 .ti span, .intro3 .rg { will-change: transform, opacity; }
+
+/* 3D 看板: the card over the map, the layer switches and the fleet list */
+.b3hud { position: absolute; z-index: 2; left: 14px; top: 14px; display: grid; gap: 2px; min-width: 170px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--color-rule-2); background: color-mix(in oklab, var(--color-paper-2) 82%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); pointer-events: none; }
+.b3hud:empty { display: none; }
+.b3hud .k { font-size: .78rem; color: var(--color-muted); letter-spacing: .04em; }
+.b3hud .big { font-size: 1.9rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--color-ink); }
+.b3hud .sub { font-size: .82rem; } .b3hud .ok { color: var(--color-ok); } .b3hud .bad { color: var(--color-bad); } .b3hud .up { color: var(--color-up); } .b3hud .down { color: var(--color-down); }
+.b3sp { width: 150px; height: 34px; margin-top: 4px; } .b3sp polyline { fill: none; stroke: var(--color-accent); stroke-width: 1.6; stroke-linejoin: round; } .b3sp circle { fill: var(--color-bad); }
+.b3layers { position: absolute; z-index: 2; right: 14px; top: 14px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; max-width: 60%; }
+.b3layers .chip { transition: background .2s, color .2s, border-color .2s, transform .12s; }
+.b3layers .chip[aria-pressed="true"] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-paper, #111); }
+.b3layers .chip:active { transform: scale(.96); }
+.b3fh { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.b3fc { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+.b3fc .chip[aria-pressed="true"] { background: var(--color-ink); color: var(--color-paper-2); border-color: var(--color-ink); }
+.b3fc .chip b { font-variant-numeric: tabular-nums; opacity: .7; margin-left: 2px; }
+.b3fleet li.b3f { grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; padding: 7px 0; animation: b3in .3s ease-out both; }
+@keyframes b3in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.b3f .av { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font: 600 .68rem/1 var(--font-mono, ui-monospace, monospace); font-style: normal; color: #fff; background: var(--color-cool); }
+.b3f.ok .av { background: var(--color-ok); } .b3f.bad .av, .b3f.badgo .av { background: var(--color-bad); } .b3f.wait .av { background: var(--color-accent); color: #111; } .b3f.up .av { background: var(--color-up); } .b3f.down .av { background: var(--color-down); }
+.b3f .ft { display: grid; min-width: 0; } .b3f .ft b, .b3f .ft span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .b3f .ft b { font-weight: 600; font-size: .86rem; } .b3f .ft span { font-size: .76rem; color: var(--color-muted); }
+.b3f .ft .fw { white-space: normal; color: var(--color-bad); }
+.b3f .st { display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 99px; border: 1px solid var(--color-rule-2); font-size: .74rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.b3f .st i { width: 6px; height: 6px; border-radius: 50%; background: var(--color-cool); }
+.b3f.wait .st i { background: var(--color-accent); animation: b3blink 1s infinite; } .b3f.ok .st i { background: var(--color-ok); } .b3f.bad .st i, .b3f.badgo .st i { background: var(--color-bad); } .b3f.up .st i { background: var(--color-up); } .b3f.down .st i { background: var(--color-down); }
+.b3f.bad .st, .b3f.down .st, .b3f.up .st { color: inherit; }
+@keyframes b3blink { 50% { opacity: .3; } }
+@media (max-width: 900px) { .b3hud { min-width: 0; padding: 8px 10px; } .b3hud .big { font-size: 1.4rem; } .b3sp { width: 110px; } .b3layers { top: auto; bottom: 10px; right: 10px; max-width: 90%; } }

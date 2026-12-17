@@ -60,7 +60,7 @@ export function label(lines, o) {
   const tw = Math.max(...lines.map((l, i) => { g.font = font(i === 0, sizes[i]); return g.measureText(l).width; }));
   const w = Math.ceil(tw + pad * 2 + dot), h = Math.ceil(sizes.reduce((a, s) => a + s * 1.25, 0) + pad * .9);
   c.width = w * dpr; c.height = h * dpr; g.scale(dpr, dpr); g.textBaseline = "middle";
-  if (o.bg !== false) { g.shadowColor = "rgba(40,50,60,.22)"; g.shadowBlur = 6; g.shadowOffsetY = 2; g.fillStyle = o.fill || "rgba(255,255,255,.96)"; const r = Math.min(h / 2, size * .6); g.beginPath(); g.moveTo(r + 3, 3); g.arcTo(w - 3, 3, w - 3, h - 3, r); g.arcTo(w - 3, h - 3, 3, h - 3, r); g.arcTo(3, h - 3, 3, 3, r); g.arcTo(3, 3, w - 3, 3, r); g.closePath(); g.fill(); g.shadowColor = "transparent"; }
+  if (o.bg !== false) { g.shadowColor = "rgba(40,50,60,.22)"; g.shadowBlur = 6; g.shadowOffsetY = 2; g.fillStyle = o.fill || "rgba(255,255,255,.96)"; const r = Math.min(h / 2, size * .6); g.beginPath(); g.moveTo(r + 3, 3); g.arcTo(w - 3, 3, w - 3, h - 3, r); g.arcTo(w - 3, h - 3, 3, h - 3, r); g.arcTo(3, h - 3, 3, 3, r); g.arcTo(3, 3, w - 3, 3, r); g.closePath(); g.fill(); g.shadowColor = "transparent"; if (o.edge) { g.strokeStyle = o.edge; g.lineWidth = 1.5; g.stroke(); } }
   if (dot) { g.fillStyle = css(o.dot); g.beginPath(); g.arc(pad + dot * .3, h / 2, size * .22, 0, 6.283); g.fill(); }
   g.textAlign = "left"; let y = pad * .45;
   lines.forEach((l, i) => { g.font = font(i === 0, sizes[i]); g.fillStyle = (o.colors && o.colors[i]) || (i === 0 ? "#2b3139" : "#6b7480"); y += sizes[i] * .62; g.fillText(l, pad + dot, y); y += sizes[i] * .63; });
@@ -90,6 +90,14 @@ export function cloud(par, x, y, z, s) { const g = new Group(), m = new MeshBasi
 export function car(par, color) { const g = new Group(); B(g, .9, .22, .46, color, 0, .2, 0); B(g, .46, .2, .4, PAL.glass, -.04, .4, 0); [[-.3, -.24], [.3, -.24], [-.3, .24], [.3, .24]].forEach(([x, z]) => Cy(g, .09, .09, .08, PAL.dark, x, .1, z, 10).rotation.x = Math.PI / 2); par.add(g); return g; }
 
 /* the stage: renderer with soft shadows, a far camera (so it reads as isometric), orbit controls, a loop that only runs while the page is shown */
+/* the two map looks: colours for ground, roads, river, blocks, labels, and how the light and glow are set */
+export function S_look(dark) {
+  return dark
+    ? { dark: 1, bg: 0x0a0c0f, fog: .0042, ground: 0x161a1f, road: 0x0d1014, line: 0x252b33, river: 0x0c1a28, riverHi: 0x2a4f70, block: [0x2a3039, 0x434b56], top: 0x4a525d, plaza: 0x1b2026,
+        sky: 0x8ea4bf, gnd: 0x0a0c0f, hemi: .9, amb: .08, sunC: 0xdfe8ff, sun: 1.9, exp: 1.0, bloom: [1.1, .5, 1.0], ink: "#e8edf2", sub: "#8b95a1", pill: "rgba(14,17,21,.88)", edge: "rgba(255,255,255,.08)" }
+    : { dark: 0, bg: 0xe9edf1, fog: .0032, ground: 0xdfe4e9, road: 0xf2f4f6, line: 0xe8ebee, river: 0xbfd3e0, riverHi: 0xd3e2ec, block: [0xc6cdd5, 0xdde2e7], top: 0xeef1f4, plaza: 0xe8ecf0,
+        sky: 0xffffff, gnd: 0xc9d0d8, hemi: .85, amb: .1, sunC: 0xfff4e4, sun: 2.0, exp: .95, bloom: null, ink: "#1e242c", sub: "#6b7480", pill: "rgba(255,255,255,.94)", edge: "rgba(20,30,40,.10)" };
+}
 export function stage(host, o) {
   const calm = o.calm || (() => false);
   const r = new WebGLRenderer({ antialias: false, alpha: false, powerPreference: "low-power" });
@@ -97,15 +105,16 @@ export function stage(host, o) {
   host.appendChild(r.domElement); r.domElement.style.cssText = "display:block;width:100%;height:100%;touch-action:none;outline:none";
   const scene = new Scene(), cam = new PerspectiveCamera(24, 1, 1, 400);
   { const pm = new PMREMGenerator(r); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .3; pm.dispose(); }
-  { const c = document.createElement("canvas"); c.width = 4; c.height = 256; const g = c.getContext("2d"), gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, "#9fc8ee"); gr.addColorStop(.55, "#d9e8f2"); gr.addColorStop(1, "#f3ece0"); g.fillStyle = gr; g.fillRect(0, 0, 4, 256); const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; scene.background = t; }
-  scene.fog = new FogExp2(0xdfe9f0, .0022);
-  scene.add(new HemisphereLight(0xdcecff, 0xe6dccb, .35)); scene.add(new AmbientLight(0xffffff, .05));
-  const sun = new DirectionalLight(0xffefd2, 2.0); sun.position.set(-16, 30, 20); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 26, bottom: -26, near: 1, far: 90 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(sun);
+  /* the look follows the site theme: a night map (dark) or a hazy day map (light) */
+  const L = S_look(o.dark); scene.background = new Color(L.bg); scene.fog = new FogExp2(L.bg, L.fog);
+  scene.add(new HemisphereLight(L.sky, L.gnd, L.hemi)); scene.add(new AmbientLight(0xffffff, L.amb));
+  const sun = new DirectionalLight(L.sunC, L.sun); sun.position.set(-22, 34, 16); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -40, right: 40, top: 30, bottom: -30, near: 1, far: 110 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03; scene.add(sun);
+  r.toneMappingExposure = L.exp;
   const comp = new EffectComposer(r, new WebGLRenderTarget(2, 2, { type: HalfFloatType, samples: 4 }));
-  comp.addPass(new RenderPass(scene, cam)); const bloom = new UnrealBloomPass(new V2(256, 256), .28, .5, 1.9); comp.addPass(bloom); comp.addPass(new OutputPass());
+  comp.addPass(new RenderPass(scene, cam)); if (L.bloom) comp.addPass(new UnrealBloomPass(new V2(256, 256), L.bloom[0], L.bloom[1], L.bloom[2])); comp.addPass(new OutputPass());
   const ctl = new OrbitControls(cam, r.domElement); ctl.enableDamping = true; ctl.dampingFactor = .08; ctl.maxPolarAngle = Math.PI * .44; ctl.minPolarAngle = Math.PI * .12; ctl.minDistance = 14; ctl.maxDistance = 140; ctl.enablePan = false;
-  const S = { r, scene, cam, ctl, tick: [], running: false, raf: 0, last: 0, disposed: false, calm, w: 0, h: 0 };
+  const S = { look: L, r, scene, cam, ctl, tick: [], running: false, raf: 0, last: 0, disposed: false, calm, w: 0, h: 0 };
   const size = () => { const w = Math.max(120, host.clientWidth), h = Math.max(160, host.clientHeight); r.setSize(w, h, false); comp.setPixelRatio(r.getPixelRatio()); comp.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); S.w = w; S.h = h; if (S.onSize) S.onSize(); };
   const loop = now => { if (!S.running || S.disposed) return; S.raf = requestAnimationFrame(loop); const dt = Math.min(0.1, (now - (S.last || now)) / 1000); S.last = now; S.tick.slice().forEach(f => f(dt, now)); ctl.update(); comp.render(); };
   S.resume = () => { if (S.running || S.disposed) return; S.running = true; S.last = 0; size(); S.raf = requestAnimationFrame(loop); };
@@ -115,7 +124,7 @@ export function stage(host, o) {
   S.fit = (hx, hz, az, el) => { const t = Math.tan(cam.fov * Math.PI / 360), d = Math.max(hx * 1.0 / (t * cam.aspect), hz * 1.35 / t) * 1.04; az = az == null ? .62 : az; el = el == null ? .66 : el; cam.position.set(Math.sin(az) * Math.cos(el) * d, Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d); ctl.target.set(0, 0, 0); ctl.maxDistance = d * 1.7; ctl.minDistance = d * .35; };
   r.domElement.addEventListener("pointerdown", () => { S.touched = true; });
   let rq = 0; const ro = window.ResizeObserver ? new ResizeObserver(() => { if (rq) return; rq = requestAnimationFrame(() => { rq = 0; if (S.running && !S.disposed && (Math.abs(host.clientWidth - S.w) > 1 || Math.abs(host.clientHeight - S.h) > 1)) size(); }); }) : null; if (ro) ro.observe(host);
-  S.dispose = () => { S.disposed = true; S.pause(); if (ro) ro.disconnect(); ctl.dispose(); scene.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) (Array.isArray(x.material) ? x.material : [x.material]).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); }); comp.dispose(); if (scene.background) scene.background.dispose(); if (scene.environment) scene.environment.dispose(); r.dispose(); if (r.domElement.parentNode) r.domElement.parentNode.removeChild(r.domElement); };
+  S.dispose = () => { S.disposed = true; S.pause(); if (ro) ro.disconnect(); ctl.dispose(); scene.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) (Array.isArray(x.material) ? x.material : [x.material]).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); }); comp.dispose(); if (scene.environment) scene.environment.dispose(); r.dispose(); if (r.domElement.parentNode) r.domElement.parentNode.removeChild(r.domElement); };
   size();
   return S;
 }

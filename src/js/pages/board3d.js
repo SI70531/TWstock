@@ -25,7 +25,7 @@
     margin: ["twse"], margintop: ["twse"], sectorhist: ["twse"], pe: ["twse"], open: ["twse"], instrank: ["twse"], daytrade: ["twse"], lending: ["twse"], qfii: ["twse"],
     holders: ["tdcc"],
   };
-  const G = { tab: "pipe", S: null, scene: null, stop: null, tok: 0, lib: null, rows: [], timer: 0, sel: null, recent: [] };
+  const G = { fleet: new Map(), filt: "all", layers: { buildings: true, routes: true, labels: true, demand: false }, tab: "pipe", S: null, scene: null, stop: null, tok: 0, lib: null, rows: [], timer: 0, sel: null, recent: [] };
   let W = "";
 
   /* ---------- what a request is ---------- */
@@ -47,7 +47,7 @@
   function build(panel) {
     TWDom.html(panel, `<div class="dcard b3head"><div class="gbh1"><h3>3D 看板</h3><span class="sub b3n"></span></div>
       <div class="gbctl"><div class="hmseg b3c" role="group" aria-label="3D 內容"><button type="button" data-b="pipe" aria-pressed="true">資料管線</button><button type="button" data-b="city" aria-pressed="false">自選股大樓</button><i></i></div></div></div>
-      <div class="b3grid"><div class="dcard b3stage"><div class="b3host"></div><div class="b3tip" hidden></div><p class="sub b3msg">讀取中…</p></div>
+      <div class="b3grid"><div class="dcard b3stage"><div class="b3host"></div><div class="b3hud"></div><div class="b3layers" role="group" aria-label="圖層"></div><div class="b3tip" hidden></div><p class="sub b3msg">讀取中…</p></div>
       <div class="dcard b3side"></div></div>`);
     const seg = $(".b3c", panel);
     seg.addEventListener("click", e => { const b = e.target.closest("[data-b]"); if (!b || b.dataset.b === G.tab) return; go(b.dataset.b); });
@@ -87,23 +87,24 @@
     if (!webgl()) { msg("讀不到 3D 畫面（這個瀏覽器或裝置不支援 WebGL）"); return; }
     try { await loadLib(); } catch (e) { if (tok === G.tok) msg("讀不到 3D 畫面（" + (e && e.message || e) + "）"); return; }
     if (tok !== G.tok || A.tabNow() !== "dpBoard") return;
-    const o = { calm: () => !!(window.TWSet && TWSet.calm()), speed: () => (window.TWSet && TWSet.k && TWSet.k()) || 1 };
+    const o = { dark: document.documentElement.dataset.theme !== "light", calm: () => !!(window.TWSet && TWSet.calm()), speed: () => (window.TWSet && TWSet.k && TWSet.k()) || 1 };
     try {
       if (G.tab === "pipe") {
-        G.scene = TWB3.pipeline(host, Object.assign(o, { nodes: NODES, pick: k => { G.sel = k; side(); }, hover: tip }));
-        const mine = new Map();
+        G.scene = TWB3.pipeline(host, Object.assign(o, { nodes: NODES, pick: k => { G.sel = k; side(); }, hover: tip, phase: (id, ph, x) => { const f = G.fleet.get(id); if (f) { f.phase = ph; if (x && x.ms != null) f.ms = x.ms; sideSoon(); } } }));
+        Object.entries(G.layers).forEach(([k, v]) => G.scene.setLayer(k, v));
+        const mine = new Map(); G.fleet.clear();
         G.stop = TWDom.net.on((ph, ev) => {
-          if (ph === "start") { const c = classify(ev.url, ev.method); if (!c) return; mine.set(ev.id, c); G.scene.start({ id: ev.id, route: c.route, sources: c.sources, direct: c.direct }); }
-          else { const c = mine.get(ev.id); if (!c) return; mine.delete(ev.id); const e2 = { id: ev.id, route: c.route, sources: c.sources, direct: c.direct, ms: ev.ms, ok: ev.ok, err: ev.err }; G.scene.end(e2); G.recent.unshift(e2); if (G.recent.length > 40) G.recent.pop(); sideSoon(); }
+          if (ph === "start") { const c = classify(ev.url, ev.method); if (!c) return; mine.set(ev.id, c); G.fleet.set(ev.id, { id: ev.id, route: c.route, sources: c.sources, direct: c.direct, phase: "out", t: Date.now() }); trimFleet(); G.scene.start({ id: ev.id, route: c.route, sources: c.sources, direct: c.direct }); sideSoon(); }
+          else { const c = mine.get(ev.id); if (!c) return; mine.delete(ev.id); const e2 = { id: ev.id, route: c.route, sources: c.sources, direct: c.direct, ms: ev.ms, ok: ev.ok, err: ev.err }; const f = G.fleet.get(ev.id); if (f) Object.assign(f, { ms: ev.ms, ok: ev.ok, err: ev.err }); G.scene.end(e2); G.recent.unshift(e2); if (G.recent.length > 40) G.recent.pop(); sideSoon(); }
         });
         msg("");
-        $(".b3n", panel).textContent = "你的網站每發出一個請求，就有一輛貨車出發：先到物流中心（Worker），再開去各個倉庫（來源）取貨";
+        $(".b3n", panel).textContent = "即時調度地圖：每個發光點是一趟請求，從你的瀏覽器出發，經 Worker 到各資料來源再回來";
       } else {
         G.scene = TWB3.city(host, Object.assign(o, { pick: c => { if (c && A.openStock) A.openStock(c); }, hover: (r, e) => tipRow(r, e) }));
         feed(); G.scene.replay && G.scene.replay();
         $(".b3n", panel).textContent = "高度＝成交值，顏色＝今日漲跌；點大樓看個股";
       }
-      G.scene.resume();
+      G.scene.resume(); hud(); layersUI();
     } catch (e) { msg("讀不到 3D 畫面（" + String(e && e.message || e) + "）"); return; }
     side();
   }
@@ -128,22 +129,62 @@
   let sideT = 0;
   const sideSoon = () => { if (sideT) return; sideT = setTimeout(() => { sideT = 0; side(); }, 400); };
   const ago = t => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 60 ? s + " 秒前" : Math.round(s / 60) + " 分前"; };
-  function reqRow(r) { return `<li class="${r.ok ? "" : "bad"}"><span class="rt">${esc(r.route)}</span><span class="rm">${r.ok ? r.ms + " ms" : "讀不到"}</span>${r.ok ? "" : `<span class="re">${esc(A.whyOf ? A.whyOf(new Error(r.err || "失敗")) : r.err || "失敗")}</span>`}</li>`; }
+  function trimFleet() { if (G.fleet.size <= 40) return; for (const [id, f] of G.fleet) { if (G.fleet.size <= 40) break; if (f.phase === "done" || f.phase === "bad") G.fleet.delete(id); } }
+  const PH = { out: ["前往", "go"], fetch: ["取貨中", "go"], wait: ["等待回應", "wait"], back: ["回程", "back"], backbad: ["回程（讀不到）", "badgo"], done: ["完成", "ok"], bad: ["讀不到", "bad"] };
+  const initials = r => { const t = String(r || "").replace(/^\/tw\//, "").replace(/[^A-Za-z0-9]/g, " ").trim().split(/\s+/)[0] || "?"; return t.slice(0, 2).toUpperCase(); };
+  const live = f => !(f.phase === "done" || f.phase === "bad");
+  function fleetRow(f) {
+    const [txt, cls] = PH[f.phase] || PH.out, to = f.direct ? [f.direct] : (f.sources || []);
+    const where = f.phase === "out" ? "→ " + (f.direct ? NAME[f.direct] : "Worker") : "→ " + to.map(k => NAME[k] || k).join("、");
+    const chip = f.phase === "done" ? txt + " " + f.ms + " ms" : f.phase === "out" ? txt + " " + (f.direct ? NAME[f.direct] : "Worker") : txt;
+    const why = f.phase === "bad" ? `<span class="fw">${esc(A.whyOf ? A.whyOf(new Error(f.err || "失敗")) : f.err || "失敗")}</span>` : "";
+    return `<li class="b3f ${cls}"><i class="av">${esc(initials(f.route))}</i><span class="ft"><b>${esc(f.route)}</b><span>${esc(where)}</span>${why}</span><span class="st"><i></i>${esc(chip)}</span></li>`;
+  }
   function side() {
     const el = $("#dpBoard .b3side"); if (!el) return;
     if (G.tab === "pipe") {
-      const k = G.sel, st = k && G.scene && G.scene.stat(k);
-      const list = (k && G.scene ? G.scene.log(k) : G.recent).slice(0, 12);
-      const head = k ? `<h4>${esc(NAME[k] || k)}</h4><p class="sub">${st && st.n ? st.n + " 次請求" + (st.ms ? "，平均 " + Math.round(st.ms) + " ms" : "") + (st.bad ? "，失敗 " + st.bad + " 次" : "") : "還沒有請求經過這裡"}</p><button type="button" class="chip b3all">看全部請求</button>` : `<h4>最近的請求</h4><p class="sub">點任一個站，只看經過它的請求</p>`;
-      TWDom.html(el, `${head}<ul class="b3list">${list.length ? list.map(reqRow).join("") : `<li class="sub">等待下一次請求…</li>`}</ul>
-        <p class="sub b3note">貨車載綠色貨箱回來＝讀到資料，紅色貨箱＝讀不到。倉庫的黃燈亮著，表示貨車還在等貨。瀏覽器到 Worker 的時間是實測；Worker 後面接哪些倉庫，是依各路由的程式碼畫出來的，不是逐筆量測。</p>`);
+      const k = G.sel, st = k && G.scene && G.scene.stat(k), all = [...G.fleet.values()].reverse();
+      const mine = k ? all.filter(f => f.direct === k || (f.sources || []).includes(k) || k === "br" || (k === "wk" && !f.direct)) : all;
+      const cnt = { all: mine.length, live: mine.filter(live).length, done: mine.filter(f => f.phase === "done").length, bad: mine.filter(f => f.phase === "bad").length };
+      const pick = mine.filter(f => G.filt === "all" ? 1 : G.filt === "live" ? live(f) : f.phase === G.filt).slice(0, 30);
+      const head = k ? `<div class="b3fh"><h4>${esc(NAME[k] || k)}</h4><button type="button" class="chip b3all">全部</button></div><p class="sub">${st && st.n ? st.n + " 次請求" + (st.ms ? "，平均 " + Math.round(st.ms) + " ms" : "") + (st.bad ? "，失敗 " + st.bad + " 次" : "") : "還沒有請求經過這裡"}</p>`
+        : `<div class="b3fh"><h4>車隊</h4></div><p class="sub">${cnt.live} 趟在路上 · ${cnt.done} 趟完成${cnt.bad ? " · " + cnt.bad + " 趟讀不到" : ""}</p>`;
+      const chips = [["all", "全部"], ["live", "在路上"], ["done", "完成"], ["bad", "讀不到"]].map(([v, t]) => `<button type="button" class="chip b3ff" data-f="${v}" aria-pressed="${G.filt === v}">${t} <b>${cnt[v]}</b></button>`).join("");
+      TWDom.html(el, `${head}<div class="b3fc">${chips}</div><ul class="b3list b3fleet">${pick.length ? pick.map(fleetRow).join("") : `<li class="sub">等待下一趟…</li>`}</ul>
+        <p class="sub b3note">每個發光點是一趟請求：先到 Worker，再分頭去各資料來源，回程變綠＝讀到，變紅＝讀不到。瀏覽器到 Worker 的時間是實測；Worker 後面接哪些來源，是依各路由的程式碼畫出來的，不是逐筆量測。</p>`);
       const b = $(".b3all", el); if (b) b.addEventListener("click", () => { G.sel = null; side(); });
+      $$(".b3ff", el).forEach(x => x.addEventListener("click", () => { G.filt = x.dataset.f; side(); }));
     } else {
       const rows = G.rows || [];
-      TWDom.html(el, `<h4>自選股</h4><p class="sub">${rows.length ? rows.length + " 檔" : "目前沒有自選股"}</p>
-        <ul class="b3list">${rows.map(r => `<li class="${r.ok ? "" : "bad"}"><span class="rt">${esc(r.code + " " + r.name)}</span><span class="rm ${r.ok ? (r.pct > 0 ? "up" : r.pct < 0 ? "down" : "") : ""}">${r.ok ? (r.pct > 0 ? "+" : r.pct < 0 ? "−" : "") + Math.abs(r.pct).toFixed(2) + "%" : "讀不到"}</span></li>`).join("")}</ul>
-        <p class="sub b3note">高度是成交值（價格×成交量），所以量大的股票比較高。拖曳旋轉、滾輪縮放。</p>`);
+      TWDom.html(el, `<div class="b3fh"><h4>自選股</h4></div><p class="sub">${rows.length ? rows.length + " 檔" : "目前沒有自選股"}</p>
+        <ul class="b3list b3fleet">${rows.map(r => { const cls = !r.ok ? "bad" : r.pct > 0 ? "up" : r.pct < 0 ? "down" : ""; return `<li class="b3f ${cls}"><i class="av">${esc(String(r.code).slice(0, 4))}</i><span class="ft"><b>${esc(r.name || r.code)}</b><span>${r.ok ? esc(String(r.price)) + " · 成交 " + TWU.fmt(r.vol, 0) + " 張" : "讀不到行情"}</span></span><span class="st"><i></i>${r.ok ? (r.pct > 0 ? "+" : r.pct < 0 ? "−" : "") + Math.abs(r.pct).toFixed(2) + "%" : "讀不到"}</span></li>`; }).join("")}</ul>
+        <p class="sub b3note">高度是成交值（價格×成交量），所以量大的股票比較高。拖曳旋轉、滾輪縮放、點大樓看個股。</p>`);
     }
+    hud();
+  }
+  /* the card over the map: totals and the last answers as a small line; the layer switches on the right */
+  function spark(h) {
+    if (h.length < 2) return "";
+    const mx = Math.max(100, ...h.map(x => x.ms)), w = 150, hh = 34, pts = h.map((x, i) => [i / (h.length - 1) * w, hh - 3 - x.ms / mx * (hh - 6)]);
+    return `<svg viewBox="0 0 ${w} ${hh}" width="${w}" height="${hh}" class="b3sp" aria-hidden="true"><polyline points="${pts.map(p => p.map(v => v.toFixed(1)).join(",")).join(" ")}"/>${h.map((x, i) => x.ok ? "" : `<circle cx="${pts[i][0].toFixed(1)}" cy="${pts[i][1].toFixed(1)}" r="2.4"/>`).join("")}</svg>`;
+  }
+  function hud() {
+    const el = $("#dpBoard .b3hud"); if (!el) return;
+    if (G.tab === "pipe") {
+      const t = G.scene && G.scene.total ? G.scene.total() : null;
+      if (!t || !t.tot) { TWDom.html(el, `<span class="k">這次開啟後的請求</span><b class="big">0</b><span class="sub">等待第一趟…</span>`); return; }
+      const rate = Math.round(t.ok / t.tot * 100);
+      TWDom.html(el, `<span class="k">這次開啟後的請求</span><b class="big">${t.tot}</b><span class="sub"><span class="${rate < 100 ? "bad" : "ok"}">讀到 ${rate}%</span> · 平均 ${Math.round(t.ms)} ms</span>${spark(t.hist.slice(-24))}`);
+    } else {
+      const rows = (G.rows || []).filter(r => r.ok), up = rows.filter(r => r.pct > 0).length, dn = rows.filter(r => r.pct < 0).length, avg = rows.length ? rows.reduce((a, r) => a + r.pct, 0) / rows.length : 0;
+      TWDom.html(el, `<span class="k">自選股</span><b class="big">${(G.rows || []).length} 檔</b><span class="sub"><span class="up">上漲 ${up}</span> · <span class="down">下跌 ${dn}</span> · 平均 ${avg > 0 ? "+" : avg < 0 ? "−" : ""}${Math.abs(avg).toFixed(2)}%</span>`);
+    }
+  }
+  function layersUI() {
+    const el = $("#dpBoard .b3layers"); if (!el) return;
+    if (G.tab !== "pipe") { TWDom.html(el, ""); return; }
+    TWDom.html(el, [["buildings", "建築"], ["routes", "路線"], ["labels", "標籤"], ["demand", "熱度"]].map(([k, t]) => `<button type="button" class="chip" data-l="${k}" aria-pressed="${!!G.layers[k]}">${t}</button>`).join(""));
+    $$("[data-l]", el).forEach(b => b.addEventListener("click", () => { const k = b.dataset.l; G.layers[k] = !G.layers[k]; b.setAttribute("aria-pressed", String(G.layers[k])); if (G.scene && G.scene.setLayer) G.scene.setLayer(k, G.layers[k]); }));
   }
   function tipAt(html, e) {
     const t = $("#dpBoard .b3tip"), st = $("#dpBoard .b3stage"); if (!t || !st) return;
@@ -169,6 +210,8 @@
       else { G.tok++; teardown(); }   /* leaving the page frees the 3D scene and stops watching requests */
     });
     document.addEventListener("visibilitychange", () => { if (!G.scene) return; if (TWDom.hidden(document) || A.tabNow() !== "dpBoard") G.scene.pause(); else G.scene.resume(); });
+    setInterval(() => { if (G.scene && G.tab === "pipe" && A.tabNow() === "dpBoard") hud(); }, 1000);
+    new MutationObserver(() => { if (G.scene && A.tabNow() === "dpBoard") mount(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });   /* the map follows the theme */
     if (A.tabNow() === "dpBoard") mount();
   }
   if (window.TWDash && window.TWDash.api) init(); else document.addEventListener("twdash:ready", init, { once: true });
