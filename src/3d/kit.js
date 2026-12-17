@@ -121,26 +121,22 @@ export function stage(host, o) {
   S.pause = () => { S.running = false; cancelAnimationFrame(S.raf); };
   S.resize = size;
   /* the view: an angle from the south-east, far enough that all of it fits the stage whatever its shape */
-  S.fit = (hx, hz, az, el) => { const t = Math.tan(cam.fov * Math.PI / 360), d = Math.max(hx * 1.0 / (t * cam.aspect), hz * 1.35 / t) * 1.04; az = az == null ? .62 : az; el = el == null ? .66 : el; cam.position.set(Math.sin(az) * Math.cos(el) * d, Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d); ctl.target.set(0, 0, 0); ctl.maxDistance = d * 1.7; ctl.minDistance = d * .35; };
-  r.domElement.addEventListener("pointerdown", () => { S.touched = true; S.cine(false); });
-  r.domElement.addEventListener("wheel", () => { S.cine(false); }, { passive: true });
-  /* 斜角運鏡: a low camera that circles slowly and leans toward what `focus` returns (a moving courier), until the user takes over */
-  const C = { on: false, az: .55, at: null };
-  S.cine = (on, focus) => {
-    if (focus) C.focus = focus;
-    on = !!on && !calm(); if (on === C.on) return C.on;
-    C.on = on; ctl.autoRotate = false;
-    if (on) { C.az = Math.atan2(cam.position.x - ctl.target.x, cam.position.z - ctl.target.z); C.at = ctl.target.clone(); }
-    else if (!S.touched && S.onSize) S.onSize();
-    if (S.onCine) S.onCine(on);
-    return C.on;
+  S.fit = (hx, hz, az, el) => { const t = Math.tan(cam.fov * Math.PI / 360), d = Math.max(hx * 1.0 / (t * cam.aspect), hz * 1.35 / t) * 1.04; az = az == null ? .62 : az; el = el == null ? .66 : el; const low = cineOn; if (low) el = S.cineEl || .36; const dd = low ? d * (S.cineFar || .56) : d; cam.position.set(Math.sin(az) * Math.cos(el) * dd, Math.sin(el) * dd, Math.cos(az) * Math.cos(el) * dd); ctl.target.set(0, 0, 0); ctl.maxDistance = d * 1.7; ctl.minDistance = d * .35; };
+  r.domElement.addEventListener("pointerdown", () => { S.touched = true; });
+  r.domElement.addEventListener("wheel", () => { S.touched = true; }, { passive: true });
+  /* 運鏡: a low view that stands still; it turns only while the mouse is moving over the scene, the way the mouse goes */
+  let cineOn = false, turn = 0;
+  S.cine = on => {
+    on = !!on && !calm(); if (on === cineOn) return cineOn;
+    cineOn = on; turn = 0; S.touched = false; if (S.onSize) S.onSize();
+    return cineOn;
   };
+  r.domElement.addEventListener("pointermove", e => { if (cineOn && !calm() && e.pointerType === "mouse" && !e.buttons) turn += (e.movementX || 0) * .0035; });
   S.tick.push(dt => {
-    if (!C.on || calm()) return;
-    const f = (C.focus && C.focus()) || { x: 0, z: 0 }, d = ctl.maxDistance / 1.7 * (S.cineFar || .56), el = S.cineEl || .36, k = Math.min(1, dt * 1.1);
-    C.az += dt * .09; C.at.x += (f.x * .7 - C.at.x) * k; C.at.z += (f.z * .7 - C.at.z) * k; C.at.y += (1 - C.at.y) * k;
-    const want = cam.position.clone().set(C.at.x + Math.sin(C.az) * Math.cos(el) * d, C.at.y + Math.sin(el) * d, C.at.z + Math.cos(C.az) * Math.cos(el) * d);
-    ctl.target.lerp(C.at, Math.min(1, dt * 2)); cam.position.lerp(want, Math.min(1, dt * 1.6));
+    if (Math.abs(turn) < 1e-4) { turn = 0; return; }
+    const a = turn * Math.min(1, dt * 8); turn -= a;
+    const x = cam.position.x - ctl.target.x, z = cam.position.z - ctl.target.z, c = Math.cos(a), n = Math.sin(a);
+    cam.position.x = ctl.target.x + x * c + z * n; cam.position.z = ctl.target.z + z * c - x * n;
   });
   let rq = 0; const ro = window.ResizeObserver ? new ResizeObserver(() => { if (rq) return; rq = requestAnimationFrame(() => { rq = 0; if (S.running && !S.disposed && (Math.abs(host.clientWidth - S.w) > 1 || Math.abs(host.clientHeight - S.h) > 1)) size(); }); }) : null; if (ro) ro.observe(host);
   S.dispose = () => { S.disposed = true; S.pause(); if (ro) ro.disconnect(); ctl.dispose(); scene.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) (Array.isArray(x.material) ? x.material : [x.material]).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); }); comp.dispose(); if (scene.environment) scene.environment.dispose(); r.dispose(); if (r.domElement.parentNode) r.domElement.parentNode.removeChild(r.domElement); };

@@ -78,7 +78,6 @@
 
   function teardown() {
     if (G.stop) { G.stop(); G.stop = null; }
-    if (G.ac) { G.ac.abort(); G.ac = null; }
     clearTimeout(G.timer); if (G.scene) { G.scene.dispose(); G.scene = null; }
     const h = $("#dpBoard .b3host"); if (h) TWDom.html(h, "");
     const g = $("#dpBoard .b3tags"); if (g) { g._key = ""; TWDom.html(g, ""); }
@@ -108,7 +107,6 @@
         $(".b3n", panel).textContent = "高度＝成交值，顏色＝今日漲跌；點大樓看個股";
       }
       G.scene.resume(); if (G.cine) G.scene.cine(true); hud(); layersUI(); extras();
-      host.addEventListener("pointerdown", stopCine, { signal: (G.ac = new AbortController()).signal }); host.addEventListener("wheel", stopCine, { signal: G.ac.signal, passive: true });
     } catch (e) { msg("讀不到 3D 畫面（" + String(e && e.message || e) + "）"); return; }
     side();
   }
@@ -214,7 +212,6 @@
     if (why) { box._key = null; TWDom.html(box, `<p class="sub b3wait">${esc(why)}</p>`); }
     else TWB3Cards.cards(box, d.cards);
   }
-  function stopCine() { if (!G.cine) return; G.cine = false; const b = $("#dpBoard [data-cine]"); if (b) b.setAttribute("aria-pressed", "false"); }
   /* the card over the map: totals and the last answers as a small line; the layer switches on the right */
   function spark(h) {
     if (h.length < 2) return "";
