@@ -11,7 +11,7 @@ const SPOT = []; BLOCKS.forEach(([x, z]) => [[-2.2, -1.8], [2.2, -1.8], [-2.2, 1
 
 export function city(host, o) {
   const S = stage(host, o), L = S.look, K = () => (o.speed ? o.speed() : 1), RISE = () => 1.5 * K();
-  S.ctl.autoRotate = !S.calm(); S.ctl.autoRotateSpeed = .3;
+  let cineOn = false; S.ctl.autoRotate = false; S.cineFar = .9; S.cineEl = .5;
   const root = new Group(); S.scene.add(root);
   const C = () => ({ up: tok("--color-up", 0xff5a4e), down: tok("--color-down", 0x3fc47d), flat: tok("--color-muted", 0x8a929b), cool: tok("--color-cool", 0x6fa8ff) });
   let M = null, nKey = -1; const blocks = new Map(), traffic = [], R = rng(3);
@@ -20,9 +20,10 @@ export function city(host, o) {
     M = base(root, L, { seed: 5, clear: SPOT.slice(0, Math.max(1, n)).map(([x, z]) => [x, z, 1.45]), tall: (x, z) => 1.2 + 1.2 * Math.exp(-(x * x + (z - 9) * (z - 9)) / 300) }); M.grow(1);
     const used = SPOT.slice(0, Math.max(1, n)), xs = used.map(p => p[0]), zs = used.map(p => p[1]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2;
     S.view = [cx, cz, (Math.max(...xs) - Math.min(...xs)) / 2 + 9, (Math.max(...zs) - Math.min(...zs)) / 2 + 8];
-    if (!S.touched) { S.fit(S.view[2], S.view[3], .55, .62); S.cam.position.x += cx; S.cam.position.z += cz; S.ctl.target.set(cx, 1.8, cz); }
+    if (!S.touched && !cineOn) { S.fit(S.view[2], S.view[3], .55, .62); S.cam.position.x += cx; S.cam.position.z += cz; S.ctl.target.set(cx, 1.8, cz); }
   }
-  S.onSize = () => { if (S.view && !S.touched) { const [cx, cz, hx, hz] = S.view; S.fit(hx, hz, .55, .62); S.cam.position.x += cx; S.cam.position.z += cz; S.ctl.target.set(cx, 1.8, cz); } };
+  S.onCine = on => { cineOn = on; };
+  S.onSize = () => { if (S.view && !S.touched && !cineOn) { const [cx, cz, hx, hz] = S.view; S.fit(hx, hz, .55, .62); S.cam.position.x += cx; S.cam.position.z += cz; S.ctl.target.set(cx, 1.8, cz); } };
   /* a little traffic on the avenues */
   const I = []; COLS.forEach(x => ROWS.forEach(z => I.push([x, z])));
   const trip = c => { const a = c.to || I[Math.floor(R() * I.length)], b = I[Math.floor(R() * I.length)]; c.to = b; return lpath(a, b); };
@@ -62,5 +63,6 @@ export function city(host, o) {
   });
   pointer(S, host, ray => { const h = ray.intersectObjects([...blocks.values()].map(b => b.body), false)[0]; return h ? h.object.userData.code : null; },
     (c, e) => o.hover && o.hover(c ? blocks.get(c).row : null, e), c => o.pick && o.pick(c));
-  return { set, pause: S.pause, resume: S.resume, resize: S.resize, dispose: S.dispose, replay: () => { const now = performance.now(); blocks.forEach(b => { b.born = now; b.h = 0; }); } };
+  const cine = on => S.cine(on, () => (S.view ? { x: S.view[0], z: S.view[1] } : null));
+  return { set, cine, pause: S.pause, resume: S.resume, resize: S.resize, dispose: S.dispose, replay: () => { const now = performance.now(); blocks.forEach(b => { b.born = now; b.h = 0; }); } };
 }

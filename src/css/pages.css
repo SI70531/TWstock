@@ -684,6 +684,32 @@ body.idle-on #dpOverview .wd .wdcell .spax { flex: none; margin-top: 4px; }
 .b3layers .chip { transition: background .2s, color .2s, border-color .2s, transform .12s; }
 .b3layers .chip[aria-pressed="true"] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-paper, #111); }
 .b3layers .chip:active { transform: scale(.96); }
+.b3tags { position: absolute; z-index: 2; left: 14px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 8px; max-width: 70%; pointer-events: none; }
+.b3tag { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 99px; border: 1px solid var(--color-rule-2); background: color-mix(in oklab, var(--color-paper-2) 82%, transparent); backdrop-filter: blur(8px); font-size: .84rem; font-variant-numeric: tabular-nums; color: var(--color-ink); animation: b3in .4s ease-out both; }
+.b3tag i { width: 7px; height: 7px; border-radius: 50%; background: var(--color-cool); }
+.b3tag.acc i { background: var(--color-accent); animation: b3blink 1.2s infinite; } .b3tag.ok i { background: var(--color-ok); } .b3tag.bad i { background: var(--color-bad); } .b3tag.up i { background: var(--color-up); } .b3tag.down i { background: var(--color-down); }
+.b3cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--space-md); margin-top: var(--space-md); }
+.b3wait { grid-column: 1 / -1; margin: 0; text-align: center; }
+.b3c4 { display: flex; flex-direction: column; gap: 4px; margin: 0; min-width: 0; }
+.b3c4 .k { font-size: .78rem; color: var(--color-muted); letter-spacing: .04em; } .b3c4 .b3num { font-size: 1.9rem; line-height: 1.15; font-variant-numeric: tabular-nums; } .b3c4 .sub { font-size: .8rem; margin: 0; }
+.b3line { width: 100%; height: 90px; margin-top: auto; overflow: hidden; }
+.b3line g { transition: transform 1.5s cubic-bezier(.22, 1, .36, 1); }
+.b3line polyline { fill: none; stroke: var(--color-accent); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; opacity: 0; }
+.b3c4.on .b3line polyline { opacity: 1; animation: b3wipe 1.5s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes b3wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.b3bars { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; height: 90px; margin-top: auto; }
+.b3bars > div { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 3px; text-align: center; }
+.b3bars span { display: flex; align-items: flex-end; } .b3bars i { display: block; width: 100%; height: 0; border-radius: 4px 4px 0 0; background: var(--color-accent); transition: height 1.5s cubic-bezier(.22, 1, .36, 1); }
+.b3bars em, .b3rank em { font-style: normal; font-size: .72rem; color: var(--color-muted); white-space: nowrap; }
+.b3c4 svg.b3ring { width: 96px; height: 96px; flex: none; align-self: center; margin: auto auto 0; transform: rotate(-90deg); }
+.b3ring circle { fill: none; stroke-width: 5; } .b3ring .bg { stroke: var(--color-rule-2); } .b3ring .fg { stroke: var(--color-accent); stroke-dasharray: 0 100; transition: stroke-dasharray 1.5s cubic-bezier(.22, 1, .36, 1); }
+.b3rank { list-style: none; margin: auto 0 0; padding: 0; display: grid; gap: 6px; }
+.b3rank li { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) auto; gap: 8px; align-items: center; } .b3rank em { overflow: hidden; text-overflow: ellipsis; }
+.b3rank span { height: 7px; border-radius: 9px; background: var(--color-rule); overflow: hidden; } .b3rank i { display: block; height: 100%; width: 0; background: var(--color-accent); transition: width 1.5s cubic-bezier(.22, 1, .36, 1); }
+.b3rank b { font-size: .76rem; font-variant-numeric: tabular-nums; font-weight: 600; }
+.b3bars i.up, .b3rank i.up { background: var(--color-up); } .b3bars i.down, .b3rank i.down { background: var(--color-down); }
+.b3c4.cut *, .b3c4.cut { transition: none !important; }
+@media (max-width: 900px) { .b3tags { bottom: 54px; left: 10px; max-width: 95%; gap: 6px; } .b3tag { font-size: .76rem; padding: 4px 9px; } }
 .b3fh { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .b3fc { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
 .b3fc .chip[aria-pressed="true"] { background: var(--color-ink); color: var(--color-paper-2); border-color: var(--color-ink); }

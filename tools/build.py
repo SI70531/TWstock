@@ -17,7 +17,7 @@ JS = ["js/core/util.js", "js/core/i18n.js", "js/core/indicators.js",       # no 
       "js/app/main/",                                     # the dashboard core, in parts that share one scope: data, tabs, list, stock page; exposes window.TWDash.api
       "js/ux/shell/", "js/ux/interact/", "js/ux/data-states.js", "js/core/url.js",   # layers over the whole site
       "js/pages/stock-deep.js", "js/pages/markets.js", "js/pages/extras/", "js/pages/tools/",
-      "js/pages/menus/", "js/pages/globe.js", "js/pages/board3d.js"]
+      "js/pages/menus/", "js/pages/globe.js", "js/pages/board3d-cards.js", "js/pages/board3d.js"]
 
 
 def rd(p):

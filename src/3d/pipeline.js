@@ -11,7 +11,7 @@ const TAG = { wk: "WORKER", br: "YOU", kv: "CACHE", twse: "TWSE", tpex: "TPEX", 
 
 export function pipeline(host, o) {
   const S = stage(host, o), L = S.look, K = () => (o.speed ? o.speed() : 1);
-  S.onSize = () => { if (!S.touched) S.fit(31, 21, .5, .72); }; S.onSize();
+  let cineOn = false; S.onSize = () => { if (!S.touched && !cineOn) S.fit(31, 21, .5, .72); }; S.onSize();
   const C = { acc: tok("--color-accent", 0xc6f24e), ok: tok("--color-ok", 0x5fd38a), bad: tok("--color-bad", 0xff6b5e), cool: tok("--color-cool", 0x6fa8ff) };
   const root = new Group(); S.scene.add(root);
   const clear = Object.values(AT).map(([x, z]) => [x, z, 3.2]);
@@ -93,6 +93,9 @@ export function pipeline(host, o) {
   layer.on = { buildings: true, routes: true, labels: true, demand: false };
   const setLayer = (k, on) => { layer.on[k] = on; if (k === "buildings") layer.buildings.forEach(m => { m.visible = on; }); if (k === "routes") { layer.routes.visible = on; cs.forEach(c => { c.trail.visible = on; }); } if (k === "labels") layer.labels.forEach(m => { m.visible = on; }); };
   pointer(S, host, ray => { const h = ray.intersectObjects(pick, false)[0]; return h ? h.object.userData.key : null; }, (k, e) => o.hover && o.hover(k, e), k => o.pick && o.pick(k));
-  return { nodes, start, end, setLayer, layers: () => Object.assign({}, layer.on), total: () => stat, pause: S.pause, resume: S.resume, resize: S.resize, dispose: S.dispose, log: k => (nodes[k] ? nodes[k].log : []), stat: k => nodes[k] };
+  S.onCine = on => { cineOn = on; };
+  /* the camera follows the newest courier still on the road */
+  const cine = on => S.cine(on, () => { for (let i = cs.length - 1; i >= 0; i--) if (!cs[i].done) return cs[i].dot.position; return null; });
+  return { nodes, start, end, setLayer, cine, layers: () => Object.assign({}, layer.on), total: () => stat, pause: S.pause, resume: S.resume, resize: S.resize, dispose: S.dispose, log: k => (nodes[k] ? nodes[k].log : []), stat: k => nodes[k] };
 }
 const css = h => "#" + h.toString(16).padStart(6, "0");

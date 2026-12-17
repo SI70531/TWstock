@@ -25,7 +25,7 @@
     margin: ["twse"], margintop: ["twse"], sectorhist: ["twse"], pe: ["twse"], open: ["twse"], instrank: ["twse"], daytrade: ["twse"], lending: ["twse"], qfii: ["twse"],
     holders: ["tdcc"],
   };
-  const G = { fleet: new Map(), filt: "all", layers: { buildings: true, routes: true, labels: true, demand: false }, tab: "pipe", S: null, scene: null, stop: null, tok: 0, lib: null, rows: [], timer: 0, sel: null, recent: [] };
+  const G = { fleet: new Map(), filt: "all", layers: { buildings: true, routes: true, labels: true, demand: false }, cine: true, tab: "pipe", S: null, scene: null, stop: null, tok: 0, lib: null, rows: [], timer: 0, sel: null, recent: [] };
   let W = "";
 
   /* ---------- what a request is ---------- */
@@ -47,8 +47,8 @@
   function build(panel) {
     TWDom.html(panel, `<div class="dcard b3head"><div class="gbh1"><h3>3D 看板</h3><span class="sub b3n"></span></div>
       <div class="gbctl"><div class="hmseg b3c" role="group" aria-label="3D 內容"><button type="button" data-b="pipe" aria-pressed="true">資料管線</button><button type="button" data-b="city" aria-pressed="false">自選股大樓</button><i></i></div></div></div>
-      <div class="b3grid"><div class="dcard b3stage"><div class="b3host"></div><div class="b3hud"></div><div class="b3layers" role="group" aria-label="圖層"></div><div class="b3tip" hidden></div><p class="sub b3msg">讀取中…</p></div>
-      <div class="dcard b3side"></div></div>`);
+      <div class="b3grid"><div class="dcard b3stage"><div class="b3host"></div><div class="b3hud"></div><div class="b3layers" role="group" aria-label="圖層"></div><div class="b3tags" aria-live="off"></div><div class="b3tip" hidden></div><p class="sub b3msg">讀取中…</p></div>
+      <div class="dcard b3side"></div></div><div class="b3cards"></div>`);
     const seg = $(".b3c", panel);
     seg.addEventListener("click", e => { const b = e.target.closest("[data-b]"); if (!b || b.dataset.b === G.tab) return; go(b.dataset.b); });
     requestAnimationFrame(() => A.segMark && A.segMark(seg));
@@ -78,8 +78,11 @@
 
   function teardown() {
     if (G.stop) { G.stop(); G.stop = null; }
+    if (G.ac) { G.ac.abort(); G.ac = null; }
     clearTimeout(G.timer); if (G.scene) { G.scene.dispose(); G.scene = null; }
     const h = $("#dpBoard .b3host"); if (h) TWDom.html(h, "");
+    const g = $("#dpBoard .b3tags"); if (g) { g._key = ""; TWDom.html(g, ""); }
+    const c = $("#dpBoard .b3cards"); if (c) { c._key = null; TWDom.html(c, ""); }
   }
   async function mount() {
     const panel = $("#dpBoard"), host = panel && $(".b3host", panel); if (!host) return;
@@ -104,7 +107,8 @@
         feed(); G.scene.replay && G.scene.replay();
         $(".b3n", panel).textContent = "高度＝成交值，顏色＝今日漲跌；點大樓看個股";
       }
-      G.scene.resume(); hud(); layersUI();
+      G.scene.resume(); if (G.cine) G.scene.cine(true); hud(); layersUI(); extras();
+      host.addEventListener("pointerdown", stopCine, { signal: (G.ac = new AbortController()).signal }); host.addEventListener("wheel", stopCine, { signal: G.ac.signal, passive: true });
     } catch (e) { msg("讀不到 3D 畫面（" + String(e && e.message || e) + "）"); return; }
     side();
   }
@@ -162,6 +166,55 @@
     }
     hud();
   }
+  /* ---------- data cards and floating tags ---------- */
+  const money = v => v >= 1e8 ? (v / 1e8).toFixed(1) + " 億" : TWU.fmt(v / 1e4, 0) + " 萬";
+  const signed = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(2) + "%";
+  function pipeData() {
+    const t = G.scene && G.scene.total ? G.scene.total() : null;
+    const going = [...G.fleet.values()].filter(live).length;
+    const tags = [{ id: "live", text: going + " 趟在路上", cls: "acc" }];
+    if (!t || !t.tot) return { tags, cards: null };
+    const rate = t.ok / t.tot * 100, hist = t.hist.slice(-24);
+    const edges = [[200, "<0.2s"], [500, "<0.5s"], [1000, "<1s"], [2000, "<2s"], [Infinity, "≥2s"]];
+    const dist = edges.map(([hi, label], i) => { const lo = i ? edges[i - 1][0] : 0, n = t.hist.filter(x => x.ms >= lo && x.ms < hi).length; return { label, v: n, tip: label + "：" + n + " 次" }; });
+    const src = SRC.map(s => ({ label: s.name, v: (G.scene.stat(s.key) || {}).n || 0 })).filter(s => s.v).sort((a, b) => b.v - a.v).slice(0, 4).map(s => ({ label: s.label, v: s.v, text: s.v + " 次" }));
+    tags.push({ id: "ms", text: "平均 " + Math.round(t.ms) + " ms" }, { id: "ok", text: "讀到 " + Math.round(rate) + "%", cls: rate < 100 ? "bad" : "ok" });
+    const cards = [
+      { id: "req", title: "請求次數", big: { v: t.tot }, note: "回應時間走勢", viz: { type: "line", v: hist.map(x => x.ms), seq: t.tot } },
+      { id: "ms", title: "平均回應", big: { v: Math.round(t.ms), unit: " ms" }, note: "最近 " + t.hist.length + " 次的分布", viz: { type: "bars", v: dist } },
+      { id: "ok", title: "讀到率", big: { v: Math.round(rate), unit: "%" }, note: t.ok + " 次讀到 · " + (t.tot - t.ok) + " 次讀不到", viz: { type: "ring", v: rate } },
+    ];
+    if (src.length) cards.push({ id: "src", title: "資料來源", big: { v: src.length, unit: " 個" }, note: "請求最多的來源", viz: { type: "rank", v: src } });
+    return { tags, cards };
+  }
+  function cityData() {
+    const rows = (G.rows || []).filter(r => r.ok);
+    if (!rows.length) return { tags: [], cards: null };
+    const up = rows.filter(r => r.pct > 0).length, dn = rows.filter(r => r.pct < 0).length, avg = rows.reduce((a, r) => a + r.pct, 0) / rows.length;
+    const total = rows.reduce((a, r) => a + r.val, 0), top = rows.slice().sort((a, b) => b.val - a.val), big = rows.slice().sort((a, b) => b.pct - a.pct)[0];
+    const edges = [[-3, "≤−3%"], [-1, "−3~−1"], [1, "±1%"], [3, "1~3"], [Infinity, "≥3%"]];
+    const bin = p => p <= -3 ? 0 : p < -1 ? 1 : p <= 1 ? 2 : p < 3 ? 3 : 4;
+    const dist = edges.map(([, label], i) => { const n = rows.filter(r => bin(r.pct) === i).length; return { label, v: n, cls: i < 2 ? "down" : i > 2 ? "up" : "", tip: label + "：" + n + " 檔" }; });
+    return {
+      tags: [{ id: "up", text: "上漲 " + up, cls: "up" }, { id: "down", text: "下跌 " + dn, cls: "down" }, { id: "big", text: big.name + " " + signed(big.pct), cls: big.pct > 0 ? "up" : big.pct < 0 ? "down" : "" }],
+      cards: [
+        { id: "val", title: "自選股成交值", big: { v: total / 1e8, dec: 1, unit: " 億" }, note: "成交值最高的 4 檔", viz: { type: "rank", v: top.slice(0, 4).map(r => ({ label: r.name || r.code, v: r.val, text: money(r.val) })) } },
+        { id: "avg", title: "平均漲跌", big: { v: avg, dec: 2, unit: "%", sign: 1 }, note: rows.length + " 檔的分布", viz: { type: "bars", v: dist } },
+        { id: "upr", title: "上漲比例", big: { v: Math.round(up / rows.length * 100), unit: "%" }, note: up + " 漲 · " + dn + " 跌 · " + (rows.length - up - dn) + " 平", viz: { type: "ring", v: up / rows.length * 100 } },
+        { id: "mv", title: "最大漲跌幅", big: { v: Math.max(...rows.map(r => Math.abs(r.pct))), dec: 2, unit: "%" }, note: "幅度最大的 4 檔", viz: { type: "rank", v: rows.slice().sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct)).slice(0, 4).map(r => ({ label: r.name || r.code, v: Math.abs(r.pct), text: signed(r.pct), cls: r.pct > 0 ? "up" : r.pct < 0 ? "down" : "" })) } },
+      ],
+    };
+  }
+  function extras() {
+    const panel = $("#dpBoard"); if (!panel || !window.TWB3Cards || !G.scene) return;
+    const d = G.tab === "pipe" ? pipeData() : cityData(), box = $(".b3cards", panel);
+    TWB3Cards.tags($(".b3tags", panel), d.tags);
+    /* nothing to chart: say why instead of 讀取中 */
+    const why = !d.cards && G.tab === "city" ? (!A.watch().length ? "自選股是空的" : A.DB.failed || A.DB.err || A.DB.list.length ? "讀不到行情" + (A.DB.err ? "（" + A.DB.err + "）" : "") : "") : "";
+    if (why) { box._key = null; TWDom.html(box, `<p class="sub b3wait">${esc(why)}</p>`); }
+    else TWB3Cards.cards(box, d.cards);
+  }
+  function stopCine() { if (!G.cine) return; G.cine = false; const b = $("#dpBoard [data-cine]"); if (b) b.setAttribute("aria-pressed", "false"); }
   /* the card over the map: totals and the last answers as a small line; the layer switches on the right */
   function spark(h) {
     if (h.length < 2) return "";
@@ -169,6 +222,7 @@
     return `<svg viewBox="0 0 ${w} ${hh}" width="${w}" height="${hh}" class="b3sp" aria-hidden="true"><polyline points="${pts.map(p => p.map(v => v.toFixed(1)).join(",")).join(" ")}"/>${h.map((x, i) => x.ok ? "" : `<circle cx="${pts[i][0].toFixed(1)}" cy="${pts[i][1].toFixed(1)}" r="2.4"/>`).join("")}</svg>`;
   }
   function hud() {
+    extras();
     const el = $("#dpBoard .b3hud"); if (!el) return;
     if (G.tab === "pipe") {
       const t = G.scene && G.scene.total ? G.scene.total() : null;
@@ -182,9 +236,10 @@
   }
   function layersUI() {
     const el = $("#dpBoard .b3layers"); if (!el) return;
-    if (G.tab !== "pipe") { TWDom.html(el, ""); return; }
-    TWDom.html(el, [["buildings", "建築"], ["routes", "路線"], ["labels", "標籤"], ["demand", "熱度"]].map(([k, t]) => `<button type="button" class="chip" data-l="${k}" aria-pressed="${!!G.layers[k]}">${t}</button>`).join(""));
+    const layers = G.tab === "pipe" ? [["buildings", "建築"], ["routes", "路線"], ["labels", "標籤"], ["demand", "熱度"]] : [];
+    TWDom.html(el, `<button type="button" class="chip" data-cine aria-pressed="${G.cine && !(window.TWSet && TWSet.calm())}">運鏡</button>` + layers.map(([k, t]) => `<button type="button" class="chip" data-l="${k}" aria-pressed="${!!G.layers[k]}">${t}</button>`).join(""));
     $$("[data-l]", el).forEach(b => b.addEventListener("click", () => { const k = b.dataset.l; G.layers[k] = !G.layers[k]; b.setAttribute("aria-pressed", String(G.layers[k])); if (G.scene && G.scene.setLayer) G.scene.setLayer(k, G.layers[k]); }));
+    $("[data-cine]", el).addEventListener("click", e => { G.cine = !G.cine; e.currentTarget.setAttribute("aria-pressed", String(G.cine)); if (G.scene) G.scene.cine(G.cine); });
   }
   function tipAt(html, e) {
     const t = $("#dpBoard .b3tip"), st = $("#dpBoard .b3stage"); if (!t || !st) return;
@@ -210,7 +265,7 @@
       else { G.tok++; teardown(); }   /* leaving the page frees the 3D scene and stops watching requests */
     });
     document.addEventListener("visibilitychange", () => { if (!G.scene) return; if (TWDom.hidden(document) || A.tabNow() !== "dpBoard") G.scene.pause(); else G.scene.resume(); });
-    setInterval(() => { if (G.scene && G.tab === "pipe" && A.tabNow() === "dpBoard") hud(); }, 1000);
+    setInterval(() => { if (G.scene && A.tabNow() === "dpBoard") hud(); }, 1000);
     new MutationObserver(() => { if (G.scene && A.tabNow() === "dpBoard") mount(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });   /* the map follows the theme */
     if (A.tabNow() === "dpBoard") mount();
   }

@@ -122,7 +122,26 @@ export function stage(host, o) {
   S.resize = size;
   /* the view: an angle from the south-east, far enough that all of it fits the stage whatever its shape */
   S.fit = (hx, hz, az, el) => { const t = Math.tan(cam.fov * Math.PI / 360), d = Math.max(hx * 1.0 / (t * cam.aspect), hz * 1.35 / t) * 1.04; az = az == null ? .62 : az; el = el == null ? .66 : el; cam.position.set(Math.sin(az) * Math.cos(el) * d, Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d); ctl.target.set(0, 0, 0); ctl.maxDistance = d * 1.7; ctl.minDistance = d * .35; };
-  r.domElement.addEventListener("pointerdown", () => { S.touched = true; });
+  r.domElement.addEventListener("pointerdown", () => { S.touched = true; S.cine(false); });
+  r.domElement.addEventListener("wheel", () => { S.cine(false); }, { passive: true });
+  /* 斜角運鏡: a low camera that circles slowly and leans toward what `focus` returns (a moving courier), until the user takes over */
+  const C = { on: false, az: .55, at: null };
+  S.cine = (on, focus) => {
+    if (focus) C.focus = focus;
+    on = !!on && !calm(); if (on === C.on) return C.on;
+    C.on = on; ctl.autoRotate = false;
+    if (on) { C.az = Math.atan2(cam.position.x - ctl.target.x, cam.position.z - ctl.target.z); C.at = ctl.target.clone(); }
+    else if (!S.touched && S.onSize) S.onSize();
+    if (S.onCine) S.onCine(on);
+    return C.on;
+  };
+  S.tick.push(dt => {
+    if (!C.on || calm()) return;
+    const f = (C.focus && C.focus()) || { x: 0, z: 0 }, d = ctl.maxDistance / 1.7 * (S.cineFar || .56), el = S.cineEl || .36, k = Math.min(1, dt * 1.1);
+    C.az += dt * .09; C.at.x += (f.x * .7 - C.at.x) * k; C.at.z += (f.z * .7 - C.at.z) * k; C.at.y += (1 - C.at.y) * k;
+    const want = cam.position.clone().set(C.at.x + Math.sin(C.az) * Math.cos(el) * d, C.at.y + Math.sin(el) * d, C.at.z + Math.cos(C.az) * Math.cos(el) * d);
+    ctl.target.lerp(C.at, Math.min(1, dt * 2)); cam.position.lerp(want, Math.min(1, dt * 1.6));
+  });
   let rq = 0; const ro = window.ResizeObserver ? new ResizeObserver(() => { if (rq) return; rq = requestAnimationFrame(() => { rq = 0; if (S.running && !S.disposed && (Math.abs(host.clientWidth - S.w) > 1 || Math.abs(host.clientHeight - S.h) > 1)) size(); }); }) : null; if (ro) ro.observe(host);
   S.dispose = () => { S.disposed = true; S.pause(); if (ro) ro.disconnect(); ctl.dispose(); scene.traverse(x => { if (x.geometry) x.geometry.dispose(); if (x.material) (Array.isArray(x.material) ? x.material : [x.material]).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); }); comp.dispose(); if (scene.environment) scene.environment.dispose(); r.dispose(); if (r.domElement.parentNode) r.domElement.parentNode.removeChild(r.domElement); };
   size();
