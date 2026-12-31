@@ -8,6 +8,12 @@ const env = { DAILY: ns(Daily), GUARD: ns(Guard) };
 const ORIGIN = "https://si70531.github.io";
 const call = (path, init = {}, origin = ORIGIN) => worker.fetch(new Request("https://w.example" + path, { ...init, headers: { ...(origin ? { Origin: origin } : {}), ...(init.headers || {}) } }), env, { waitUntil() {} });
 let fail = 0;
+{ const { nextOpenDay, nextDays, loadHolidays } = await import("../tools/worker/notes.js"); const f0 = globalThis.fetch; globalThis.fetch = async () => { throw new Error("offline"); };
+  await loadHolidays(); globalThis.fetch = f0;
+  const tt = async (n, fn) => { try { await fn(); console.log("ok   " + n); } catch (e) { fail++; console.log("FAIL " + n + " - " + e.message); } };
+  const same = (a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(JSON.stringify(a) + " != " + JSON.stringify(b)); };
+  await tt("the session after Thursday 2026-12-31 is Monday 2027-01-04, not New Year's Day", async () => { same(nextOpenDay(new Date("2026-12-31T05:10:00Z")), "2027-01-04"); same(nextDays("2026-12-30", 3), ["12/31", "1/4", "1/5"]); });
+}
 const t = async (name, fn) => { try { await fn(); console.log("ok   " + name); } catch (e) { fail++; console.log("FAIL " + name + " - " + (e && e.message)); } };
 const eq = (a, b, m) => { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error(`${m || "expected"}: ${JSON.stringify(a)} != ${JSON.stringify(b)}`); };
 

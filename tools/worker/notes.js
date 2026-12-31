@@ -4,6 +4,20 @@ import { lineSend } from "./line.js";
 import { IDX_STEP, PM_FIXED, PM_SYMS, STK_STEP, WD, hesc, tgOn, twClip, twDayReport, twFlags, twFut, twHeadlines, twInstDay, twMis, twNum, twSession, twYahoo, twYahooTW } from "./data.js";
 import { pmStore } from "./do.js";
 
+/* Taiwan exchange holidays (TWSE schedule). New Year's Day is always in the set, so it holds even when TWSE cannot be read. */
+const HOL = new Set();
+export async function loadHolidays() {
+  const y = new Date(Date.now() + 8 * 3600e3).getUTCFullYear();
+  [y, y + 1].forEach(yr => HOL.add(yr + "-01-01"));
+  await Promise.all([y, y + 1].map(yr => twCached("twhol" + yr, 6 * 3600e3, async () => {
+    const j = await (await twFetch("https://www.twse.com.tw/rwd/zh/holidaySchedule/holidaySchedule?response=json&queryYear=" + yr, { headers: { "User-Agent": TW_UA, Accept: "application/json" } })).json();
+    const p2 = v => String(v).padStart(2, "0");
+    (j.data || []).forEach(r => { const c = String(r[0]), a = c.match(/(\d{4})-(\d{2})-(\d{2})/), b = c.match(/(\d{2,3})年(\d{1,2})月(\d{1,2})日/), d = a ? c.slice(0, 10) : b ? (+b[1] + 1911) + "-" + p2(b[2]) + "-" + p2(b[3]) : ""; if (d && !/開始交易|最後交易/.test(String(r[1] || ""))) HOL.add(d); });
+    return 1;
+  }).catch(() => 0)));
+}
+const trades = t => t.getUTCDay() % 6 !== 0 && !HOL.has(t.toISOString().slice(0, 10));
+
 
 /* night-session TAIEX futures (MarketType "1"), or the futures exchange's after-hours daily report */
 export async function pmNight() {
@@ -88,12 +102,12 @@ mid
 list(news, x => "- " + (x.at ? new Date(x.at + 8 * 3600e3).toISOString().slice(5, 16).replace("T", " ") : "") + " " + x.t + (x.src ? "（" + x.src + "）" : "")),
   ].join("\n");
 }
-/* the next n weekdays after a date (exchange holidays are not known here) */
-export function nextDays(day, n) { const out = []; let t = new Date(day + "T00:00:00Z"); while (out.length < n) { t = new Date(t.getTime() + 864e5); if (t.getUTCDay() % 6) out.push((t.getUTCMonth() + 1) + "/" + t.getUTCDate()); } return out; }
-/* the next Taiwan session to open: today before 09:00 on a weekday, otherwise the next weekday (exchange holidays are not known here) */
+/* the next n trading days after a date (weekends and exchange holidays skipped) */
+export function nextDays(day, n) { const out = []; let t = new Date(day + "T00:00:00Z"); while (out.length < n) { t = new Date(t.getTime() + 864e5); if (trades(t)) out.push((t.getUTCMonth() + 1) + "/" + t.getUTCDate()); } return out; }
+/* the next Taiwan session to open: today before 09:00 on a trading day, otherwise the next trading day */
 export function nextOpenDay(now) {
   let t = new Date(now.getTime() + 8 * 3600e3);
-  if (!(t.getUTCDay() >= 1 && t.getUTCDay() <= 5 && t.getUTCHours() < 9)) { t = new Date(t.getTime() + 864e5); while (t.getUTCDay() === 0 || t.getUTCDay() === 6) t = new Date(t.getTime() + 864e5); }
+  if (!(trades(t) && t.getUTCHours() < 9)) { t = new Date(t.getTime() + 864e5); while (!trades(t)) t = new Date(t.getTime() + 864e5); }
   return t.toISOString().slice(0, 10);
 }
 export async function pmCandidates(env) {
@@ -155,6 +169,7 @@ export function pmAnchor(night, world) {
 }
 export async function premarket(env, notify, isMid) {
   if (!env.GEMINI_KEY) return { error: "no GEMINI_KEY" };
+  await loadHolidays();
   /* the midday note calls the session after today's: tomorrow, or Monday after a Friday */
   const day = isMid ? nextOpenDay(new Date(Date.now() + 864e5 - (Date.now() + 8 * 3600e3) % 864e5)) : nextOpenDay(new Date()), madeAt = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 16).replace("T", " ");
   const [night, world, inst, n1, n2, n3, cands, n4] = await Promise.all([

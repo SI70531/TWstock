@@ -45,7 +45,7 @@ async function aiGuard(env, ip, acct) {
 const aiFull = (acct, q) => acct ? (q.day ? "這個帳號今天的分析次數用完了（每天 " + q.lim + " 次，台灣時間下午 4 點重置，夏令時間是 3 點）" : "這個帳號這一小時的分析次數用完了，晚點再按一次") : "Limit reached for this connection; try again later";
 import { twAnnouncements, twClip, twHeadlines } from "./data.js";
 import { guard, pmStore } from "./do.js";
-import { nextDays } from "./notes.js";
+import { loadHolidays, nextDays } from "./notes.js";
 
 
 export function twPrompt(code, name, facts, news, ann, world) {
@@ -118,6 +118,7 @@ export async function twAnalyze(env, who, ip, bodyText, json, fail, acct) {
     twAnnouncements(code).catch(() => []),
     twCached("world", 600000, () => twHeadlines("台股 OR 美股 OR 聯準會 OR 關稅 OR 匯率 when:3d", 10)).catch(() => []),
   ]);
+  await loadHolidays();
   const g = await geminiJson(env, twPrompt(code, name, facts, news, ann, world), 0.4, 0);
   if (g.error) return fail(g.error.status === 429 ? 429 : 502, g.error.daily ? "AI_DAILY" : "AI_FAILED", g.error.daily ? "今天的額度用完了" : aiWhy(g.error.status), g.error.status === 429 && !g.error.daily ? { "Retry-After": "60" } : undefined);
   let a = null; try { a = JSON.parse(g.text); } catch (e) { const m = g.text.match(/\{[\s\S]*\}/); try { a = m ? JSON.parse(m[0]) : null; } catch (e2) { a = null; } }
