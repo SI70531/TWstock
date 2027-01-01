@@ -16,8 +16,8 @@ JS = ["js/core/util.js", "js/core/i18n.js", "js/core/indicators.js",       # no 
       "js/pages/lab/",                                  # 研究室; read by main
       "js/app/main/",                                     # the dashboard core, in parts that share one scope: data, tabs, list, stock page; exposes window.TWDash.api
       "js/ux/shell/", "js/ux/interact/", "js/ux/data-states.js", "js/core/url.js",   # layers over the whole site
-      "js/pages/stock-deep.js", "js/pages/markets.js", "js/pages/extras/", "js/pages/tools/",
-      "js/pages/menus/", "js/pages/globe.js", "js/pages/board3d-cards.js", "js/pages/board3d.js"]
+      "js/pages/stock-deep.js", "js/pages/extras/", "js/pages/tools/",
+      "js/pages/menus/", "js/pages/world-detail.js"]
 
 
 def rd(p):
@@ -62,24 +62,10 @@ def check_raw():
         sys.exit("use TWDom (src/js/boot/dom.js) instead of the browser's own:\n  " + "\n  ".join(bad[:20]))
 
 
-def bundle3d():
-    """assets/board3d.js <- src/3d/board.js with three.js (pinned in tools/3d/package.json), minified; loaded only when the 3D page is opened"""
-    d3 = os.path.join(ROOT, "tools", "3d")
-    if not os.path.isdir(os.path.join(d3, "node_modules", "three")):
-        r = subprocess.run([shutil.which("npm") or "npm", "install", "--no-audit", "--no-fund", "--silent"], cwd=d3, capture_output=True, encoding="utf8")
-        if r.returncode != 0:
-            sys.exit("npm install (three.js) failed: " + r.stderr[-500:])
-    r = subprocess.run([shutil.which("npx") or "npx", "--yes", "esbuild@0.25.5", os.path.join(SRC, "3d", "board.js"), "--bundle", "--minify", "--format=iife", "--target=es2020", "--legal-comments=none"],
-                       cwd=d3, capture_output=True, encoding="utf8", env=dict(os.environ, NODE_PATH=os.path.join(d3, "node_modules")))
-    if r.returncode != 0:
-        sys.exit("esbuild (3D) failed: " + r.stderr[-500:])
-    return r.stdout
-
-
 def build():
     check_raw()
     css = "".join(f"/* ===== {n} ===== */\n{rd(n)}" for n in CSS)
-    return {"boot.js": minify(bundle(BOOT), "js"), "app.css": minify(css, "css"), "app.js": minify(bundle(JS), "js"), "board3d.js": bundle3d()}
+    return {"boot.js": minify(bundle(BOOT), "js"), "app.css": minify(css, "css"), "app.js": minify(bundle(JS), "js")}
 
 
 def stamp(out):

@@ -43,7 +43,7 @@
     LISTS[i] = L.includes(code) ? L.filter(c => c !== code) : L.concat(code);
     WATCH = LISTS[0];
     saveLists();
-    if (i === 0) { alertSync(); paintTape(); }
+    if (i === 0) { alertSync(); }
     paintWatch(false);
     if (VIEW.q || /^w[1-5]$/.test(VIEW.preset)) paintTable(false);
   }

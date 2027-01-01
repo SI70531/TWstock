@@ -47,7 +47,7 @@ button:not(.pressing), .btn:not(.pressing), .chip:not(.pressing) { transition-ti
 /* ranking rows: a small chart opens under the row */
 .bd-row.peeking { background: color-mix(in oklch, var(--color-accent) 16%, transparent); }
 .peek { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; align-items: center; margin: 2px 4px 8px; padding: 10px 12px; overflow: hidden;
-  border-radius: var(--r-md); background: var(--glass-2); border: 1px solid var(--glass-line); }
+  border-radius: var(--r-md); background: var(--tile); border: 1px solid transparent; }
 .pk-chart { display: grid; gap: 4px; min-width: 0; }
 .pk-chart svg { width: 100%; height: 78px; touch-action: none; cursor: crosshair; overflow: visible; }
 .pk-ln { fill: none; stroke: var(--color-muted); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
@@ -85,7 +85,7 @@ button:not(.pressing), .btn:not(.pressing), .chip:not(.pressing) { transition-ti
 
 /* 週回顧, 法人買賣超排行, 問 AI */
 .wkdays { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; }
-.wkdays > div { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: var(--r-md); background: var(--glass-2); border: 1px solid var(--glass-line); font-variant-numeric: tabular-nums; }
+.wkdays > div { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: var(--r-md); background: var(--tile); border: 1px solid transparent; font-variant-numeric: tabular-nums; }
 .wkdays span { font-size: var(--text-xs); color: var(--color-muted); }
 .wkdays i { font-style: normal; font-size: var(--text-xs); }
 .inst .instseg { margin: 4px 0 10px; }
@@ -97,13 +97,6 @@ button:not(.pressing), .btn:not(.pressing), .chip:not(.pressing) { transition-ti
 .instrow .nm { display: flex; flex-direction: column; min-width: 0; }
 .instrow .nm b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .instrow .nm em { font-style: normal; font-size: var(--text-xs); color: var(--color-muted); }
-.sask .askchips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
-.askform { display: flex; gap: 8px; }
-.askin { flex: 1; min-width: 0; height: 42px; padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--glass-line-2); background: var(--glass-2); color: var(--color-ink); font: inherit; }
-.askitem { margin-top: 14px; }
-.askq { display: inline-block; max-width: 100%; padding: 8px 14px; border-radius: var(--r-md) var(--r-md) var(--r-mark) var(--r-md); background: color-mix(in oklch, var(--color-accent) 22%, transparent); }
-.aska { margin-top: 8px; line-height: 1.7; }
-.aska p { margin: 0 0 6px; }
 
 /* 股票 tab: switch, 選股器, 營收, 族群 */
 .lsub { max-width: 460px; margin-bottom: 8px; }
@@ -114,7 +107,7 @@ button:not(.pressing), .btn:not(.pressing), .chip:not(.pressing) { transition-ti
 .instrow .rr i { font-style: normal; margin-left: 6px; }
 .rv .rvseg { margin: 4px 0 8px; }
 .rvnote { margin: 0 0 8px; }
-.gpg { background: var(--glass-2); border: 1px solid var(--glass-line); overflow: hidden; }
+.gpg { background: var(--tile); border: 1px solid transparent; overflow: hidden; }
 .gphead { display: grid; grid-template-columns: 7.5em 1fr auto auto; align-items: center; width: 100%; border: 0; background: none; color: var(--color-ink); font: inherit; cursor: pointer; text-align: left; font-variant-numeric: tabular-nums; }
 .gphead em { font-style: normal; font-size: var(--text-xs); color: var(--color-muted); min-width: 4.5em; text-align: right; }
 .gpname { font-weight: 600; }
@@ -130,7 +123,7 @@ button:not(.pressing), .btn:not(.pressing), .chip:not(.pressing) { transition-ti
 .board3 > .dcard { margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 @media (max-width: 900px) { .board3 { grid-template-columns: 1fr; } }
 .wdgrid { display: grid; }
-.wdcell { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: var(--r-md); background: var(--glass-2); border: 1px solid var(--glass-line); font-variant-numeric: tabular-nums; }
+.wdcell { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: var(--r-md); background: var(--tile); border: 1px solid transparent; font-variant-numeric: tabular-nums; }
 .wdcell span { font-size: var(--text-xs); color: var(--color-muted); }
 .wdcell i { font-style: normal; font-size: var(--text-sm); }
 .ftrow { display: grid; grid-template-columns: 3.6em 1fr auto; align-items: center; gap: 4px 10px; margin-bottom: 10px; font-variant-numeric: tabular-nums; }
@@ -148,16 +141,13 @@ button:not(.pressing), .btn:not(.pressing), .chip:not(.pressing) { transition-ti
 .mgtbl span:first-child { text-align: left; }
 .mgtbl .mgh { color: var(--color-muted); font-size: var(--text-xs); }
 .hdtiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-bottom: 12px; }
-.hdtiles > div { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: var(--r-md); background: var(--glass-2); border: 1px solid var(--glass-line); }
+.hdtiles > div { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: var(--r-md); background: var(--tile); border: 1px solid transparent; }
 .hdtiles span { font-size: var(--text-xs); color: var(--color-muted); } .hdtiles b { font-size: var(--text-lg); font-variant-numeric: tabular-nums; }
 .hdrow { display: grid; grid-template-columns: 7.5em 1fr 4.5em; align-items: center; gap: 10px; margin-bottom: 6px; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
 .hdrow b { text-align: right; font-weight: 600; }
 .hdbar { height: 10px; border-radius: var(--r-pill); background: color-mix(in oklch, var(--color-ink) 8%, transparent); overflow: hidden; }
 .hdbar i { display: block; height: 100%; border-radius: var(--r-pill); background: var(--color-accent); }
 .river { display: block; width: 100%; height: 230px; }
-.river .rvline { stroke: var(--color-ink); }
-.rvleg { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 8px 0; font-size: var(--text-xs); color: var(--color-muted); }
-.rvleg span { display: inline-flex; align-items: center; gap: 6px; } .rvleg i { width: 14px; height: 3px; border-radius: var(--r-mark); } .rvleg i.rvk { background: var(--color-ink); height: 4px; }
 
 /* a short colour flash when an index price ticks (red up, green down, as the rest of the site) */
 @keyframes flUp { from { background: rgba(214,48,49,.28); } to { background: transparent; } }
@@ -168,12 +158,11 @@ button:not(.pressing), .btn:not(.pressing), .chip:not(.pressing) { transition-ti
 /* futures session chip beside the market-status chip */
 .futchip { margin-left: 6px; }
 .futchip[data-s="night"] i { background: #6c5ce7; }
-.sb-ix b { white-space: nowrap; }
 
 .ixcard h3 .ixn { white-space: nowrap; }
 .ixcard h3 .ixen { font-style: normal; font-size: .78em; opacity: .65; margin-left: 6px; letter-spacing: .04em; }
 .ixcard h3 .ixsrc { margin-left: auto; white-space: nowrap; }
-.ixdhead h3 .ixen, .sb-ix .ixen { font-style: normal; font-size: .72em; opacity: .6; margin-left: 4px; letter-spacing: .03em; }
+.ixdhead h3 .ixen { font-style: normal; font-size: .72em; opacity: .6; margin-left: 4px; letter-spacing: .03em; }
 
 /* clock box: the market chip and the futures chip share one row; the date moves to the clock line */
 .sb-clock .s .statuschip { padding: 4px 6px; gap: 5px; white-space: nowrap; flex: none; }
@@ -390,7 +379,6 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
 @media (max-width: 1099px) {
   .app .topbar { flex-wrap: wrap; row-gap: 8px; gap: 6px; }
   .app .topbar .mclock { flex: 1 0 100%; order: 9; }
-  .app .topbar .tb-brand:empty { display: none; }
   .app .topbar .statuschip { flex: 0 1 auto; min-width: 0; padding: 4px 8px; font-size: var(--text-xs); white-space: nowrap; }
   .app .topbar .tb-right { flex: 0 0 auto; flex-wrap: nowrap; margin-left: auto; gap: 4px; }
   .app .topbar .tb-right .btn, .app .topbar .tb-right .tbsearch, .app .topbar .tb-right .thdd > button { padding-left: 10px; padding-right: 10px; }
@@ -421,8 +409,6 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
   .app .dtabs button { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-align: center; }
   .app .dtabs button .tabic { margin: 0; vertical-align: 0; }
 }
-
-
 
 .bd-lim { grid-column: span 6; } .bd-lim .bd-list { max-height: 420px; overflow: auto; }
 @media (max-width: 1100px) { .bd-vol, .bd-lim { grid-column: span 12; } }
@@ -529,14 +515,12 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
 .bsbar { margin-bottom: 12px; }
 
 /* sidebar index numbers: price and percentage are separate spans */
-.sb-ix b > i { font-style: normal; display: inline-block; } .sb-ix b > i + i { margin-left: .6em; }
 
 /* 期現貨價差 range chips: small, like the other chip rows */
 .bsr { display: inline-flex; align-items: center; gap: 6px; }
 .bsr .chip { padding: 3px 12px; min-height: 0; font-size: var(--text-xs); line-height: 1.3; }
 
 /* 期現貨價差 and 國際行情 keep one fixed size while loading and once loaded */
-@media (min-width: 901px) { }
 
 /* 國際行情 cells look like the index cards: glass card, name left and update time right, big number, ▲/▼ change, trend line with time axis, a red / green frame while the quote is fresh */
 .wdgrid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
@@ -568,12 +552,9 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
 /* TWstock finishing touches: backdrop that breathes with the market, limit-up / new-high effects, K-line crosshair extras,
    gesture feedback, page-change sweep. */
 
-/* ---- the backdrop breathes: the harder the TAIEX moves (--mood 0..1), the stronger and faster ---- */
-.aurora { animation: aurbreath calc(13s - var(--mood, 0) * 7s) ease-in-out infinite; }
-@keyframes aurbreath { 0%, 100% { transform: scale(1); opacity: calc(.82 + var(--mood, 0) * .1); } 50% { transform: scale(calc(1.03 + var(--mood, 0) * .07)); opacity: calc(1 + var(--mood, 0) * .1); } }
-:root[data-mood="up"] .aurora .a3 { opacity: calc(var(--aur-o) * (1.1 + var(--mood, 0) * .9)); }
-:root[data-mood="down"] .aurora .a4 { opacity: calc(var(--aur-o) * (1.1 + var(--mood, 0) * .9)); }
-:root[data-mood="down"] .aurora .a3 { opacity: calc(var(--aur-o) * .25); }
+/* ---- the backdrop breathes slowly ---- */
+.aurora { animation: aurbreath 13s ease-in-out infinite; }
+@keyframes aurbreath { 0%, 100% { transform: scale(1); opacity: .82; } 50% { transform: scale(1.03); opacity: 1; } }
 
 /* ---- limit-up / limit-down ---- */
 .pxpill.lim { position: relative; animation: limglow 2.2s ease-in-out infinite; }
@@ -585,7 +566,7 @@ a, button, [role="button"], summary, label, input, select, .tp, .ixcard { touch-
 .hmt.lim { animation: hmlim 2.2s ease-in-out infinite; z-index: 1; }
 .hmt.lim.up { --lc: var(--color-up); } .hmt.lim.down { --lc: var(--color-down); }
 @keyframes hmlim { 0%, 100% { box-shadow: inset 0 0 0 1px color-mix(in oklch, var(--lc) 40%, transparent); } 50% { box-shadow: inset 0 0 0 2px var(--lc), 0 0 18px color-mix(in oklch, var(--lc) 60%, transparent); } }
-.shead[data-lim="up"] .sglow, .shead[data-lim="down"] .sglow { opacity: 1; animation: limglowhead 2.4s ease-in-out infinite; }
+.shead[data-lim="up"] .sglow, .shead[data-lim="down"] .sglow { animation: limglowhead 2.4s ease-in-out infinite; }
 .shead[data-lim="up"] { --lc: var(--color-up); } .shead[data-lim="down"] { --lc: var(--color-down); }
 .shead[data-lim] .stitle::after { margin-left: 10px; padding: 2px 10px; border-radius: var(--r-pill); font-size: .5em; font-weight: 700; vertical-align: middle; color: #fff; background: var(--lc); animation: limglow 2.2s ease-in-out infinite; }
 .shead[data-lim="up"] .stitle::after { content: "漲停"; } .shead[data-lim="down"] .stitle::after { content: "跌停"; }
@@ -738,7 +719,7 @@ tr.fxdrag { outline: 1px solid var(--color-accent); }
 .indx .aihead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .indpanes>.indpane{margin:0;padding:0;border:0;background:none;box-shadow:none}
 .nwgrid>.gp{grid-column:1/-1}
-.big,.sb-ix b,.ixcard .big{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.big,.ixcard .big {font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
 .ixcard .big,.shead .big{contain:layout style;white-space:nowrap}
 
 /* ======== from twpill.css ======== */
@@ -802,10 +783,4 @@ tr.fxdrag { outline: 1px solid var(--color-accent); }
   background: color-mix(in oklch, var(--color-accent) 24%, transparent); border: 1px solid var(--color-accent); box-shadow: 0 0 14px color-mix(in oklch, var(--color-accent) 30%, transparent), inset 0 1px 0 rgba(255,255,255,.25); transition: opacity .2s; }
 
 /* share bloom */
-.pshare { display: inline-flex; align-items: center; gap: 5px; }
-.pshare svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.psorb { position: fixed; z-index: 10040; width: 0; height: 0; }
-.psat { position: absolute; left: -21px; top: -21px; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: var(--color-ink);
-  background: color-mix(in oklch, var(--color-paper-2) 85%, transparent); border: 1px solid color-mix(in oklch, var(--color-accent) 45%, var(--color-rule-2)); box-shadow: 0 8px 20px rgba(0,0,0,.2), 0 0 14px color-mix(in oklch, var(--color-accent) 25%, transparent); backdrop-filter: blur(10px); }
-.psat:hover { border-color: var(--color-accent); }
-.psat svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+

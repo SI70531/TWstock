@@ -152,7 +152,7 @@ async def main():
         await pg.wait_for_timeout(3000)
 
         # every top-level page opens and shows something
-        for t in ["dpOverview", "dpInd", "dpChip", "dpList", "dpHold", "dpPre", "dpRev", "dpCal"]:
+        for t in ["dpOverview", "dpInd", "dpChip", "dpList", "dpHold", "dpPre", "dpCal"]:
             await pg.evaluate(f'window.TWDash.api.openTab("{t}")')
             await pg.wait_for_timeout(700)
             h = await pg.evaluate(f'(document.getElementById("{t}")||{{}}).offsetHeight||0')
@@ -184,14 +184,33 @@ async def main():
         await pg.set_viewport_size({"width": 1280, "height": 900})
         await pg.wait_for_timeout(500)
 
-        # the ticker is a single tab stop; arrows move along it; the system reduce-motion setting is ignored (animations always play)
-        n = await pg.evaluate('document.querySelectorAll(".tape .tp[tabindex=\\"0\\"]").length')
-        check(n == 1, f"ticker has one tab stop ({n})")
+        # the system reduce-motion setting is ignored (animations always play)
         await pg.emulate_media(reduced_motion="reduce")
         await pg.wait_for_timeout(300)
-        got = await pg.evaluate('[getComputedStyle(document.querySelector(".tape-track")).animationName, getComputedStyle(document.querySelector(".aurora .a1")).animationName]')
-        check(got[0] != "none" and got[1] != "none", f"system reduce motion is ignored: ticker and backdrop keep playing ({got})")
+        got = await pg.evaluate('getComputedStyle(document.querySelector(".aurora .a1")).animationName')
+        check(got != "none", f"system reduce motion is ignored: the backdrop keeps playing ({got})")
         await pg.emulate_media(reduced_motion="no-preference")
+
+        # the pages and blocks that were taken out stay out, and an old address falls back to 總覽
+        gone = await pg.evaluate('["dpRev","dpGlobe","dpBoard","dpDeriv","dpEtf","dpNew"].filter(i=>document.getElementById(i)||document.querySelector(`[data-p="${i}"]`)).concat([...document.querySelectorAll(".tape,.sb-prog,.sb-ix,.sask,.shd,.spe,.pshare")].map(e=>e.className))')
+        check(gone == [], f"removed pages and blocks are gone ({gone})")
+        await pg.evaluate('location.hash="#/dpBoard/city"')
+        await pg.wait_for_timeout(900)
+        got = await pg.evaluate('[window.TWDash.api.tabNow(), document.querySelector("#dpOverview").offsetHeight > 50]')
+        check(got[1] and got[0] == "dpOverview", f"an address of a removed page shows the overview ({got})")
+
+        # the status line is there only while something cannot be read
+        got = await pg.evaluate('(()=>{const e=document.querySelector(".dash-note");return [e.hidden,e.textContent]})()')
+        check(got[0] or "讀不到" in got[1], f"the status line only reports what cannot be read ({got})")
+
+        # 籌碼: one ranking at a time
+        await pg.evaluate('window.TWDash.api.openTab("dpChip")')
+        await pg.wait_for_timeout(700)
+        for k in ["mg", "dt", "lb", "qf", "inst"]:
+            await pg.click(f".ranks .rkseg [data-g={k}]")
+            await pg.wait_for_timeout(450)
+            vis = await pg.evaluate('[...document.querySelectorAll(".ranks .indpane")].filter(c=>c.offsetHeight>0).map(c=>c.dataset.rk).join()')
+            check(vis == k, f"ranking {k} shows alone ([{vis}])")
 
         # design tokens: every var() without a fallback resolves, and the remove dialog follows the theme
         import glob
@@ -296,8 +315,6 @@ async def main():
         sim = await pg.evaluate('[location.hash, (document.querySelector(\'[data-xview="sim"]\')||{getAttribute:()=>null}).getAttribute("aria-pressed")]')
         check(h == "#/dpList/rk" and sim == ["#/dpHold/sim", "true"], f"sub-tabs in the address ({h}, {sim})")
 
-        # the ticker has no pause button any more
-        check(await pg.evaluate('!document.querySelector(".tape-pause")'), "ticker has no pause button")
         await pg.evaluate('window.TWDash.api.openTab("dpList")')
         await pg.wait_for_timeout(600)
         await pg.click(".lsub [data-sub=ls]")
@@ -411,26 +428,6 @@ async def main():
             else:
                 check(n >= 1, f"clicking the chart sets a price alert ({n})")
 
-        # share image: the card renders into a dialog
-        sh = await pg.query_selector("#dpStock .fxshare")
-        check(sh is not None, "stock page has the share button")
-        if sh:
-            await pg.evaluate("document.querySelector(\"#dpStock .fxshare\").click()")
-            try:
-                await pg.wait_for_function('(()=>{const i=document.querySelector(".fxshare-box img");return !!(i&&i.src.startsWith("data:image")&&i.naturalWidth>200)})()', timeout=8000)
-            except Exception:
-                pass
-            ok_img = await pg.evaluate('(()=>{const i=document.querySelector(".fxshare-box img");return !!(i&&i.src.startsWith("data:image")&&i.naturalWidth>200)})()')
-            check(ok_img, "share image renders")
-
-        # the 3D page: it loads its own file, draws a canvas (or says plainly that WebGL is missing), and frees the scene when left
-        await pg.evaluate('window.TWDash.api.openTab("dpBoard")')
-        try: await pg.wait_for_function('(()=>{const p=document.querySelector("#dpBoard");return !!p&&(!!p.querySelector(".b3host canvas")||/WebGL|讀不到/.test((p.querySelector(".b3msg")||{}).textContent||""))})()', timeout=15000)
-        except Exception: pass
-        got3d = await pg.evaluate('(()=>{const p=document.querySelector("#dpBoard");return {canvas:!!p.querySelector(".b3host canvas"),msg:(p.querySelector(".b3msg")||{}).textContent||""}})()')
-        check(got3d["canvas"] or "WebGL" in got3d["msg"], "3D page draws a scene or says WebGL is missing " + json.dumps(got3d, ensure_ascii=False))
-        await pg.evaluate('window.TWDash.api.openTab("dpOverview")'); await pg.wait_for_timeout(400)
-        check(await pg.evaluate('!document.querySelector("#dpBoard .b3host canvas")'), "leaving the 3D page frees its scene")
         errs[:] = [e for e in errs if "access control checks" not in e]
         if os.environ.get("BROWSER", "chromium") == "chromium":
             await two_devices(p, kw)

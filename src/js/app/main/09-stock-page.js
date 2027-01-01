@@ -58,15 +58,7 @@
         
         <details class="slab"><summary>研究工具（自動送出）</summary><div id="dpLab" class="on"></div></details>
       </div>
-      <div class="dcard sask">
-        <div class="aihead"><div><h3>提問</h3></div></div>
-        <div class="askchips">${["最近為什麼漲／跌？", "現在適合進場嗎？", "法人在買還是在賣？", "最大的風險是什麼？"].map(q => `<button type="button" class="chip" data-q="${q}">${q}</button>`).join("")}</div>
-        <form class="askform"><input class="askin" type="text" maxlength="200" placeholder="問這檔股票任何問題" autocomplete="off" aria-label="提問"><button type="submit" class="aigo">問</button></form>
-        <div class="askout"></div>
-      </div>
       <div class="dcard sx smg"><div class="aihead"><div><h3>融資融券</h3></div><span class="sub sxn"></span></div><div class="sxout"><p class="sub">載入中…</p></div></div>
-      <div class="dcard sx shd"><div class="aihead"><div><h3>股權分散</h3></div><span class="sub sxn"></span></div><div class="sxout"><p class="sub">載入中…</p></div></div>
-      <div class="dcard sx spe"><div class="aihead"><div><h3>本益比河流圖</h3></div><span class="sub sxn"></span></div><div class="sxout"><p class="sub">載入中…</p></div></div>
       <div class="dcard sx sfin"><div class="aihead"><div><h3>財報速覽</h3></div><span class="sub sxn"></span></div><div class="sxout"><p class="sub">載入中…</p></div></div>
       <div class="dcard sx sinst"><div class="aihead"><div><h3>三大法人買賣超</h3></div><span class="sub sxn"></span></div><div class="sxout"><p class="sub">載入中…</p></div></div>
       </div>
@@ -77,8 +69,6 @@
       </div>`);
     const box = $("#dpStock");
     chartInput($(".cbox", box), box);
-    $(".askform", box).addEventListener("submit", e => { e.preventDefault(); askRun($(".askin", box).value); });
-    $(".askchips", box).addEventListener("click", e => { const c = e.target.closest("[data-q]"); if (c) askRun(c.dataset.q); });
     box.addEventListener("keydown", e => { const c = e.target.closest && e.target.closest(".i2chip"); if (c && e.target === c && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); ind2Dialog(c.dataset.ind2); } });
     box.addEventListener("hold:done", e => { if (!e.target.closest("[data-swl]")) return; const i = LISTS.findIndex(l => l.includes(CODE)); if (i >= 0) toggleWatch(CODE, i); swlPaint(); });
     box.addEventListener("click", e => {
@@ -380,7 +370,7 @@
     KV.c = null; KV.sig = null; TWDom.html($(".cbox", box), `<p class="mempty">讀取中…</p>`); $(".cread", box).textContent = "";
     try { store.set("twrecent", [code, ...(store.get("twrecent", []) || []).filter(c => c !== code)].slice(0, 8)); } catch (e) {}
     TWDom.html($(".snaplist", box), `<p class="sub">讀取中…</p>`);
-    paintAI(); askRestore(code);
+    paintAI();
     if (!DB.list.length) return;
     if (!DB.by.get(code)) { TWDom.html($(".cbox", box), `<p class="mempty">找不到這檔上市股票，請按右上角的搜尋（Ctrl K）換一檔。</p>`); TWDom.html($(".snaplist", box), ""); return; }
     rtPoll();

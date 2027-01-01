@@ -37,7 +37,7 @@ between two numbers) for a new section.
 
 ### `src/js/app/main/` — the dashboard core
 Data loading (`01`), live quotes (`02`), 總覽 (`03`, `10`), 分析 (`04`, `11`), 股票 (`05`), the stock page
-(`06`, `08`, `09`), 自選股 (`07`), the tape and tabs (`12`), right-click menu and command palette (`13`), start-up (`14`). Everything else reads it through
+(`06`, `08`, `09`), 自選股 (`07`), the tabs (`12`), right-click menu and command palette (`13`), start-up (`14`). Everything else reads it through
 `window.TWDash.api`; nothing else may change its data directly.
 
 ### `src/js/ux/` — layers over the whole site
@@ -47,15 +47,10 @@ Data loading (`01`), live quotes (`02`), 總覽 (`03`, `10`), 分析 (`04`, `11`
 - `data-states.js` — units, loading / empty / error states, steady chart text.
 
 ### `src/js/pages/` — one file per menu or feature area
-- `lab/` 研究室, one part per tool · `stock-deep.js` 個股深度資料 · `markets.js` ETF / 期權 / 新股與可轉債 ·
-  `menus/` 籌碼 / 產業 / 復盤 · `globe.js` 他國股市 · `board3d.js` 3D 看板
-- `tools/` cards added to existing pages: 大盤籌碼溫度, 選股 conditions, 持股與損益, backup, 模擬交易, 紀錄回顧, 命中率
+- `lab/` 研究室, one part per tool · `stock-deep.js` 個股深度資料 ·
+  `menus/` 籌碼 / 產業 · `world-detail.js` the panel a 國際行情 card opens
+- `tools/` cards added to existing pages: 大盤籌碼溫度, 選股 conditions, 持股與損益, backup, 模擬交易
 - `extras/` 走勢疊圖, 除權息日曆, keyboard shortcuts, account sync, sidebar extras, scroll-in animation
-
-### `src/3d/` — the three.js part (bundled separately)
-`board.js` is the 3D scenes of the 3D 看板 page (資料管線, 自選股大樓). `tools/build.py` bundles it with three.js (version pinned in
-`tools/3d/package.json`) into `assets/board3d.js`, which the page loads only when it is first opened. It knows nothing about the site:
-`src/js/pages/board3d.js` gives it requests (from `TWDom.net.on`, the watcher every request passes through) and stock rows.
 
 ### `src/css/`
 `base.css` (tokens: every colour, size and font, then element defaults) → `shell.css` → `interact.css` →

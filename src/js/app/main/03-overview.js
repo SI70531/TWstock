@@ -45,7 +45,7 @@
     $(".msearch", box).addEventListener("input", e => { VIEW.q = e.target.value.trim(); VIEW.dist = null; VIEW.shown = 50; paintTable(true); });
     root.addEventListener("hold:done", e => { const st = e.target.closest(".wlbtn.in"); if (st) { toggleWatch(st.dataset.code, listIdx()); paintTable(false); } });   /* − held down: out of this list */
     root.addEventListener("click", e => {
-      if (!e.target.closest("#dpOverview, #dpPre, #dpList, #dpChip, #dpInd, #dpRev")) return;
+      if (!e.target.closest("#dpOverview, #dpPre, #dpList, #dpChip, #dpInd")) return;
       const p = e.target.closest("[data-preset]");
       if (p) {
         VIEW.q = ""; $("#dpList .msearch").value = ""; VIEW.dist = null;

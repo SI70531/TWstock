@@ -166,51 +166,6 @@
   new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (n.matches && n.matches(HL)) stretchy(n); scanHl(n); } }))).observe(document.body, { childList: true, subtree: true });
   scanHl(document.body);
 
-  /* ---------- share bloom on a stock page ---------- */
-  const SAT = [["copy", '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>', "複製連結"],
-    ["share", '<svg viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>', "分享"],
-    ["code", '<svg viewBox="0 0 24 24"><path d="M5 8h14M5 16h14M10 4 8 20M16 4l-2 16"/></svg>', "複製代號"]];
-  const curCode = () => { const m = location.hash.match(/#stock\/([0-9A-Za-z]+)/); return m ? m[1].toUpperCase() : ""; };
-  async function copyText(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { try { const a = document.createElement("textarea"); a.value = t; a.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(a); a.select(); const ok = document.execCommand("copy"); TWDom.remove(a); return ok; } catch (e2) { return false; } } }
-  function shareBtn() {
-    const t = $(".stitle"); if (!t || $(".pshare", t)) return;
-    const b = document.createElement("button"); b.type = "button"; b.className = "chip pshare"; b.setAttribute("aria-expanded", "false");
-    TWDom.html(b, '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span>分享</span>');
-    const wl = $(".swl", t); (wl || t.lastElementChild).after(b);
-    let orb = null;
-    const close = () => {
-      if (!orb) return; const o = orb; orb = null; b.setAttribute("aria-expanded", "false"); b.lastChild.textContent = "分享";
-      $$(".psat", o).forEach((s, i) => TWDom.animate(s, [{ transform: s.style.getPropertyValue("--to"), opacity: 1 }, { transform: "translate(0,0) scale(.3)", opacity: 0 }], { duration: calm() ? 1 : 260, delay: i * 30, easing: "ease-in", fill: "forwards" }));
-      setTimeout(() => TWDom.remove(o), calm() ? 0 : 400);
-    };
-    b.addEventListener("click", e => {
-      e.stopPropagation(); if (orb) return close();
-      const r = b.getBoundingClientRect(); orb = document.createElement("div"); orb.className = "psorb";
-      orb.style.left = (r.left + r.width / 2) + "px"; orb.style.top = (r.top + r.height / 2) + "px";
-      const list = SAT.filter(s => s[0] !== "share" || navigator.share);
-      TWDom.html(orb, list.map(([k, ic, tt]) => `<button type="button" class="psat" data-k="${k}" aria-label="${tt}" title="${tt}">${ic}</button>`).join(""));
-      document.body.appendChild(orb); b.setAttribute("aria-expanded", "true"); b.lastChild.textContent = "關閉";
-      const n = list.length, R = 64, below = r.top < 150;
-      $$(".psat", orb).forEach((s, i) => {
-        const a = (below ? 1 : -1) * (Math.PI / 2) + (i - (n - 1) / 2) * .78, to = `translate(${(Math.cos(a) * R).toFixed(1)}px,${(Math.sin(a) * R).toFixed(1)}px) scale(1)`;
-        s.style.setProperty("--to", to); s.style.transform = to;
-        if (!calm()) TWDom.animate(s, [{ transform: "translate(0,0) scale(.2)", opacity: 0 }, { transform: to.replace("scale(1)", "scale(1.15)"), opacity: 1, offset: .7 }, { transform: to, opacity: 1 }], { duration: 520, delay: i * 70, easing: "cubic-bezier(.2,1.3,.4,1)", fill: "backwards" });
-      });
-      orb.addEventListener("click", async ev => {
-        const s = ev.target.closest(".psat"); if (!s) return; ev.stopPropagation();
-        const code = curCode(), url = location.origin + location.pathname + "#stock/" + code, name = (($(".stitle h2") || {}).textContent || code).trim();
-        if (s.dataset.k === "share") { try { await navigator.share({ title: name + " · TWstock", url }); } catch (x) {} close(); return; }
-        const ok = await copyText(s.dataset.k === "code" ? code : url);
-        lift(s, ok ? (s.dataset.k === "code" ? "已複製 " + code : "已複製連結") : "複製失敗", ok ? "" : "warn");
-        if (ok) { bubbles(s, 3); TWDom.animate(s, [{ transform: s.style.getPropertyValue("--to") }, { transform: s.style.getPropertyValue("--to").replace("scale(1)", "scale(1.25)") }, { transform: s.style.getPropertyValue("--to") }], { duration: 360, easing: "cubic-bezier(.2,1.4,.4,1)" }); }
-        setTimeout(close, 700);
-      });
-    });
-    document.addEventListener("click", e => { if (orb && !orb.contains(e.target) && e.target !== b) close(); });
-    addEventListener("scroll", close, { passive: true }); addEventListener("hashchange", close);
-  }
-  new MutationObserver(() => { if ($(".stitle") && !$(".stitle .pshare")) shareBtn(); }).observe(document.body, { childList: true, subtree: true });
-
   window.twPill = { bubbles, lift, done, slide };
 })();
 

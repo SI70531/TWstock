@@ -1,5 +1,5 @@
 /* ======== from twui.js ======== */
-/* TWstock UI v3 widgets: sidebar and top bar, market clock, mini watchlist, market mood for the aurora,
+/* TWstock UI v3 widgets: sidebar and top bar, market clock,
    counting numbers with a colour flash, card tilt with a moving sheen, and loading skeletons.
    Reads the dashboard through window.TWDash.api (twmain.js) and never changes its data. */
 (function () {
@@ -14,15 +14,9 @@
     dpAlert: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
     dpHold: '<rect x="3.5" y="7" width="17" height="12" rx="2.5"/><path d="M8 7V5.5A1.5 1.5 0 0 1 9.5 4h5A1.5 1.5 0 0 1 16 5.5V7M3.5 12.5h17"/>',
     dpCal: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
-    dpEtf: '<circle cx="8" cy="9" r="4.5"/><circle cx="16" cy="15" r="4.5"/><path d="M8 13.5V20M16 4v6.5"/>',
-    dpDeriv: '<path d="M3 17l5-6 4 3 6-8 3 3"/><path d="M3 21h18"/>',
-    dpNew: '<path d="M12 3l2.2 4.6 5 .7-3.6 3.5.9 5L12 14.4 7.5 16.8l.9-5L4.8 8.3l5-.7z"/><path d="M5 21h14"/>',
     dpWatch: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
-    dpGlobe: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5s1.2-6.1 3.8-8.5z"/>',
-    dpBoard: '<path d="M12 3l8 4.2v9.6L12 21l-8-4.2V7.2z"/><path d="M4 7.2l8 4.2 8-4.2M12 11.4V21"/>',
     dpChip: '<path d="M4 18V9M10 18V5M16 18v-7M21 18H3"/><circle cx="19" cy="6" r="2"/>',
     dpInd: '<rect x="3.5" y="3.5" width="7" height="9" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.5"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.5"/><rect x="3.5" y="15.5" width="7" height="5" rx="1.5"/>',
-    dpRev: '<path d="M4 12a8 8 0 1 0 2.5-5.8"/><path d="M4 4v4.5h4.5"/><path d="M12 8v4.5l3 1.5"/>',
     dpStock: '<path d="M6 4v4M6 12v8M12 6v10M18 3v5M18 12v9"/><rect x="4.5" y="8" width="3" height="4" rx=".6"/><rect x="16.5" y="8" width="3" height="4" rx=".6"/>',
   };
   let A = null;
@@ -59,9 +53,7 @@
     allTabs.forEach(t => { if (!$("svg", t) && ICONS[t.dataset.p]) t.insertAdjacentHTML("afterbegin", `<svg class="tabic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[t.dataset.p]}</svg>`); });
     window.dispatchEvent(new Event("resize"));
     side.className = "side"; side.setAttribute("aria-label", "側欄");
-    TWDom.html(side, `<div class="sb-clock"><div class="s"><span class="statuschip" data-s="closed"><i></i><span class="ss">—</span></span></div><div class="trow"><div class="t">--:--:--</div><span class="sd"></span></div>
-        <div class="sb-prog" hidden><div class="bar"><i></i></div><span></span></div>
-        <div class="sb-ix" data-k="t00"><span>加權</span><b>—</b></div><div class="sb-ix" data-k="fut"><span>台指期</span><b>—</b></div></div>
+    TWDom.html(side, `<div class="sb-clock"><div class="s"><span class="statuschip" data-s="closed"><i></i><span class="ss">—</span></span></div><div class="trow"><div class="t">--:--:--</div><span class="sd"></span></div></div>
       <nav aria-label="主要導覽"><i class="sb-hl"></i>${tabs.map(t => `<button type="button" data-p="${t.dataset.p}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[t.dataset.p] || '<circle cx="12" cy="12" r="3"/>'}</svg>${t.textContent.trim()}</button>`).join("")}</nav>`);
     document.body.appendChild(side);
     side.addEventListener("click", e => {
@@ -80,15 +72,13 @@
     /* top bar: page title, market status, appearance */
     const main = $(".app main"), bar = document.createElement("div");
     bar.className = "topbar";
-    TWDom.html(bar, `<div class="tb-brand" translate="no">TWstock</div><div class="tb-title"><h2>總覽</h2></div>
-      <span class="statuschip tbchip" data-s="closed"><i></i><span class="ss">—</span></span><div class="tb-right"></div>`);
+    TWDom.html(bar, `<div class="tb-title"><h2>總覽</h2></div><div class="tb-right"></div>`);
     main.insertBefore(bar, main.firstChild);
-    /* phones and tablets have no sidebar: the clock and the two quotes sit in a second row of the (sticky) top bar */
+    /* phones and tablets have no sidebar: the clock and the market status sit in a second row of the (sticky) top bar */
     const mc = document.createElement("div");
     mc.className = "mclock";
     TWDom.html(mc, `<div class="mc-t"><b class="t">--:--:--</b><span class="sd"></span></div>
-      <div class="sb-ix" data-k="t00"><span>加權</span><b>—</b></div><div class="sb-ix" data-k="fut"><span>台指期</span><b>—</b></div>
-      <div class="sb-prog" hidden><div class="bar"><i></i></div><span></span></div>`);
+      <span class="statuschip" data-s="closed"><i></i><span class="ss">—</span></span>`);
     bar.appendChild(mc);
     let sf = 0;
     const onScroll = () => { if (sf) return; sf = requestAnimationFrame(() => {
@@ -129,47 +119,7 @@
     const mc = $(".mclock"); if (mc) { $(".t", mc).textContent = t.hms; $(".sd", mc).textContent = t.md; }
     const side = $(".side"); if (!side) return;
     $(".sb-clock .t", side).textContent = t.hms; $(".sb-clock .sd", side).textContent = t.md;
-    /* how far the session has run, and how long until it ends (or opens) */
-    const prs = $$(".sb-prog"), now = new Date(Date.now() + 8 * 3600e3), sec = t.m * 60 + now.getUTCSeconds();
-    const span = s === "day" ? [540, 810, "距收盤"] : s === "pre" ? [525, 540, "距開盤"] : s === "night" ? [900, 1740, "距夜盤收盤"] : null;
-    if (!span) { prs.forEach(pr => { TWDom.hide(pr, true); }); return; }
-    const cur = s === "night" && sec < 300 * 60 ? sec + 1440 * 60 : sec, a = span[0] * 60, b = span[1] * 60, left = Math.max(0, b - cur);
-    const hh = Math.floor(left / 3600), mm = Math.floor(left % 3600 / 60), ss = left % 60, two = n => String(n).padStart(2, "0");
-    prs.forEach(pr => {
-      TWDom.hide(pr, false); pr.dataset.s = s;
-      $("i", pr).style.transform = `scaleX(${Math.min(1, Math.max(0, (cur - a) / (b - a))).toFixed(4)})`;
-      $("span", pr).textContent = `${span[2]} ${hh ? hh + ":" + two(mm) : mm}:${two(ss)}`;
-      pr.classList.toggle("ending", s === "day" && left <= 300);
-    });
   }
-  function paintSide() {
-    const side = $(".side"); if (!side || !A) return;
-    const sp = p => { const v = Number.isFinite(p) ? Math.round(p * 100) / 100 : 0; return (p < 0 && v === 0 ? "-0.00" : (v < 0 ? "" : "+") + (v || 0).toFixed(2)) + "%"; };
-    const { fmt } = TWU;
-    A.IDX.slice(0, 2).forEach(i => {
-      const p = Number.isFinite(i.z) && Number.isFinite(i.y) ? (i.z / i.y - 1) * 100 : NaN;
-      $$(`.sb-ix[data-k="${i.k}"] b`).forEach(el => {
-        /* price and percentage are two spans, so each one rolls on its own and a running animation is left alone until it ends */
-        if (!Number.isFinite(i.z)) { const t = i.why ? "讀不到" : "—"; if (el.textContent !== t) el.textContent = t; el.title = i.why || ""; } else {
-          if (el.children.length !== 2) TWDom.html(el, '<i class="ixp"></i><i class="ixc"></i>');
-          [fmt(i.z, 2), sp(p)].forEach((t, n) => { const e = el.children[n]; if (!RUN.has(e) && e.textContent !== t) e.textContent = t; });
-        }
-        el.className = p > 0 ? "up" : p < 0 ? "down" : "";
-      });
-    });
-    const W = (A.watch ? A.watch() : A.store.get("twtrade-watch", []) || []).slice(0, 12), box = $(".sb-watch", side);
-    if (box && A.DB.list.length) TWDom.html(box, W.length ? W.map(c => {
-      const s = A.DB.by.get(c); if (!s) return "";
-      const t = s.chg > 0 ? "up" : s.chg < 0 ? "down" : "";
-      return `<button type="button" class="sb-row" data-code="${A.esc(c)}"><b>${A.esc(s.name)}</b><span class="p ${t}">${fmt(s.price, s.price < 50 ? 2 : s.price < 1000 ? 1 : 0)}</span><span>${A.esc(c)}</span><span class="p ${t}">${sp(s.pct)}</span></button>`;
-    }).join("") : `<p class="sb-empty">還沒有自選股。在清單點 ★ 加入。</p>`);
-    /* the aurora leans red or green with the TAIEX */
-    const ix = A.IDX[0], p = Number.isFinite(ix.z) && Number.isFinite(ix.y) ? (ix.z / ix.y - 1) * 100 : 0;
-    root.dataset.mood = p > 0.3 ? "up" : p < -0.3 ? "down" : "flat";
-    /* how hard the market moves sets how strongly (and how fast) the backdrop breathes */
-    root.style.setProperty("--mood", Math.max(0, Math.min(1, Math.abs(p) / 2.5)).toFixed(3));
-  }
-
   /* ---------- opening and closing a panel: its height grows from 0 (and shrinks back), together with a fade ----------
      Driven frame by frame from the panel's own content height, so a chart that is drawn while the panel opens never makes it jump,
      and the glass blur is switched off while it moves (a blurred layer that changes size every frame is what flickers). */
@@ -293,7 +243,7 @@
     setInterval(scan, 1500); setTimeout(scan, 600);
   }
   function scanNumbers() {
-    $$(".dash .big, .side .sb-ix b i").forEach((el, i) => {
+    $$(".dash .big").forEach((el, i) => {
       if (RUN.has(el)) return;
       /* who: the stock now shown on the 個股分析 page; switching to another stock counts up from 0 */
       const text = el.textContent, v = num(text), k = keyOf(el, i), who = el.closest("#dpStock") && A && A.code ? A.code() : el.closest(".ixdetail") && A && A.ixk ? A.ixk() : "", prev = LAST.get(k);
@@ -389,11 +339,8 @@
   const schedule = () => { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; scanNumbers(); scanSkeletons(); scanHot(); }); };
   function start() {
     A = window.TWDash && window.TWDash.api;
-    buildShell(); tickClock(); paintSide(); scanSkeletons(); scanHot();
+    buildShell(); tickClock(); scanSkeletons(); scanHot();
     setInterval(() => { if (!TWDom.hidden(document)) tickClock(); }, 1000);
-    ["twdash:live", "twdash:list", "twdash:tab"].forEach(n => document.addEventListener(n, () => setTimeout(paintSide, 0)));
-    document.addEventListener("twdash:list", paintSide);
-    document.addEventListener("twdash:live", paintSide);
     new MutationObserver(schedule).observe(document.querySelector(".app") || document.body, { subtree: true, childList: true, characterData: true });
     document.addEventListener("pointermove", tilt, { passive: true });
     document.addEventListener("pointermove", spot, { passive: true });

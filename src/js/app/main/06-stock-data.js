@@ -1,4 +1,4 @@
-  /* ---------------- stock page: 融資融券, 股權分散, 本益比河流圖 ---------------- */
+  /* ---------------- stock page: 融資融券, 財報速覽, 三大法人 ---------------- */
   const XT = new Map();
   /* the Worker first (7 seconds at most); when TWSE / TDCC refuse the Worker's servers, this browser asks them itself */
   const within = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
@@ -101,25 +101,19 @@
   function stockExtras(code, tok) {
     const box = $("#dpStock"), rawPut = (cls, html, note) => { if (tok !== chartTok || code !== CODE) return; const c = $("." + cls, box); if (!c) return; TWDom.html($(".sxout", c), html); $(".sxn", c).textContent = note || ""; };
     const miss = m => `<p class="sub">${m}</p>`, s0 = DB.by.get(code);
-    /* the data cards (融資融券, 股權分散, 本益比, 財報, 法人) are shown together: one 讀取中… until every one of them has its data, then they all appear at once */
-    const GRP = ["smg", "shd", "spe", "sfin", "sinst"], need = new Set(GRP); let hold = false;
+    /* the data cards (融資融券, 財報, 法人) are shown together: one 讀取中… until every one of them has its data, then they all appear at once */
+    const GRP = ["smg", "sfin", "sinst"], need = new Set(GRP); let hold = false;
     const unhold = () => { if (!hold) return; hold = false; box.classList.remove("xhold"); $$(".xhmsg", box).forEach(n => TWDom.remove(n)); if (tok === chartTok && code === CODE) rise(GRP.map(c => $("." + c, box)).filter(Boolean), 70); };
     $$(".xhmsg", box).forEach(n => TWDom.remove(n)); box.classList.remove("xhold");
     GRP.forEach(c => rawPut(c, miss("載入中…")));
     if (!s0 || !/^\d{4,6}[A-Z]?$/.test(code)) return;
     { const first = $(".smg", box); if (first && first.parentElement) { hold = true; box.classList.add("xhold"); first.insertAdjacentHTML("beforebegin", `<div class="dcard xhmsg"><p class="sub">讀取中…</p></div>`); setTimeout(unhold, 9000); } }
     const put = (cls, html, note) => { rawPut(cls, html, note); if (hold && !/載入中…/.test(html)) { need.delete(cls); if (!need.size) setTimeout(unhold, 60); } };
-    if (/^00/.test(code)) { put("smg", miss("沒有資料。")); put("spe", miss("沒有資料。")); }   /* ETFs have no margin trading and no P/E */
+    if (/^00/.test(code)) put("smg", miss("沒有資料。"));   /* ETFs have no margin trading */
     else xtGet("margin", code).then(j => {
       const r = (j.rows || []).slice().reverse(), sg = v => (v > 0 ? "+" : "") + Number(v).toLocaleString("zh-TW");
       put("smg", `<div class="mgtbl"><div class="mgh"><span>日期</span><span>融資餘額</span><span>增減</span><span>融券餘額</span><span>增減</span><span>券資比</span></div>${r.map(x => `<div><span>${esc(x.d.slice(5).replace("-", "/"))}</span><span>${x.fin.toLocaleString("zh-TW")}</span><span class="${tone(x.finChg)}">${sg(x.finChg)}</span><span>${x.sht.toLocaleString("zh-TW")}</span><span class="${tone(x.shtChg)}">${sg(x.shtChg)}</span><span>${x.fin > 0 ? (x.sht / x.fin * 100).toFixed(1) + "%" : "—"}</span></div>`).join("")}</div>`, "單位：張");
     }, () => put("smg", miss("讀不到資料。")));
-    xtGet("holders", code).then(j => {
-      const L = j.levels || [], g = (a, b) => Math.round(L.filter(x => x.lv >= a && x.lv <= b).reduce((t, x) => t + (x.pct || 0), 0) * 100) / 100;
-      const bands = [["10 張以下", g(1, 3)], ["10–50 張", g(4, 8)], ["50–200 張", g(9, 10)], ["200–400 張", g(11, 11)], ["400–1,000 張", g(12, 14)], ["1,000 張以上", g(15, 15)]], mx = Math.max(1, ...bands.map(b => b[1]));
-      put("shd", `<div class="hdtiles"><div><span>千張大戶持股</span><b>${j.big1000.toFixed(2)}%</b></div><div><span>400 張以上</span><b>${j.big400.toFixed(2)}%</b></div><div><span>10 張以下散戶</span><b>${j.small10.toFixed(2)}%</b></div><div><span>股東人數</span><b>${Number(j.totalPeople).toLocaleString("zh-TW")}</b></div></div>${bands.map(([n, v]) => `<div class="hdrow"><span>${n}</span><span class="hdbar"><i style="width:${Math.max(1, Math.min(100, v)).toFixed(0)}%"></i></span><b>${v.toFixed(2)}%</b></div>`).join("")}`, String(j.date).slice(5).replace("-", "/") + " 週資料");
-    }, () => put("shd", miss("讀不到資料。")));
-    if (!/^00/.test(code)) peRiver(code, tok, put);
     finGlance(code, put); instGlance(code, put);
   }
   /* 三大法人買賣超 (last 10 trading days): FinMind, as the other cards on this page */
@@ -198,59 +192,5 @@
         $$(".fqgrid rect.fin-up:not([data-a]), .fqgrid rect.fin-dn:not([data-a])").forEach((r, i) => { r.dataset.a = "1"; TWDom.animate(r, [{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }], { duration: 650, delay: 70 * (i % 8), easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }); });
       }, 30);
     } catch (e) { put("sfin", miss("讀不到資料。")); }
-  }
-  async function peRiver(code, tok, put) {
-    const miss = m => `<p class="sub">${m}</p>`;
-    try {
-      const j = await xtGet("pe", code, "&m=12"), pes = (j.rows || []).filter(r => r[1] > 0);
-      if (pes.length < 30) { put("spe", miss("沒有資料。")); return; }
-      const px = new Map(); let ms = monthsBack(12);
-      for (let i = 0; i < ms.length; i++) {
-        if (tok !== chartTok) return;
-        const key = `twh:${code}:${ms[i]}`, cached = i > 0 && store.get(key, null);
-        let rows = []; try { rows = await histMonth(code, ms[i], i > 0); } catch (e) {}
-        rows.forEach(r => px.set(String(r[0]).replace(/\D/g, ""), r[4]));
-        if (!cached && i < ms.length - 1) await wait(500);
-      }
-      const pts = pes.map(r => ({ d: r[0].replace(/-/g, ""), pe: r[1], p: px.get(r[0].replace(/-/g, "")) })).filter(x => x.p > 0).map(x => ({ ...x, eps: x.p / x.pe }));
-      if (pts.length < 30) { put("spe", miss("沒有資料。")); return; }
-      const sorted = pts.map(x => x.pe).sort((a, b) => a - b), q = f => sorted[Math.min(sorted.length - 1, Math.floor(f * (sorted.length - 1)))];
-      const lv = [[.1, "低"], [.3, ""], [.5, "中"], [.7, ""], [.9, "高"]].map(([f, n]) => ({ f, n, m: q(f) }));
-      const all = pts.flatMap(x => [x.p, ...lv.map(l => l.m * x.eps)]), lo = Math.min(...all) * .97, hi = Math.max(...all) * 1.03, W = 640, H = 230, X = i => 8 + i / (pts.length - 1) * (W - 16), Y = v => 8 + (hi - v) / (hi - lo) * (H - 24);
-      const cur = pts[pts.length - 1], rank = Math.round(sorted.filter(v => v <= cur.pe).length / sorted.length * 100);
-      const cols = [1, 2, 3, 4, 5].map(n => `var(--band-${n})`);
-      put("spe", `<svg class="river" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="本益比河流圖">${lv.map((l, k) => `<polyline fill="none" style="stroke:${cols[k]}" stroke-width="1.4" opacity=".85" points="${pts.map((x, i) => `${X(i).toFixed(1)},${Y(l.m * x.eps).toFixed(1)}`).join(" ")}"/>`).join("")}<polyline class="rvline" fill="none" stroke-width="2.2" points="${pts.map((x, i) => `${X(i).toFixed(1)},${Y(x.p).toFixed(1)}`).join(" ")}"/></svg>
-        <div class="rvleg">${lv.map((l, k) => `<span><i style="background:${cols[k]}"></i>${l.m.toFixed(1)} 倍${l.n ? "（" + l.n + "）" : ""}</span>`).join("")}<span><i class="rvk"></i>股價</span></div>
-        <p class="sub">目前本益比 ${cur.pe.toFixed(1)} 倍，在近 12 個月的區間裡高過約 ${rank}% 的日子。每條線是「近 12 個月這個本益比 × 當時每股盈餘」，只是歷史參考，不代表會漲或跌。</p>`, `${pts.length} 個交易日`);
-    } catch (e) { put("spe", miss("讀不到資料。")); }
-  }
-
-  /* ---------------- 提問 (one question about the stock that is open) ---------------- */
-  const ASK = { code: "" };
-  async function askRun(q) {
-    const box = $("#dpStock"), out = $(".askout", box), inp = $(".askin", box), go = $(".askform .aigo", box), code = CODE, s = DB.by.get(code), cs = barsOf(code);
-    q = String(q || "").trim(); if (q.length < 2) return;
-    if (!s || !cs || cs.length < 30) { out.insertAdjacentHTML("afterbegin", `<p class="runmsg sub warn">這檔的歷史資料還不夠，無法回答。</p>`); return; }
-    if (!DB.live) { out.insertAdjacentHTML("afterbegin", `<p class="runmsg sub warn">讀不到資料。</p>`); return; }
-    if (ASK.code !== code) { TWDom.html(out, ""); ASK.code = code; }
-    $$(".runmsg", out).forEach(x => TWDom.remove(x));
-    const item = document.createElement("div"); item.className = "askitem";
-    TWDom.html(item, `<div class="askq">${esc(q)}</div><div class="aska"><div class="aiwait"><i></i><i></i><i></i><i></i><i></i></div></div>`);
-    out.insertBefore(item, out.firstChild); inp.value = ""; go.disabled = true;
-    try {
-      await Promise.all([loadFund(), loadChip()]);
-      const r = await TWDom.fetch(WORKER + "/tw/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ d: DEVICE, code, name: s.name, q, facts: facts(cs) }) });
-      const j = await r.json().catch(() => null);
-      if (!r.ok || !j || !j.a) throw new Error(aiLimitMsg(j) || (j && j.error && /[一-鿿]/.test(j.error.message || "") ? j.error.message : "暫時沒有回應，過幾分鐘再試"));
-      TWDom.html($(".aska", item), `<p>${esc(j.a)}</p>${j.news && j.news.length ? `<details class="pmmore"><summary>參考的新聞</summary><div class="newslist">${newsHTML(j.news, null)}</div></details>` : ""}`);
-    } catch (e) {
-      TWDom.html($(".aska", item), `<p class="sub warn">${/[一-鿿]/.test(e.message || "") ? esc(e.message) : "連不到分析服務，請稍後再試。"}</p>`);
-    }
-    go.disabled = false;
-    resSet("ask:" + code, out.innerHTML);
-  }
-  function askRestore(code) {
-    const out = $("#dpStock .askout"); if (!out) return;
-    const o = resGet("ask:" + code); TWDom.html(out, o && o.v ? o.v : ""); ASK.code = code;
   }
 

@@ -111,32 +111,6 @@
     const now = new Date(), ym = d => d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0"), prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     const [a, b] = await Promise.all([A.histMonth(code, ym(prev), true), A.histMonth(code, ym(now), false)]); return [...a, ...b].slice(-60);
   }
-  async function stockCard(code) {
-    const s = A.DB.by.get(code); if (!s || !(s.price > 0)) throw new Error("讀不到現價");
-    const cs = await barsFor(code); if (!cs || cs.length < 5) throw new Error("讀不到走勢");
-    const col = udCols(), up = s.chg >= 0, tc = up ? col.up : col.down, W = 1080, H = 1350, d = A.dig(s.price);
-    const { cv, c } = frame(W, H, tc);
-    c.fillStyle = "#fff"; c.font = `700 84px ${FONT}`; c.fillText(s.name, 64, 210);
-    c.fillStyle = "rgba(255,255,255,.55)"; c.font = `500 36px ${FONT}`; c.fillText(`${code}・${s.mkt === "otc" ? "上櫃" : s.mkt === "esb" ? "興櫃" : "上市"}`, 64, 264);
-    c.fillStyle = tc; c.font = `700 190px ${FONT}`; c.fillText(A.fmt(s.price, d), 64, 460);
-    c.font = `600 56px ${FONT}`; c.fillText(`${s.chg >= 0 ? "▲" : "▼"} ${A.fmt(Math.abs(s.chg), d)}　${A.pct(s.pct)}`, 64, 540);
-    const x0 = 64, x1 = W - 64, y0 = 610, y1 = 960, v = cs.map(b => b[4]), lo = Math.min(...v), hi = Math.max(...v), sp = hi - lo || 1, n = v.length - 1;
-    const X = i => x0 + i / n * (x1 - x0), Y = x => y1 - (x - lo) / sp * (y1 - y0 - 30) - 10;
-    const ar = c.createLinearGradient(0, y0, 0, y1); ar.addColorStop(0, tc + "55"); ar.addColorStop(1, tc + "00");
-    c.beginPath(); v.forEach((x, i) => (i ? c.lineTo(X(i), Y(x)) : c.moveTo(X(i), Y(x)))); c.lineTo(x1, y1); c.lineTo(x0, y1); c.closePath(); c.fillStyle = ar; c.fill();
-    c.beginPath(); v.forEach((x, i) => (i ? c.lineTo(X(i), Y(x)) : c.moveTo(X(i), Y(x)))); c.strokeStyle = tc; c.lineWidth = 6; c.lineJoin = "round"; c.lineCap = "round"; c.stroke();
-    c.beginPath(); c.arc(X(n), Y(v[n]), 11, 0, 7); c.fillStyle = "#fff"; c.fill();
-    c.fillStyle = "rgba(255,255,255,.5)"; c.font = `400 26px ${FONT}`; c.fillText(`近 ${cs.length} 日　低 ${A.fmt(lo, d)}　高 ${A.fmt(hi, d)}`, 64, y1 + 52);
-    const F = (A.FUND.map && A.FUND.map.get(code)) || {}, ret = (cs[cs.length - 1][4] / cs[0][4] - 1) * 100;
-    const cells = [["開盤", Number.isFinite(s.open) ? A.fmt(s.open, d) : "—"], ["最高", Number.isFinite(s.high) ? A.fmt(s.high, d) : "—"], ["最低", Number.isFinite(s.low) ? A.fmt(s.low, d) : "—"], ["昨收", Number.isFinite(s.prev) ? A.fmt(s.prev, d) : "—"],
-      ["成交量", A.fmt(s.vol) + " 張"], ["近期報酬", A.pct(ret)], ["本益比", F.pe > 0 ? F.pe.toFixed(1) : "—"], ["殖利率", F.yld > 0 ? F.yld.toFixed(2) + "%" : "—"]];
-    cells.forEach(([k, val], i) => {
-      const cx = 64 + (i % 4) * 232, cy = 1080 + Math.floor(i / 4) * 110;
-      c.fillStyle = "rgba(255,255,255,.5)"; c.font = `400 26px ${FONT}`; c.fillText(k, cx, cy); c.fillStyle = "#fff"; c.font = `600 36px ${FONT}`; c.fillText(val, cx, cy + 48);
-    });
-    foot(c, W, H, cs[cs.length - 1][0].replace(/(\d{4})(\d{2})(\d{2})/, "$1/$2/$3"));
-    return cv;
-  }
   async function compareCard() {
     const codes = $$("#dpList .cpchips [data-open]").map(b => b.dataset.open).filter(x => A.DB.by.has(x)).slice(0, 4); if (codes.length < 2) throw new Error("先在比較分頁選 2 檔以上");
     const all = await Promise.all(codes.map(c => barsFor(c).catch(() => null))); if (all.some(x => !x || x.length < 5)) throw new Error("走勢讀不到");
@@ -179,17 +153,15 @@
       }
     });
   }
-  async function makeShare(kind, btn) {
+  async function makeShare(btn) {
     if (btn) { btn.disabled = true; btn.dataset.l = btn.textContent; btn.textContent = "產生中…"; }
-    try { const code = A.code(), cv = kind === "cmp" ? await compareCard() : await stockCard(code); shareDialog(cv, kind === "cmp" ? "TWstock-比較" : `TWstock-${code}`); }
+    try { shareDialog(await compareCard(), "TWstock-比較"); }
     catch (e) { toast(e && e.message ? e.message : "讀不到資料"); }
     if (btn) { btn.disabled = false; btn.textContent = btn.dataset.l; }
   }
   function ensureShare() {
-    const head = $("#dpStock .shead");
-    if (head && !$(".fxshare", head)) { const b = document.createElement("button"); b.type = "button"; b.className = "chip fxshare"; b.textContent = "分享圖片"; b.addEventListener("click", () => makeShare("stock", b)); head.appendChild(b); }
     const bar = $("#dpList .cpbar");
-    if (bar && !$(".fxshare", bar)) { const b = document.createElement("button"); b.type = "button"; b.className = "chip fxshare cp"; b.textContent = "分享圖片"; b.addEventListener("click", () => makeShare("cmp", b)); bar.appendChild(b); }
+    if (bar && !$(".fxshare", bar)) { const b = document.createElement("button"); b.type = "button"; b.className = "chip fxshare cp"; b.textContent = "分享圖片"; b.addEventListener("click", () => makeShare(b)); bar.appendChild(b); }
   }
 
   /* ================= install as an app ================= */

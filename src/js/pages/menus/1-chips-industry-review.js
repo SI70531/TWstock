@@ -1,7 +1,7 @@
 /* ======== from twnew.js ======== */
-/* TWstock new menus: 籌碼, 產業, 復盤.
+/* TWstock new menus: 籌碼, 產業.
    The cards that already existed (法人排行, 期貨籌碼, 法人連續買賣超, 族群) are moved here from 總覽 and 股票 with their code untouched;
-   new cards: 融資融券排行, 產業強弱, 類股熱力圖 (back on screen), 每日預測對帳.
+   new cards: 融資融券排行, 產業強弱, 類股熱力圖 (back on screen).
    Reads the dashboard through window.TWDash.api (twmain.js). */
 (function () {
   "use strict";
@@ -11,7 +11,7 @@
   function init() {
     if (A) return;
     A = window.TWDash && window.TWDash.api; if (!A) return;
-    buildChip(); buildInd(); buildRev(); buildBasis(); buildArchive();
+    buildChip(); buildInd(); buildBasis(); buildArchive();
     document.addEventListener("twdash:close", e => arSave(e.detail));
     document.addEventListener("twlab:hold", () => { if (A.tabNow() === "dpHold") hdvLoad(); });
     document.addEventListener("twdash:tab", e => onTab(e.detail));
@@ -156,37 +156,6 @@
   function paintInd(animate) {
     A.paintHeat(animate); A.gpPaint(); irPaint(animate); gpmPaint(animate);
     if (animate) { const gp = $(".gp"); if (gp) { A.rise($$(".gpg", gp), 22); $$(".gpbar i", gp).forEach(grow); } }
-  }
-
-  /* ---------------- 復盤 ---------------- */
-  const RV = { rows: null, loading: false };
-  function buildRev() {
-    const panel = $("#dpRev"); if (!panel) return;
-    panel.insertAdjacentHTML("afterbegin", `<div class="dcard rvw"><div class="aihead"><div><h3>每日預測對帳</h3></div><span class="sub rvwn"></span></div>
-      <div class="rvwout"><p class="sub">載入中…</p></div></div>`);
-  }
-  async function rvLoad() {
-    if (RV.loading) return; RV.loading = true;
-    try { const j = await A.J(`${A.worker}/tw/review`); RV.rows = Array.isArray(j.rows) ? j.rows : []; rvPaint(true); }
-    catch (e) { RV.rows = null; { const el = $(".rvwout"); if (el) TWDom.html(el, `<p class="sub">每日對帳讀不到資料（${A.esc(A.whyOf(e))}）。</p>`); } }
-    finally { RV.loading = false; }
-  }
-  const mark = h => (h == null ? "—" : h ? "✓" : "✗");
-  function rvPaint(animate) {
-    const el = $(".rvwout"), R = (RV.rows || []).slice().sort((a, b) => (a.day < b.day ? 1 : -1)); if (!el) return;
-    $(".rvwn").textContent = R.length ? `累計 ${R.length} 個交易日` : "";
-    if (!R.length) { TWDom.html(el, `<p class="sub">還沒有紀錄</p>`); return; }
-    const rate = (arr, f) => { const a = arr.filter(x => f(x) != null); const h = a.filter(x => f(x)).length; return { n: a.length, h, p: a.length ? h / a.length * 100 : null }; };
-    const o = rate(R, x => x.open && x.open.hit), c = rate(R, x => x.close && x.close.hit);
-    const last10 = R.slice(0, 10), o10 = rate(last10, x => x.open && x.open.hit), c10 = rate(last10, x => x.close && x.close.hit);
-    let streak = 0; for (const x of R) { const hs = [x.open && x.open.hit, x.close && x.close.hit].filter(v => v != null); if (hs.length && hs.every(Boolean)) streak++; else break; }
-    const tile = (t, r, r10) => `<div class="rvt"><span>${t}</span><b>${r.p == null ? "—" : r.p.toFixed(0) + "%"}</b><i style="--w:${(r.p || 0).toFixed(0)}%"></i></div>`;
-    TWDom.html(el, `<div class="rvtiles">${tile("開盤方向命中", o, o10)}${tile("收盤紅黑命中", c, c10)}<div class="rvt"><span>連續全中</span><b>${streak} 天</b></div></div>
-      <div class="mwrap"><table class="mtbl rvtbl"><thead><tr><th class="l">日期</th><th>開盤預測</th><th>實際跳空</th><th><span class="sr-only">開盤結果</span></th><th>收盤預測</th><th>實際漲跌</th><th><span class="sr-only">收盤結果</span></th></tr></thead><tbody>${R.slice(0, 30).map(x => {
-        const op = x.open, cl = x.close;
-        return `<tr><td class="l">${A.esc(String(x.day).slice(5).replace("-", "/"))}</td><td>${op ? A.esc(op.call) : "—"}</td><td>${op && op.actual != null ? (op.actual > 0 ? "+" : "") + Math.round(op.actual) + " 點" : "—"}</td><td class="${op && op.hit != null ? (op.hit ? "up" : "down") : ""}">${mark(op && op.hit)}</td><td>${cl ? A.esc(cl.call) : "—"}</td><td>${cl && cl.actual != null ? A.pct(cl.actual) : "—"}</td><td class="${cl && cl.hit != null ? (cl.hit ? "up" : "down") : ""}">${mark(cl && cl.hit)}</td></tr>`;
-      }).join("")}</tbody></table></div>`);
-    if (animate) { A.rise($$(".rvt", el), 70); $$(".rvt i", el).forEach(grow); A.rise($$(".rvtbl tbody tr", el).slice(0, 14), 24, 200); }
   }
 
   /* ---------------- 總覽: 期現貨價差 (the index future against the cash index) ---------------- */
@@ -398,9 +367,6 @@
       requestAnimationFrame(() => paintInd(true)); rotLoad();
     } else if (p === "dpHold") {
       hdvLoad();
-    } else if (p === "dpRev") {
-      rvLoad();
-      document.dispatchEvent(new Event("twdash:revopen"));
     }
   }
 

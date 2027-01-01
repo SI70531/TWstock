@@ -2,7 +2,6 @@
   /* mid: the midday note (written at 13:00 during the session, calling the next session) in its own tab */
   function pmPaint(j, animate, mid) {
     if (!mid && j && j.note) { PMN = j.note; boardSig = boardSig ? "x" : ""; try { paintBoard(); } catch (e) {} }
-    if (!mid && j && j.note) document.dispatchEvent(new CustomEvent("twdash:premarket", { detail: j }));
     const el = $(mid ? "#dpPre .mdout" : "#dpPre .pmout"); if (!el) return;
     const n = j && j.note;
     if (!n || !n.analysis) { TWDom.html(el, `<p class="sub">還沒有分析，${mid ? "13:00" : "05:30"} 會自動產生。</p>`); return; }
@@ -119,7 +118,6 @@
         throw new Error(aiLimitMsg(j) || (j && j.error && /[一-鿿]/.test(j.error.message || "") ? j.error.message : st >= 500 ? "Google 的服務現在太忙，過幾分鐘再按一次" : "暫時沒有回應，過幾分鐘再試"));
       }
       AI.set(code, { at: j.at || Date.now(), data: j });
-      document.dispatchEvent(new CustomEvent("twdash:ai", { detail: { code, name: s.name, at: j.at || Date.now(), price: F.close, barDate: F.date, analysis: j.analysis } }));
       if (code === CODE) { paintAI(); rise(Array.from($(".aiout", box).children), 90); }
     } catch (e) {
       /* a failed 重新分析 keeps the analysis already on screen */

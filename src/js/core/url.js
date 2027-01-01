@@ -8,9 +8,6 @@
   /* page -> fields that go in the address: [key, selector] (a select left at its first option is not written) */
   const FIELDS = {
     dpList: [["q", ".msearch"], ["fx", ".sc [name=scfx]"]],
-    dpEtf: [["eq", "[name=eq]"]],
-    dpDeriv: [["wq", "[name=wq]"], ["wc", "[name=wc]"]],
-    dpNew: [["cbq", "[name=cbq]"]],
   };
   const DLGS = [["ind", ".i2-ov", () => A().ind2Dialog(), ".i2q"], ["search", ".pal", () => A().palOpen(), ".pal input"], ["settings", ".setdlg", () => document.dispatchEvent(new Event("twdash:settings")), null], ["help", ".kbhelp:not(.setdlg)", () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "?", bubbles: true })), null]];
   const dlgNow = () => DLGS.find(d => $(d[1] + ":not(.closing)"));   /* a dialog that is fading out already counts as closed */

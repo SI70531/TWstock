@@ -1,5 +1,5 @@
   /* ================= keyboard ================= */
-  const KEYS = [["/", "跳到搜尋框"], ["Ctrl K", "搜尋股票、切換頁面或外觀"], ["1 至 9", "切換 總覽／他國股市概況／籌碼／產業／股票／持股與損益／分析／復盤／市場日曆"], ["↑ ↓", "在股票清單上下移動；在排序把手上移動順序"], ["Enter", "打開選到的股票"], ["J　K", "個股頁：下一檔／上一檔自選股"], ["R", "立即更新行情"], ["?", "顯示這份說明"], ["Esc", "關閉視窗"]];
+  const KEYS = [["/", "跳到搜尋框"], ["Ctrl K", "搜尋股票、切換頁面或外觀"], ["1 至 7", "切換 總覽／股票／持股與損益／分析／籌碼／產業／市場日曆"], ["↑ ↓", "在股票清單上下移動；在排序把手上移動順序"], ["Enter", "打開選到的股票"], ["J　K", "個股頁：下一檔／上一檔自選股"], ["R", "立即更新行情"], ["?", "顯示這份說明"], ["Esc", "關閉視窗"]];
   function keyHelp() {
     let el = $(".kbhelp:not(.setdlg)"); if (el) { el._close(); return; }
     el = document.createElement("div"); el.className = "kbhelp"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "鍵盤快捷鍵");
@@ -16,7 +16,7 @@
       const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
       if (e.key === "?") { e.preventDefault(); keyHelp(); return; }
       if (e.key === "/") { e.preventDefault(); document.dispatchEvent(new Event("twdash:palette")); return; }
-      if (/^[1-9]$/.test(e.key)) { const p = ["dpOverview", "dpList", "dpHold", "dpPre", "dpRev", "dpChip", "dpInd", "dpGlobe", "dpDeriv"][+e.key - 1], b = $(`.dtabs button[data-p="${p}"]`); if (b && !TWDom.hidden(b)) b.click(); return; }
+      if (/^[1-7]$/.test(e.key)) { const p = ["dpOverview", "dpList", "dpHold", "dpPre", "dpChip", "dpInd", "dpCal"][+e.key - 1], b = $(`.dtabs button[data-p="${p}"]`); if (b && !TWDom.hidden(b)) b.click(); return; }
       if ((e.key === "j" || e.key === "k") && A.tabNow() === "dpStock" && !(t && t.matches && t.matches("tr[data-code]"))) { stepStock(e.key === "j" ? 1 : -1, false); return; }
       if (e.key === "r" || e.key === "R") { A.refresh && A.refresh(); }
     });

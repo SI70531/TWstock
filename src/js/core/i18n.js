@@ -7,6 +7,7 @@
   const lang = (() => { try { const v = JSON.parse(localStorage.getItem(KEY) || '"zh"'); return v === "en" ? "en" : "zh"; } catch (e) { return "zh"; } })();
   const D = {
     /* pages and navigation */
+    "當沖": "Day trades", "借券": "Lending", "即時報價": "Live quotes", "證交所資料": "TWSE data",
     "總覽": "Overview", "他國股市概況": "World markets", "籌碼": "Flows", "產業": "Sectors", "股票": "Stocks", "持股與損益": "Holdings & P/L", "分析": "Analysis", "復盤": "Review",
     "市場日曆": "Calendar", "ETF": "ETF", "期權": "Derivatives", "新股與可轉債": "IPOs & CBs", "個股分析": "Stock", "最近瀏覽": "Recently viewed", "台股研究": "Taiwan stock research",
     "搜尋": "Search", "設定": "Settings", "跳到主要內容": "Skip to main content", "大盤與個股": "Market and stocks", "正在讀取證交所公開資料…": "Reading TWSE open data…",

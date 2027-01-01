@@ -8,7 +8,7 @@
 :root .app table td:not(.l), :root .app table th:not(.l) { font-variant-numeric: tabular-nums lining-nums slashed-zero; }
 :root .app table td:not(.l):not(.empty):not(.mempty) { font-family: var(--font-outlier); }
 :root .app table td.l .num, :root .snap b, :root .snap em, :root .mstrip b, :root .mcell b, :root .aikv b, :root .pk-kv b, :root .hmc-kv b,
-:root .instrow em, :root .sb-ix b { font-family: var(--font-outlier); font-variant-numeric: tabular-nums lining-nums slashed-zero; }
+:root .instrow em { font-family: var(--font-outlier); font-variant-numeric: tabular-nums lining-nums slashed-zero; }
 :root .app { font-variant-numeric: lining-nums; }
 /* the tables and rankings drawn as grids rather than <table> */
 :root .mgtbl > div:not(.mgh) > *, :root .mgsum :is(b, i), :root .instrow .rr, :root .bd-row :is(span, b, em, i):not(.nm):not(.nm *) { font-family: var(--font-outlier); font-variant-numeric: tabular-nums lining-nums slashed-zero; }
@@ -98,22 +98,15 @@
 .dpanel:focus { outline: none; }
 .dpanel:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; }
 /* while a ticker item has the keyboard, the ticker holds still and scrolls to it */
-.tape .tp:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -3px; }
 /* 減少動態效果 (a setting, off by default): the ticker stands still and is scrolled by hand, and the backdrop does not drift */
-:root[data-calm="1"] .tape { overflow-x: auto; scrollbar-width: none; }
-:root[data-calm="1"] .tape .tape-track { animation: none; }
-:root[data-calm="1"] .tape .tape-set[aria-hidden="true"] { display: none; }
 :root[data-calm="1"] .aurora, :root[data-calm="1"] .aurora i { animation: none !important; }
 /* fingers: the small controls reach 44px */
 @media (pointer: coarse) {
   :root .topbar .tbsearch, :root .topbar .tbset { min-width: 44px; min-height: 44px; }
-  :root .tape .tp { min-height: 44px; }
   :root .hmseg button { min-height: 40px; }
 }
 :root[data-theme="light"] .dash-note b { color: oklch(43% 0.13 258); }
 :root[data-theme="light"] .dash-note b.live { color: oklch(40% 0.11 150); }
-.tape { min-height: 40px; }
-.tape.wait { visibility: hidden; }
 @media (pointer: coarse) { :root .tape { min-height: 46px; } }
 .app main { display: flow-root; }
 @media (min-width: 701px) { :root .dash .mstrip { min-height: 122px; } }
@@ -126,12 +119,7 @@
 @media (max-width: 720px) { :root .sbf[data-f="hold"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ================= pause, undo, reorder menu, dialogs ================= */
-.tape { -webkit-mask: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); mask: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
-.tape-pause { position: absolute; top: 0; bottom: 0; right: 0; width: 52px; padding: 0; border: 0; border-left: 1px solid var(--glass-line); background: var(--color-paper-2); color: var(--color-muted); font: inherit; font-size: var(--text-xs); cursor: pointer; }
-.tape-pause:hover { color: var(--color-ink); }
-.tape-pause:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -3px; }
 :root[data-motion="off"] .aurora, :root[data-motion="off"] .aurora i { animation-play-state: paused !important; }
-:root[data-calm="1"] .tape { -webkit-mask: none; mask: none; } :root[data-calm="1"] .tape-pause { display: none; }
 
 .undos { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); z-index: 9600; display: grid; gap: 8px; width: max-content; max-width: calc(100vw - 24px); transform: translateX(-50%); }
 .undo { display: flex; align-items: center; gap: var(--space-md); padding: 8px 8px 8px 16px; border: 1px solid var(--color-rule-2); border-radius: var(--r-md); background: var(--color-paper-2); color: var(--color-ink); box-shadow: var(--sh-2); font-size: var(--text-sm); }

@@ -214,11 +214,10 @@
     a.onfinish = () => { if (card.__fa !== a) return; card.style.overflow = card.__ov || ""; card.__folding = false; card.__fa = null; if (fold) card.classList.add("cfold"); body.forEach(c => c.getAnimations().forEach(x => { if (x.__fold) x.cancel(); })); };
   }
   /* a card shows 收合 only once it has something to fold: a result, not the idle button or the loading text */
-  const OUT = { sai: ".aiout", sask: ".askout", sdiv: ".sxout", pm: ".pmout, .mdout", wk: ".wkout" };
+  const OUT = { sai: ".aiout", sdiv: ".sxout", pm: ".pmout, .mdout", wk: ".wkout" };
   function hasResult(card) {
     const k = Object.keys(OUT).find(x => card.classList.contains(x)); if (!k) return card.dataset.fold === "2";
     const out = card.querySelector(OUT[k]); if (!out || out.querySelector(".aiwait")) return false;
-    if (k === "sask") return !!out.querySelector(".askitem");
     if (k === "sdiv") return !!out.querySelector("table");
     const t = out.textContent.trim(); return t.length > 40 && !/^(載入中|讀取中)/.test(t);
   }

@@ -10,7 +10,7 @@
     A = window.TWDash && window.TWDash.api; if (!A) return;
     A.tech = tech;
     document.body.insertAdjacentHTML("beforeend", `<datalist id="twstocks"></datalist>`);
-    buildStockCards(); buildTemp(); bindHold(); mountLog();
+    buildStockCards(); buildTemp(); bindHold();
     if (A.DB.list.length) onList();
   }
   document.addEventListener("twdash:stock", e => { if (A) { paintSbl(e.detail); resetDiv(e.detail); } });
@@ -18,14 +18,9 @@
     if (!A) return;
     const list = document.getElementById("twstocks"); if (list) list.outerHTML = stockOptions();
     loadTemp(); paintSbl(A.code()); resetDiv(A.code()); mountHold();
-    if (logShown()) paintLog();
-    /* today's note is read even when 分析 is never opened, so the record has no gaps on days the site is visited */
-    A.J(`${A.worker}/tw/premarket`).then(recordPM, () => {});
   }
   document.addEventListener("twdash:list", onList);
   document.addEventListener("twdash:live", () => { if (A && simShown()) { paintSim(); paintQuote(); } });
-  document.addEventListener("twdash:ai", e => { if (A) recordAI(e.detail); });
-  document.addEventListener("twdash:premarket", e => { if (A) recordPM(e.detail); });
   document.addEventListener("twdash:alertsync", e => { tgState = e.detail; if (A) paintTg(); });
   /* holdings synced from another device, or changed on the page: the size and backup cards keep their own values */
   document.addEventListener("tw:synced", () => { if (A && simShown()) paintSim(); });

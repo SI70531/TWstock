@@ -63,6 +63,25 @@
       card.addEventListener("click", e => { const r = e.target.closest(".instrow"); if (r) A.openStock(r.dataset.code); });
     });
   }
+  /* 排行: the five rankings of 籌碼 live in one card, one at a time; the open one is in the address (#/dpChip/mg) */
+  function buildRanks(grid) {
+    const V = [["inst", "法人", ".inst"], ["mg", "融資融券", ".mg"], ["dt", "當沖", '[data-cc="daytrade"]'], ["lb", "借券", '[data-cc="lending"]'], ["qf", "外資持股", '[data-cc="qfii"]']];
+    const box = document.createElement("div"); box.className = "dcard indx ranks wide";
+    TWDom.html(box, `<div class="aihead"><div><h3>排行</h3></div>${seg("rkseg", V.map(v => [v[0], v[1]]), "inst")}</div><div class="indpanes"></div>`);
+    const first = $(".inst", grid) || $(".mg", grid); if (!first) return;
+    first.before(box);
+    V.forEach(([k, , sel]) => { const c = $(sel, grid); if (!c) return; c.classList.remove("dcard", "wide"); c.classList.add("indpane"); c.dataset.rk = k; const h = $(":scope > .aihead h3", c); if (h) TWDom.remove(h); $(".indpanes", box).appendChild(c); });
+    let cur = "inst";
+    const show = (k, anim) => {
+      const at = V.findIndex(v => v[0] === k), dir = at >= V.findIndex(v => v[0] === cur) ? 1 : -1; if (at < 0) return; cur = k;
+      $$(".rkseg [data-g]", box).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.g === k)));
+      $$(".indpane", box).forEach(c => { const on = c.dataset.rk === k; TWDom.hide(c, !on); if (on && anim) { TWDom.animate(c, [{ opacity: 0, transform: `translateX(${dir * 40}px)` }, { opacity: 1, transform: "none" }], { duration: 360, easing: "cubic-bezier(.16,1,.3,1)" }); A.rise($$(".instrow", c), 26); $$(".mgbar i", c).forEach(grow); } });
+      requestAnimationFrame(() => $$(".hmseg", box).forEach(s => s.offsetWidth && A.segMark(s)));
+    };
+    bindSeg(box, ".rkseg", k => { show(k, true); A.navSync(); });
+    show("inst", false);
+    A.subRoute("dpChip", "inst", () => cur, k => show(k, false));
+  }
   async function ccLoad(ep) {
     const S = CS[ep]; if (!S || S.busy) return; S.busy = true;
     try { S.data = await A.J(`${A.worker}/tw/${ep}`); ccPaint(ep, true); }
@@ -221,7 +240,7 @@
   /* ================= wiring ================= */
   function init() {
     A = window.TWDash && window.TWDash.api; if (!A) return;
-    mount("#dpChip .nwgrid", buildChip2);
+    mount("#dpChip .nwgrid", g => { buildChip2(g); buildRanks(g); });
     const dl = $("#dpList"); if (dl) { const rk = $(".rk", dl); if (rk) buildRank(rk); buildCompare(dl); }
     mount("#dpInd .nwgrid", buildVal);
     document.addEventListener("twdash:tab", e => {

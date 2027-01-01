@@ -4,7 +4,6 @@
    個股分析      借券賣出 (under 融資融券) and 股利與填息.
    持股與損益    today's holdings worked backwards against 0050, position size, backup and restore, LINE notifications,
                  and a second view: 模擬交易 (practice orders with virtual money; no broker, no real orders).
-   分析 → 命中率   AI stock analyses and pre-market calls as they were made, checked against what the market then did.
    Reads the dashboard through window.TWDash.api (twmain.js) and daily bars through window.TWLab (twlab.js). */
 (function () {
   "use strict";

@@ -124,14 +124,11 @@
     rtPoll().then(() => { if (pl === "manual") return; rtTimer = setTimeout(rtLoop, pl === "5" || pl === "10" ? (marketOpen() || nightOpen() ? +pl * 1000 : 120000) : marketOpen() ? RT_DAY : nightOpen() ? RT_NIGHT : 120000); });
   }
 
-  /* ---------------- banner ---------------- */
+  /* ---------------- the line above the page: shown only while something cannot be read ---------------- */
   function note() {
     const el = $(".dash-note"); if (!el) return;
-    if (!DB.list.length && !DB.failed) { TWDom.html(el, `<b>載入中</b>正在讀取證交所公開資料…`); return; }
-    if (!DB.live) { TWDom.html(el, `<b>讀不到</b>讀不到證交所資料。`); return; }
-    if (DB.rt && inSession(DB.rtDay)) TWDom.html(el, `<b class="live">即時</b>${esc(DB.rtAt)} 更新・每 2 秒更新`);
-    else if (DB.rt && nightOpen()) TWDom.html(el, `<b class="live">夜盤</b>${esc(DB.rtAt)} 更新・股票已收盤，台指期夜盤更新中`);
-    else if (DB.rt) TWDom.html(el, `<b>收盤</b>${slash(DB.rtDay || DB.date)} 收盤資料・${esc(DB.rtAt)} 讀取`);
-    else TWDom.html(el, `<b>收盤</b>${slash(DB.date)} 收盤資料${DB.rt === false ? "（即時報價讀不到）" : ""}`);
+    const why = !DB.list.length && !DB.failed ? "" : !DB.live ? "證交所資料" : DB.rt === false && rtFails >= 2 ? "即時報價" : "";
+    if (why) TWDom.html(el, `<b>讀不到</b>${why}`);
+    TWDom.hide(el, !why);
   }
 
