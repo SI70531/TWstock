@@ -372,6 +372,10 @@ body.idle-on #dpOverview .wd .wdcell .spax { flex: none; margin-top: 4px; }
 .intro3 .halo { position: absolute; left: 50%; top: calc(var(--hz) + 40px); width: min(560px, 92vw); height: 190px; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none; opacity: 0;
   background: radial-gradient(closest-side, color-mix(in oklch, var(--bg-0, var(--color-paper-3)) 88%, transparent), transparent); }
 .intro3 .center { display: block; }
+/* under the opaque intro the site is skipped entirely; while the circle opens, blurs wait */
+:root.introing body > :not(.intro, #fx) { visibility: hidden !important; content-visibility: hidden; }
+:root.introing .aurora, :root.introing .aurora i { animation: none !important; }
+:root.introut body > :not(.intro) *, :root.introut .app { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 .intro3 .rg { position: absolute; left: 50%; top: var(--hz); width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%; border: 2px solid var(--color-accent); opacity: 0; pointer-events: none; }
 .intro3 .mk { position: absolute; left: 50%; top: var(--hz); width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 22px;
   box-shadow: 0 0 0 1px color-mix(in oklch, white 30%, transparent) inset, 0 0 40px color-mix(in oklch, var(--color-accent) 65%, transparent), 0 14px 34px color-mix(in oklch, var(--color-accent) 35%, transparent); }

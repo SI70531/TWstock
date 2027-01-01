@@ -18,7 +18,7 @@
   const isLight = () => document.documentElement.dataset.theme === "light";
   const LMAP = { "#DAF1DE": "#235347", "#ffffff": "#4f8a6e", "#b9e4c6": "#3f7a62", "#8EB69B": "#2f6b57", "#F0A8A0": "#C0463A", "#ff8c82": "#D9534A" };
   let P = [], fxRaf = 0, fxLast = 0;
-  function sizeFx() { const d = Math.min(devicePixelRatio || 1, 3); fx.width = innerWidth * d; fx.height = innerHeight * d; g.setTransform(d, 0, 0, d, 0, 0); }
+  function sizeFx() { const d = Math.min(devicePixelRatio || 1, 1.5); fx.width = innerWidth * d; fx.height = innerHeight * d; g.setTransform(d, 0, 0, d, 0, 0); }
   addEventListener("resize", sizeFx);
   sizeFx();
   function spawn(x, y, n, o) {
@@ -62,10 +62,12 @@
     el.className = "intro intro3"; el.setAttribute("aria-hidden", "true");
     TWDom.html(el, '<canvas class="fly"></canvas><div class="halo"></div><div class="center"><div class="rg"></div><div class="rg"></div><div class="mk">TW</div><div class="ti"></div></div><i class="probe"></i>');
     document.body.appendChild(el);
+    document.documentElement.classList.add("introing");    /* the site underneath is neither laid out nor painted while nobody can see it */
+    const FONT = getComputedStyle(el).fontFamily || "sans-serif";   /* read once: asking on every frame makes the browser restyle the whole page */
     const cv = el.querySelector(".fly"), c = cv.getContext("2d"), C = el.querySelector(".center");
     let W = 0, H = 0, HZ = 0, F = 0, Q = 1, VG = null, fs = 0, fn = 0;   /* Q: render scale, lowered by itself if frames run long */
     function size() {
-      W = innerWidth; H = innerHeight; const d = Math.min(devicePixelRatio || 1, 2) * Q; VG = null;
+      W = innerWidth; H = innerHeight; const d = Math.min(devicePixelRatio || 1, 1.5) * Q; VG = null;
       cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0);
       HZ = Math.round(H * .44); F = Math.max(W * .55, H * .75);
       el.style.setProperty("--hz", HZ + "px");
@@ -92,13 +94,13 @@
       o = o || {}; o.L = L; o.x = L.x; o.z = z; o.y0 = Math.min(op, cl); o.y1 = Math.max(op, cl) + .08; o.hi = o.y1 + .05 + rnd() * .4; o.lo = Math.max(.04, o.y0 - .05 - rnd() * .4); o.up = cl >= op; o.j = rnd() - .5; return o; };
     const cands = [];
     lanes.forEach(L => { for (let i = 0; i < NPER; i++) cands.push(nextC(L, 2 + i * STEP)); });
-    const dust = []; for (let i = 0; i < 160; i++) dust.push({ x: (rnd() - .5) * 16, y: rnd() * 5.5, z: rnd() * DEPTH });
+    const dust = []; for (let i = 0; i < 90; i++) dust.push({ x: (rnd() - .5) * 16, y: rnd() * 5.5, z: rnd() * DEPTH });
 
     /* the camera: starts high, banked and very fast, then eases down onto the road and almost stops; the reveal kicks it forward again */
     const calm = !!(window.TWSet && TWSet.calm());
     const TS = 2.9;                                        /* seconds of fly-in */
-    let camZ = 0, camY = 3.6, v = 0, boost = 0, progT = 0, progS = 0, closed = false;
-    const T0 = performance.now(); let last = T0;
+    let camZ = 0, camY = 3.6, v = 0, boost = 0, progT = 0, progS = 0, closed = false, iris0 = 0;   /* iris0: when the circle started to open */
+    let last = 0, tt = 0, started = false;                 /* tt: the flight's own clock. It stands still while the browser is busy, so a slow moment never makes the camera jump */
     let camX = 0, Fz = 1;                                    /* a slow sway and a slight zoom as we arrive */
     const P = (x, y, z) => { const d = z - camZ; if (d < .2) return null; const s = F * Fz / d; return [W / 2 + (x - camX) * s, HZ - (y - camY) * s, s, d]; };
     const fogOf = d => Math.min(1, Math.max(0, (d - 6) / (DEPTH - 12))) ** .85;
@@ -109,13 +111,15 @@
     function poly(pts, fill) { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]); c.closePath(); c.fillStyle = fill; c.fill(); }
     function candle(q, mir) {
       const d = q.z - camZ; if (d < .35 || d > DEPTH) return;
-      const f = fogOf(d), near = Math.min(1, (d - .35) / 1.2), x0 = q.x - BW / 2, x1 = q.x + BW / 2, z0 = q.z - BW / 2, z1 = q.z + BW / 2;
+      const f = fogOf(d), near = Math.min(1, (d - .35) / 1.2); if ((1 - f) * near * (mir ? .2 : 1) < .03) return;   /* lost in the haze */
+      const x0 = q.x - BW / 2, x1 = q.x + BW / 2, z0 = q.z - BW / 2, z1 = q.z + BW / 2;
       const a = P(x0, q.y1, z0), b = P(x1, q.y0, z0); if (!a || !b) return;
       if (b[0] < -40 || a[0] > W + 40 || b[1] < -40 || a[1] > H + 40) return;
       const base = shade(q.up ? COL.up : COL.dn, 1 + (q.j || 0) * .16), al = (1 - f) * near * (mir ? .2 : 1);   /* far ones fade into the sky; the nearest ones fade too so they don't hit the lens */
       c.globalAlpha = al;
+      if (d > 26) { c.fillStyle = fogc(base, 0); c.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); c.globalAlpha = 1; return; }   /* far off only the body can be made out */
       /* speed streaks trail behind each candle while the camera is fast */
-      if (v > 5 && al > .1 && !mir) {
+      if (v > 5 && d < 16 && al > .1 && !mir) {
         const m = (q.y0 + q.y1) / 2, s0 = P(q.x, m, z0), s1 = P(q.x, m, z0 + Math.min(v * .085, 6));
         if (s0 && s1) { c.strokeStyle = rgba(base, Math.min(.5, v / 70)); c.lineWidth = Math.max(1, s0[2] * BW * .22); c.beginPath(); c.moveTo(s0[0], s0[1]); c.lineTo(s1[0], s1[1]); c.stroke(); }
       }
@@ -123,25 +127,26 @@
       if (w0 && w1) { c.strokeStyle = fogc(shade(base, .85), 0); c.lineWidth = Math.max(1, w0[2] * .05); c.beginPath(); c.moveTo(w0[0], w0[1]); c.lineTo(w1[0], w1[1]); c.stroke(); }
       const sx = q.x > 0 ? x0 : x1;                        /* the side that faces the road */
       const s00 = P(sx, q.y0, z0), s01 = P(sx, q.y1, z0), s11 = P(sx, q.y1, z1), s10 = P(sx, q.y0, z1);
-      if (s00 && s11) poly([s00, s01, s11, s10], fogc(shade(base, .62), 0));
+      if (s00 && s11 && Math.abs(s11[0] - s00[0]) > .6) poly([s00, s01, s11, s10], fogc(shade(base, .62), 0));
       const ty = q.y1 < camY ? q.y1 : q.y0 > camY ? q.y0 : null;
       if (ty != null) { const t0 = P(x0, ty, z0), t1 = P(x1, ty, z0), t2 = P(x1, ty, z1), t3 = P(x0, ty, z1); if (t0 && t2) poly([t0, t1, t2, t3], fogc(shade(base, ty === q.y1 ? 1.25 : .5), 0)); }
       const bw = b[0] - a[0], bh = b[1] - a[1];
-      if (d < 24 && bh > 3) { const gr = c.createLinearGradient(0, a[1], 0, b[1]); gr.addColorStop(0, rgba(shade(base, mir ? .8 : 1.2), 1)); gr.addColorStop(1, rgba(shade(base, .74), 1)); c.fillStyle = gr; } else c.fillStyle = fogc(base, 0);
+      if (d < (Q < 1 ? 7 : 14) && !mir && bh > 3) { const gr = c.createLinearGradient(0, a[1], 0, b[1]); gr.addColorStop(0, rgba(shade(base, mir ? .8 : 1.2), 1)); gr.addColorStop(1, rgba(shade(base, .74), 1)); c.fillStyle = gr; } else c.fillStyle = fogc(base, 0);
       c.fillRect(a[0], a[1], bw, bh);
-      if (d < 15 && !mir && bw > 3) { c.strokeStyle = rgba(shade(base, 1.8), .5); c.lineWidth = Math.max(1, bw * .05); c.beginPath(); c.moveTo(a[0] + .5, b[1]); c.lineTo(a[0] + .5, a[1] + .5); c.lineTo(b[0], a[1] + .5); c.stroke(); }
+      if (d < 10 && Q === 1 && !mir && bw > 3) { c.strokeStyle = rgba(shade(base, 1.8), .5); c.lineWidth = Math.max(1, bw * .05); c.beginPath(); c.moveTo(a[0] + .5, b[1]); c.lineTo(a[0] + .5, a[1] + .5); c.lineTo(b[0], a[1] + .5); c.stroke(); }
       c.globalAlpha = 1;
     }
 
     const candleM = q => candle({ x: q.x, z: q.z, up: q.up, j: q.j, y0: -q.y1, y1: -q.y0, hi: -q.lo, lo: -q.hi }, true);
 const BS = document.createElement("canvas"); BS.width = BS.height = 64; { const bg = BS.getContext("2d"), gr = bg.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(1, "rgba(255,255,255,0)"); bg.fillStyle = gr; bg.fillRect(0, 0, 64, 64); }
     const BSC = {}; const bsOf = (col, a) => { const key = col.join() + "|" + a; if (!BSC[key]) { const q = document.createElement("canvas"); q.width = q.height = 64; const x = q.getContext("2d"); x.fillStyle = rgba(col, a); x.fillRect(0, 0, 64, 64); x.globalCompositeOperation = "destination-in"; x.drawImage(BS, 0, 0); BSC[key] = q; } return BSC[key]; };
-    const t0ok = now => now - T0 > 250;
+    const t0ok = () => tt > .25;
     function frame(now) {
       if (!el.isConnected) return;
-      const raw = Math.min((now - last) / 1000, .05); last = now; const dt = raw;
-      if (raw > 0 && t0ok(now)) { fs += raw; fn++; if (fn >= 24) { const avg = fs / fn; fs = fn = 0; if (avg > .021 && Q > .6) { Q = Math.max(.6, Q - .2); size(); } } }
-      const t = calm ? TS + 1 : (now - T0) / 1000, k = Math.min(t / TS, 1), e = 1 - Math.pow(1 - k, 3);
+      if (!started) { requestAnimationFrame(frame); return; }
+      const raw = last ? Math.min((now - last) / 1000, .05) : 0, dt = raw; last = now; tt += raw;
+      if (raw > 0 && t0ok(now)) { fs += raw; fn++; if (fn >= 12) { const avg = fs / fn; fs = fn = 0; if (avg > .021 && Q > .5) { Q = Math.max(.5, Q - .25); size(); } } }
+      const t = calm ? TS + 1 : tt, k = Math.min(t / TS, 1), e = 1 - Math.pow(1 - k, 3);
       v = (calm ? 0 : .8 + 52 * Math.pow(Math.max(0, 1 - t / TS), 2.3)) + boost;
       camZ += v * dt; camY = 3.6 - 2.25 * e;
       const roll = (1 - e) * .16 * Math.sin(t * 2.2 + .6);
@@ -194,7 +199,7 @@ const BS = document.createElement("canvas"); BS.width = BS.height = 64; { const 
       c.globalCompositeOperation = "source-over";
       /* candles, far to near */
       cands.sort((a, b) => b.z - a.z);
-      for (const q of cands) if (q.z - camZ < DEPTH * .72) candleM(q);
+      for (const q of cands) if (q.z - camZ < DEPTH * (Q < 1 ? .2 : .4)) candleM(q);
       for (const q of cands) candle(q);
       /* ticker tags float between the candles */
       for (const tg of TAGS) {
@@ -202,7 +207,7 @@ const BS = document.createElement("canvas"); BS.width = BS.height = 64; { const 
         const p = P(tg.x, tg.y, tg.z); if (!p) continue;
         const al = (1 - fogOf(p[3])) * Math.min(1, (p[3] - 1.4) / 2.5) * (1 - .6 * e); if (al < .05) continue;
         const fs = Math.max(9, Math.min(28, p[2] * .32)), txt = tg.n + "  " + (tg.g >= 0 ? "▲" : "▼") + Math.abs(tg.g).toFixed(1) + "%", col = tg.g >= 0 ? COL.up : COL.dn;
-        c.font = "600 " + fs + "px " + (getComputedStyle(el).fontFamily || "sans-serif"); const tw = c.measureText(txt).width, px = fs * .6, py = fs * .45;
+        c.font = "600 " + fs + "px " + FONT; const tw = c.measureText(txt).width, px = fs * .6, py = fs * .45;
         c.globalAlpha = al; c.fillStyle = rgba(COL.bg, .6); c.beginPath(); c.roundRect ? c.roundRect(p[0] - tw / 2 - px, p[1] - fs / 2 - py, tw + px * 2, fs + py * 2, fs * .5) : c.rect(p[0] - tw / 2 - px, p[1] - fs / 2 - py, tw + px * 2, fs + py * 2); c.fill();
         c.strokeStyle = rgba(col, .55); c.lineWidth = 1; c.stroke(); c.fillStyle = rgba(col, 1); c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(txt, p[0], p[1] + fs * .04); c.globalAlpha = 1;
       }
@@ -210,6 +215,12 @@ const BS = document.createElement("canvas"); BS.width = BS.height = 64; { const 
       /* the edges fall into shadow */
       if (!VG) { VG = document.createElement("canvas"); VG.width = Math.ceil(W / 2); VG.height = Math.ceil(H / 2); const x = VG.getContext("2d"), vg = x.createRadialGradient(W / 4, H / 4, Math.min(W, H) * .17, W / 4, H / 4, Math.hypot(W, H) * .31); vg.addColorStop(0, rgba(COL.bg, 0)); vg.addColorStop(1, rgba(COL.bg, LT ? .4 : .66)); x.fillStyle = vg; x.fillRect(0, 0, VG.width, VG.height); }
       c.drawImage(VG, 0, 0, W, H);
+      if (iris0) {
+        const k = Math.min((now - iris0) / 1000, 1), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2, r = Math.max(0, e * (Math.hypot(W, H) / 2 + 30));
+        c.globalCompositeOperation = "destination-out"; c.fillStyle = "#000"; c.beginPath(); c.arc(W / 2, H / 2, r, 0, 6.2832); c.fill();
+        c.globalCompositeOperation = "source-over"; c.globalAlpha = 1 - k * k; c.strokeStyle = rgba(COL.up, 1); c.lineWidth = 2; c.beginPath(); c.arc(W / 2, H / 2, r, 0, 6.2832); c.stroke(); c.globalAlpha = 1;
+        if (k >= 1) { TWDom.remove(el); TWDom.remove(fx); removeEventListener("resize", size); removeEventListener("resize", sizeFx); return; }
+      }
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
@@ -217,37 +228,37 @@ const BS = document.createElement("canvas"); BS.width = BS.height = 64; { const 
 
     /* the mark comes out of the vanishing point as we arrive (small and far, then close), the name's letters flip up under it */
     const mk = el.querySelector(".mk"), ti = el.querySelector(".ti");
-    TWDom.animate(mk, [{ transform: "scale(.06)", opacity: 0 }, { transform: "scale(.3)", opacity: 1, offset: .35 }, { transform: "scale(1.1)", opacity: 1, offset: .8 }, { transform: "none", opacity: 1 }],
-      { duration: 700, delay: 700, easing: "cubic-bezier(.5,0,.2,1)", fill: "both" });
-    el.querySelectorAll(".rg").forEach((rg, i) => TWDom.animate(rg, [{ transform: "scale(.6)", opacity: .85 }, { transform: "scale(5.5)", opacity: 0 }], { duration: 1500, delay: 2800 + i * 260, easing: "cubic-bezier(.16,1,.3,1)", fill: "both" }));
-    setTimeout(() => { if (!closed) { const [mx, my] = rectCenter(mk); spawn(mx, my, 52, Object.assign({ v0: 80, v1: 380, l0: .5, l1: 1, s0: 1.2, s1: 3, c: GREENS, drag: .93, force: "dark" }, FULL)); } }, 2900);
-    TWDom.html(ti, "TWstock".split("").map((ch, i) => `<span style="--k:${i}">${ch}</span>`).join(""));
-    ti.querySelectorAll("span").forEach((sp, i) => TWDom.animate(sp, [{ transform: "translateY(.6em) rotateX(-90deg)", opacity: 0 }, { transform: "translateY(-.08em) rotateX(12deg)", opacity: 1, offset: .7 }, { transform: "none", opacity: 1 }],
-      { duration: 620, delay: 1300 + i * 35, easing: "cubic-bezier(.2,1,.3,1)", fill: "both" }));
-    TWDom.animate(el.querySelector(".halo"), [{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 900, fill: "both" });
+    C.style.visibility = "hidden";
+    function begin() {
+      if (started) return;
+      started = true; C.style.visibility = "";
+      setTimeout(() => { played = true; }, 3800);
+      TWDom.animate(mk, [{ transform: "scale(.06)", opacity: 0 }, { transform: "scale(.3)", opacity: 1, offset: .35 }, { transform: "scale(1.1)", opacity: 1, offset: .8 }, { transform: "none", opacity: 1 }],
+        { duration: 700, delay: 700, easing: "cubic-bezier(.5,0,.2,1)", fill: "both" });
+      el.querySelectorAll(".rg").forEach((rg, i) => TWDom.animate(rg, [{ transform: "scale(.6)", opacity: .85 }, { transform: "scale(5.5)", opacity: 0 }], { duration: 1500, delay: 2800 + i * 260, easing: "cubic-bezier(.16,1,.3,1)", fill: "both" }));
+      setTimeout(() => { if (!closed) { const [mx, my] = rectCenter(mk); spawn(mx, my, 52, Object.assign({ v0: 80, v1: 380, l0: .5, l1: 1, s0: 1.2, s1: 3, c: GREENS, drag: .93, force: "dark" }, FULL)); } }, 2900);
+      TWDom.html(ti, "TWstock".split("").map((ch, i) => `<span style="--k:${i}">${ch}</span>`).join(""));
+      ti.querySelectorAll("span").forEach((sp, i) => TWDom.animate(sp, [{ transform: "translateY(.6em) rotateX(-90deg)", opacity: 0 }, { transform: "translateY(-.08em) rotateX(12deg)", opacity: 1, offset: .7 }, { transform: "none", opacity: 1 }],
+        { duration: 620, delay: 1300 + i * 35, easing: "cubic-bezier(.2,1,.3,1)", fill: "both" }));
+      TWDom.animate(el.querySelector(".halo"), [{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 900, fill: "both" });
+    }
 
     /* the way out: a circle opens from the middle and the site shows through it */
-    const ring = document.createElement("div");
-    ring.className = "irisring"; ring.style.opacity = "0";
-    document.body.appendChild(ring);
     function reveal() {
       if (closed) return;
       closed = true;
-      TWDom.animate(C, [{ transform: "none", opacity: 1 }, { transform: "scale(1.5)", opacity: 0 }], { duration: 520, easing: "cubic-bezier(.23,1,.32,1)", fill: "forwards" });
-      (function kick(n) { if (!el.isConnected) return; boost = Math.min(70, boost + 4); if (n < 40) requestAnimationFrame(() => kick(n + 1)); })(0);   /* the camera surges forward as the iris opens */
-      TWDom.animate(el.querySelector(".halo"), [{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: "forwards" });
-      const R = Math.hypot(innerWidth, innerHeight) / 2 + 30, t0 = performance.now(), D = 1000;
-      ring.style.opacity = "1";
-      setTimeout(() => { if (window.twReplayPage) window.twReplayPage(); }, 120);
-      (function frame(now) {
-        const k = Math.min((now - t0) / D, 1), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2, r = e * R;
-        const m = "radial-gradient(circle at 50% 50%, transparent " + r + "px, #000 " + (r + 2) + "px)";
-        el.style.webkitMaskImage = m; el.style.maskImage = m;
-        ring.style.width = ring.style.height = (r * 2) + "px";
-        ring.style.opacity = String(1 - k * k);
-        if (k < 1) requestAnimationFrame(frame);
-        else { TWDom.remove(el); TWDom.remove(ring); TWDom.remove(fx); }
-      })(t0);
+      /* the site gets its layout and first paint behind the still scene; only then does the circle open, so the opening itself never stutters */
+      document.documentElement.classList.remove("introing"); document.documentElement.classList.add("introut");
+      const open = () => {
+        el.style.background = "none";
+        TWDom.animate(C, [{ transform: "none", opacity: 1 }, { transform: "scale(1.5)", opacity: 0 }], { duration: 520, easing: "cubic-bezier(.23,1,.32,1)", fill: "forwards" });
+        TWDom.animate(el.querySelector(".halo"), [{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: "forwards" });
+        iris0 = performance.now();
+        (function kick(n) { if (!el.isConnected) return; boost = Math.min(70, boost + 4); if (n < 40) requestAnimationFrame(() => kick(n + 1)); })(0);   /* the camera surges forward as the iris opens */
+        setTimeout(() => { if (window.twReplayPage) window.twReplayPage(); }, 120);
+        setTimeout(() => document.documentElement.classList.remove("introut"), 1100);
+      };
+      requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(open)));
     }
     /* the intro is a real stage: the site opens once the show has played AND everything it reads has arrived (first list, every request settled for a moment, fonts), so nothing hitches afterwards.
        After 20 s it opens whatever is still missing; those parts say "讀取中…" or "讀不到" themselves. If the show ends before the data does, the status line and a progress bar carry the wait. */
@@ -271,7 +282,10 @@ const BS = document.createElement("canvas"); BS.width = BS.height = 64; { const 
     let coreIn = false, preStarted = false;
     document.addEventListener("twdash:list", () => { listIn = true; }, { once: true });
     try { document.fonts.ready.then(() => { fontsIn = true; }); } catch (e) { fontsIn = true; }
-    setTimeout(() => { played = true; }, 3800);
+    /* take off once the site's own script has run: that is the one long block of work, and it would freeze the fastest part of the flight */
+    const ready = () => requestAnimationFrame(() => requestAnimationFrame(begin));
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", ready, { once: true }); else ready();
+    setTimeout(begin, 1500);
     const T_START = performance.now(); let shown = 0;
     (function wait() {
       if (closed) return;
