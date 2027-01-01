@@ -26,6 +26,7 @@ between two numbers) for a new section.
   remove and fetch. It holds the site-wide rules for those (1.5 s motion, no redraw of unchanged markup,
   fade-out of popups, …). The browser's own objects are never changed; the build fails if a script uses them directly.
 - `settings.js` — the settings store (`TWSet`), accounts (`twAcct`), theme, the animation speed patch.
+- `landing.js` — the front page someone without a login sees first (`twLanding`), and the TWstock mark (`twMark`).
 - `login.js` — the sign-in card (`twLogin`).
 - `intro.js` — the opening intro; it waits for the data and then opens the site.
 
@@ -54,7 +55,8 @@ Data loading (`01`), live quotes (`02`), 總覽 (`03`, `10`), 分析 (`04`, `11`
 
 ### `src/css/`
 `base.css` (tokens: every colour, size and font, then element defaults) → `shell.css` → `interact.css` →
-`pages.css` → `data-states.css` (loaded last on purpose). Colours and sizes come only from the tokens.
+`pages.css` → `data-states.css` → `finish.css` (loaded last on purpose: the shared look of headings, cards, controls, table rows
+and empty states, plus the front page). Colours and sizes come only from the tokens.
 Style an element in one place: change the rule that already styles it instead of adding a later, stronger one.
 `!important` is only for states that must beat everything: `[hidden]`, `.sr-only`, reduce-motion, the idle
 screen (`body.idle-on`), press / live flashes and folded cards.

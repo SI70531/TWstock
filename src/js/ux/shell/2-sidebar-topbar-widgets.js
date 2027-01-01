@@ -54,7 +54,7 @@
     window.dispatchEvent(new Event("resize"));
     side.className = "side"; side.setAttribute("aria-label", "側欄");
     TWDom.html(side, `<div class="sb-clock"><div class="s"><span class="statuschip" data-s="closed"><i></i><span class="ss">—</span></span></div><div class="trow"><div class="t">--:--:--</div><span class="sd"></span></div></div>
-      <nav aria-label="主要導覽"><i class="sb-hl"></i>${tabs.map(t => `<button type="button" data-p="${t.dataset.p}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[t.dataset.p] || '<circle cx="12" cy="12" r="3"/>'}</svg>${t.textContent.trim()}</button>`).join("")}</nav>`);
+      <nav aria-label="主要導覽"><i class="sb-hl"></i>${tabs.map(t => `<button type="button" data-p="${t.dataset.p}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[t.dataset.p] || '<circle cx="12" cy="12" r="3"/>'}</svg>${t.textContent.trim()}</button>`).join("")}</nav><div class="sb-brand" translate="no">${window.twMark}TWstock</div>`);
     document.body.appendChild(side);
     side.addEventListener("click", e => {
       const b = e.target.closest("nav button"); if (b) { const t = tabs.find(x => x.dataset.p === b.dataset.p); t && t.click(); return; }

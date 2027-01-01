@@ -10,8 +10,8 @@ import hashlib, os, re, shutil, subprocess, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 A = os.path.join(ROOT, "assets")
 SRC = os.path.join(ROOT, "src")
-BOOT = ["js/boot/dom.js", "js/boot/settings.js", "js/boot/login.js", "js/boot/intro.js"]
-CSS = ["css/base.css", "css/shell.css", "css/interact.css", "css/pages.css", "css/data-states.css"]
+BOOT = ["js/boot/dom.js", "js/boot/settings.js", "js/boot/landing.js", "js/boot/login.js", "js/boot/intro.js"]
+CSS = ["css/base.css", "css/shell.css", "css/interact.css", "css/pages.css", "css/data-states.css", "css/finish.css"]
 JS = ["js/core/util.js", "js/core/i18n.js", "js/core/indicators.js",       # no dependencies
       "js/pages/lab/",                                  # 研究室; read by main
       "js/app/main/",                                     # the dashboard core, in parts that share one scope: data, tabs, list, stock page; exposes window.TWDash.api

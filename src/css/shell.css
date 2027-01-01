@@ -525,7 +525,6 @@ a.nrow:hover .ntext { text-decoration: underline; text-decoration-color: var(--c
    Loaded after twconsole.css; everything here overrides it. Widgets that move are driven by assets/twui.js. */
 
 /* ---------- 1. tokens: dark (default) and light ---------- */
-@font-face { font-family: "EZapos"; src: local("Arial"), local("Helvetica Neue"), local("Helvetica"), local("Segoe UI"); unicode-range: U+2018-2019; }
 body, button, input, select, textarea { font-family: var(--font-body); }
 
 /* ---------- 2. backdrop: gradient + two faint drifting glows ---------- */

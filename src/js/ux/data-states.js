@@ -33,8 +33,11 @@
         const hit = t.length < 90 && STATES.find(s => s[1].test(t));
         if (hit) kind = hit[0];
       }
-      if (kind) { if (el.dataset.state !== kind) el.dataset.state = kind; }
-      else if (el.dataset.state) delete el.dataset.state;
+      if (kind) { if (el.dataset.state !== kind) el.dataset.state = kind; } else if (el.dataset.state) delete el.dataset.state;
+      /* alone: nothing else in its card but the heading, so it can take the middle of the card */
+      const card = kind && el.closest(".dcard"), up = el.parentElement;
+      const solo = !!card && (el.tagName === "TD" ? el.closest("tbody").rows.length === 1 : Array.from(up.children).every(c => c === el || c.hidden || c.matches("h3, .aihead, .bd-h")) && up.closest("table") === null);
+      if (el.hasAttribute("data-solo") !== solo) el.toggleAttribute("data-solo", solo);
     });
   }
 

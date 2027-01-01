@@ -1,7 +1,7 @@
 {
   "name": "TWstock",
   "short_name": "TWstock",
-  "description": "台股研究：大盤與個股行情、自選股、K 線與指標、AI 分析團隊。",
+  "description": "大盤、個股、籌碼、產業和持股損益，盤前到收盤都在同一個網站。",
   "lang": "zh-Hant",
   "start_url": "./",
   "scope": "./",

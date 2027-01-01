@@ -60,7 +60,7 @@
   function playIntro() {
     const el = document.createElement("div");
     el.className = "intro intro3"; el.setAttribute("aria-hidden", "true");
-    TWDom.html(el, '<canvas class="fly"></canvas><div class="halo"></div><div class="center"><div class="rg"></div><div class="rg"></div><div class="mk">TW</div><div class="ti"></div></div><i class="probe"></i>');
+    TWDom.html(el, '<canvas class="fly"></canvas><div class="halo"></div><div class="center"><div class="rg"></div><div class="rg"></div><div class="mk">' + window.twMark + '</div><div class="ti"></div></div><i class="probe"></i>');
     document.body.appendChild(el);
     document.documentElement.classList.add("introing");    /* the site underneath is neither laid out nor painted while nobody can see it */
     const FONT = getComputedStyle(el).fontFamily || "sans-serif";   /* read once: asking on every frame makes the browser restyle the whole page */
@@ -143,7 +143,7 @@ const BS = document.createElement("canvas"); BS.width = BS.height = 64; { const 
     const t0ok = () => tt > .25;
     function frame(now) {
       if (!el.isConnected) return;
-      if (!started) { requestAnimationFrame(frame); return; }
+      if (!started || el.dataset.still) { last = 0; requestAnimationFrame(frame); return; }   /* nothing is drawn while the front page covers it */
       const raw = last ? Math.min((now - last) / 1000, .05) : 0, dt = raw; last = now; tt += raw;
       if (raw > 0 && t0ok(now)) { fs += raw; fn++; if (fn >= 12) { const avg = fs / fn; fs = fn = 0; if (avg > .021 && Q > .5) { Q = Math.max(.5, Q - .25); size(); } } }
       const t = calm ? TS + 1 : tt, k = Math.min(t / TS, 1), e = 1 - Math.pow(1 - k, 3);
@@ -310,7 +310,7 @@ const BS = document.createElement("canvas"); BS.width = BS.height = 64; { const 
   function signIn(done, el) {
     const A = window.twAcct; if (!A || A.get() || !window.twLogin) { done(); return; }
     if (el.classList.contains("intro")) el.removeAttribute("aria-hidden");
-    window.twLogin.open(el, r => { if (r && r.reload) { location.reload(); return; } if (el.classList.contains("intro")) el.setAttribute("aria-hidden", "true"); done(); });
+    window.twLanding.open(el, r => { if (r && r.reload) { location.reload(); return; } if (el.classList.contains("intro")) el.setAttribute("aria-hidden", "true"); done(); });
   }
   function soloSignIn() {
     const go = () => { if (!window.twAcct || window.twAcct.get()) return; const host = document.createElement("div"); host.className = "inlogsolo"; document.body.appendChild(host); signIn(() => TWDom.remove(host), host); };

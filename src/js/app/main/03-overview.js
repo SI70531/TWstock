@@ -234,7 +234,7 @@
       const ct = ok(d) ? `${arrow(d)} ${fmt(Math.abs(d), 2)} (${pct(d / i.y * 100)})` : (DB.failed || (Date.now() - T_START > 30000 && DB.list.length) ? "讀不到資料" + (DB.failed ? "（證交所連不上）" : i.us ? (i.why ? "（" + i.why + "）" : "") : DB.rtErr ? "（" + DB.rtErr + "）" : i.why ? "（" + i.why + "）" : "") : "載入中…"), cg = $(".ixchg", c); c.classList.toggle("ixwait", !ok(d));
       if (cg.textContent !== ct) cg.textContent = ct;
       cg.className = "sub ixchg " + t;
-      const ht = i.h > 0 && i.l > 0 ? `高 ${fmt(i.h, 2)}　低 ${fmt(i.l, 2)}` : "", hl = $(".ixhl", c); if (hl.textContent !== ht) hl.textContent = ht;
+      const ht = i.h > 0 && i.l > 0 ? `高\u00a0${fmt(i.h, 2)}　低\u00a0${fmt(i.l, 2)}` : "", hl = $(".ixhl", c); if (hl.textContent !== ht) hl.textContent = ht;
     });
     paintSparks();
   }

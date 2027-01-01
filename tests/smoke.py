@@ -212,6 +212,23 @@ async def main():
             vis = await pg.evaluate('[...document.querySelectorAll(".ranks .indpane")].filter(c=>c.offsetHeight>0).map(c=>c.dataset.rk).join()')
             check(vis == k, f"ranking {k} shows alone ([{vis}])")
 
+        # without a login the front page comes first; its buttons open sign-in and 回首頁 goes back
+        c9 = await b.new_context(viewport={"width": 390, "height": 844})
+        p9 = await c9.new_page()
+        await p9.goto(f"http://127.0.0.1:{PORT}/index.html")
+        await p9.wait_for_selector(".lp", timeout=20000)
+        over = await p9.evaluate('(e=>e.scrollWidth-e.clientWidth)(document.querySelector(".lp"))')
+        check(over <= 0, f"front page fits a phone ({over}px over)")
+        await p9.click(".lp-cta [data-go=register]")
+        await p9.wait_for_selector(".lgcard.in")
+        got = await p9.evaluate('document.querySelector(".lgcard").dataset.mode')
+        check(got == "register", f"註冊 opens the sign-up card ({got})")
+        await p9.click(".lgback")
+        await p9.wait_for_timeout(900)
+        got = await p9.evaluate('[!!document.querySelector(".lgwrap"), !!document.querySelector(".lp")]')
+        check(got == [False, True], f"回首頁 returns to the front page ({got})")
+        await c9.close()
+
         # design tokens: every var() without a fallback resolves, and the remove dialog follows the theme
         import glob
         css = "".join(open(f, encoding="utf8").read() for f in glob.glob(os.path.join(ROOT, "src", "css", "*.css")))

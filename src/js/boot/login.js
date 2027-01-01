@@ -19,19 +19,19 @@
     win: [[230, 255, 245], [255, 255, 255], [220, 230, 255], [200, 255, 230]],
   };
 
-  function open(host, done) {
+  function open(host, done, mode, back) {
     const wrap = document.createElement("div");
     wrap.className = "lgwrap"; wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-modal", "true"); wrap.setAttribute("aria-labelledby", "lgH");
     TWDom.html(wrap, `<canvas class="lgaur" aria-hidden="true"></canvas><canvas class="lgland" aria-hidden="true"></canvas><canvas class="lgfx" aria-hidden="true"></canvas>
       <form class="lgcard" data-mode="login" novalidate autocomplete="off">
-        <div class="lgmark" aria-hidden="true">TW</div>
+        <div class="lgmark" aria-hidden="true">${window.twMark}</div>
         <h2 class="lgh" id="lgH"></h2><p class="lgp"></p>
         <div class="lglab"><span>登入碼</span><button type="button" class="lgeye" aria-pressed="false"><span>顯示</span></button></div>
         <div class="lgcells" data-row="1"></div>
         <div class="lgconfirm"><div class="lglab"><span>再輸入一次</span></div><div class="lgcells" data-row="2"></div></div>
         <button class="lggo" type="submit">註冊並進入</button>
         <p class="lgmsg" role="status"></p>
-        <div class="lglinks"><span class="lgswt"></span> <button type="button" class="lglink lgsw"></button></div>
+        <div class="lglinks"><span class="lgswt"></span> <button type="button" class="lglink lgsw"></button>${back ? '<button type="button" class="lglink lgback">回首頁</button>' : ""}</div>
       </form>
       <div class="lgwelcome" aria-hidden="true"></div>`);
     host.appendChild(wrap);
@@ -222,8 +222,10 @@
     q(".lgsw").addEventListener("click", () => setMode(card.dataset.mode === "login" ? "register" : "login", true));
     card.addEventListener("pointermove", e => { const r = card.getBoundingClientRect(); card.style.setProperty("--mx", (e.clientX - r.left) + "px"); card.style.setProperty("--my", (e.clientY - r.top) + "px"); });
 
+    if (back) q(".lgback").addEventListener("click", () => { if (busy) return; wrap.classList.add("out"); back(); setTimeout(() => { alive = false; removeEventListener("resize", size); TWDom.remove(wrap); }, calm() ? 0 : 500); });
+
     /* ---------- the card forms out of the aurora's light ---------- */
-    setMode("login", false);
+    setMode(mode || "login", false);
     if (calm()) card.classList.add("in");
     else {
       requestAnimationFrame(() => {

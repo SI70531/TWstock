@@ -26,14 +26,14 @@
   --color-cool: oklch(80% 0.1 205); --color-cool-soft: oklch(29% 0.05 205);
   --color-ok: oklch(76% 0.15 150); --color-ok-soft: oklch(24.5% 0.03 150); --color-bad: oklch(70% 0.17 25); --color-bad-soft: oklch(24.5% 0.035 25);
   --rule-hair: 1px;
-  --tracking-display: -0.03em; --display-weight: 500;
+  --tracking-display: 0; --display-weight: 700;
 }
 
 /* ---------- type, glass and backdrop (dark) ---------- */
 :root {
-  --font-outlier: "TWunit", "Atkinson Hyperlegible Mono", "TW-Kai Web", "TW-Kai", "LXGW WenKai TC", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", ui-monospace, monospace;
-  /* Source Serif 4 for Latin, 全字庫正楷體 (TW-Kai) for Chinese; figures stay in the monospaced face */
-  --font-display: "EZapos", "Source Serif 4", "TW-Kai Web", "TW-Kai", "LXGW WenKai TC", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", serif;
+  --font-outlier: "TWunit", "Atkinson Hyperlegible Mono", "Noto Sans TC", "Noto Sans CJK TC", "PingFang TC", "Microsoft JhengHei", ui-monospace, monospace;
+  /* Noto Sans TC (思源黑體) for Chinese and Latin; figures stay in the monospaced face */
+  --font-display: "Noto Sans TC", "Noto Sans CJK TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
   --font-body: var(--font-display);
   --glass: color-mix(in oklch, oklch(20% 0.01 255) 66%, transparent);
   --glass-2: color-mix(in oklch, oklch(26% 0.014 255) 46%, transparent);
